@@ -1,0 +1,918 @@
+// 화면 — app.py(파트 1)와 pages/2_카피_기획.py(파트 2)를 한 페이지로 옮긴 것
+import { apiJson, setAuthLostHandler, friendlyError } from "./api.js";
+import { fetchPage, downloadTiles, tilesFromBlob, imageForAI, parseClip, titleFromClip, MAX_TILES } from "./page.js";
+import * as E from "./engine.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const S = {
+  status: { needPassword: false, authed: false, hasKey: true, hasNaver: false },
+  pendingClip: null,
+  kw: { mode: "image", file: null, result: null, history: [], last: null, running: false },
+  copyRef: null, // 파트 1 → 파트 2로 넘기는 레퍼런스
+  p2: {},
+  cp: { refUpload: null, captures: [], running: false },
+};
+
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1800);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast("복사했어요");
+}
+
+function copyBox(text, small = false) {
+  const box = document.createElement("div");
+  box.className = "copybox" + (small ? " sm" : "");
+  box.textContent = text;
+  const b = document.createElement("button");
+  b.className = "cp";
+  b.type = "button";
+  b.textContent = "복사";
+  b.onclick = () => copyText(text);
+  box.appendChild(b);
+  return box;
+}
+
+function renderSteps(el, labels, current) {
+  el.innerHTML = labels
+    .map((lbl, i) => {
+      const st = i < current ? "done" : i === current ? "current" : "";
+      return `<li class="${st}"><span class="n">${i < current ? "✓" : i + 1}</span>${esc(lbl)}</li>`;
+    })
+    .join("");
+}
+
+function showError(el, msg) {
+  el.textContent = msg || "";
+  el.hidden = !msg;
+}
+
+/** 파일 끌어다 놓기·눌러서 선택을 한 번에 연결 */
+function wireDrop(drop, input, onFiles) {
+  drop.addEventListener("click", (e) => {
+    if (e.target.closest(".x")) return;
+    input.click();
+  });
+  drop.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      input.click();
+    }
+  });
+  drop.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    drop.classList.add("over");
+  });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    const files = [...(e.dataTransfer.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (files.length) onFiles(files);
+  });
+  input.addEventListener("change", () => {
+    const files = [...(input.files || [])];
+    input.value = "";
+    if (files.length) onFiles(files);
+  });
+}
+
+// ================================================================ 라우팅 ====
+function route() {
+  const h = location.hash || "#keyword";
+  if (S.status.needPassword && !S.status.authed) return show("gate");
+  if (h === "#copy") {
+    show("copy");
+    enterCopy();
+  } else {
+    show("keyword"); // #keyword, #kw-result 같은 화면 안 이동도 여기
+  }
+}
+
+function show(view) {
+  for (const v of ["gate", "keyword", "copy"]) $(`view-${v}`).hidden = v !== view;
+  $("kw-nav").hidden = view !== "keyword";
+  $("kw-cta").hidden = view !== "keyword";
+  $("copy-tag").hidden = view !== "copy";
+  document.title = view === "copy" ? "카피 기획 · 레퍼런스 키워드 추출기" : "레퍼런스 키워드 추출기";
+}
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash;
+  if (h === "#copy" || h === "#keyword") window.scrollTo(0, 0);
+  route();
+});
+
+// ================================================================ 비밀번호 ====
+setAuthLostHandler(() => {
+  S.status.authed = false;
+  show("gate");
+});
+
+$("gate-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("gate-err").hidden = true;
+  const { ok } = await apiJson("/api/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: $("gate-pw").value }),
+  });
+  if (!ok) {
+    $("gate-err").hidden = false;
+    return;
+  }
+  $("gate-pw").value = "";
+  S.status.authed = true;
+  if (S.pendingClip) {
+    const c = S.pendingClip;
+    S.pendingClip = null;
+    applyClip(c);
+  } else route();
+});
+
+// ============================================================ 파트 1 화면 ====
+const KW_STEPS = ["레퍼런스 입력", "AI 분석", "결과 확인", "레퍼런스 검색"];
+
+function kwHasInput() {
+  return S.kw.mode === "image" ? Boolean(S.kw.file) : Boolean($("kw-txt-brief").value.trim() || $("kw-txt-product").value.trim());
+}
+function kwRefresh() {
+  renderSteps($("kw-steps"), KW_STEPS, S.kw.result ? 3 : kwHasInput() ? 1 : 0);
+  $("kw-image-mode").hidden = S.kw.mode !== "image";
+  $("kw-text-mode").hidden = S.kw.mode !== "text";
+  $("kw-run").disabled = S.kw.running || (S.kw.mode === "image" && !S.kw.file);
+}
+
+for (const r of document.querySelectorAll('input[name="kw-mode"]')) {
+  r.addEventListener("change", () => {
+    S.kw.mode = r.value;
+    showError($("kw-error"), "");
+    kwRefresh();
+  });
+}
+$("kw-txt-brief").addEventListener("input", kwRefresh);
+$("kw-txt-product").addEventListener("input", kwRefresh);
+
+function setKwFile(file) {
+  S.kw.file = file;
+  const drop = $("kw-drop");
+  const prev = $("kw-preview");
+  if (prev.src) URL.revokeObjectURL(prev.src);
+  if (file) {
+    drop.className = "drop done";
+    drop.innerHTML = `<span class="ico">✓</span><span class="t">${esc(file.name || "붙여넣은 이미지")}</span><button class="x" type="button">다른 이미지로 바꾸기</button>`;
+    prev.src = URL.createObjectURL(file);
+    prev.hidden = false;
+  } else {
+    drop.className = "drop";
+    prev.hidden = true;
+    prev.removeAttribute("src");
+  }
+  kwRefresh();
+}
+wireDrop($("kw-drop"), $("kw-file"), (files) => setKwFile(files[0]));
+$("kw-drop").addEventListener("click", (e) => {
+  if (e.target.closest(".x")) $("kw-file").click();
+});
+// 이미지 붙여넣기 (Ctrl+V) — 파트 1 화면에서만
+document.addEventListener("paste", (e) => {
+  if ($("view-keyword").hidden || S.kw.mode !== "image") return;
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (item) setKwFile(item.getAsFile());
+});
+
+function kwLoading(note = "") {
+  $("kw-loading").innerHTML =
+    '<div class="lt-loading"><h3>레퍼런스를 분석하고 있어요</h3><ul>' +
+    '<li class="done"><span class="dot">✓</span>레퍼런스 확인</li>' +
+    (note ? `<li class="active"><span class="dot"></span>${esc(note)}</li>` : "") +
+    '<li class="active"><span class="dot"></span>디자인 요소 분석 · 검색 키워드 생성 중</li>' +
+    '<li><span class="dot"></span>결과 정리</li></ul></div>';
+}
+
+$("kw-run").addEventListener("click", async () => {
+  showError($("kw-error"), "");
+  let image = null, product, brief;
+  if (S.kw.mode === "image") {
+    if (!S.kw.file) return;
+    product = $("kw-img-product").value.trim();
+    brief = $("kw-img-extra").value.trim();
+  } else {
+    product = $("kw-txt-product").value.trim();
+    brief = $("kw-txt-brief").value.trim();
+    if (!product && !brief) return showError($("kw-error"), "제품이나 광고주 요청 문구를 입력해 주세요.");
+  }
+  S.kw.running = true;
+  kwRefresh();
+  kwLoading();
+  try {
+    if (S.kw.mode === "image") image = await imageForAI(S.kw.file);
+    const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`));
+    S.kw.result = data;
+    S.kw.last = { image, product, brief };
+    data._ref = { image, product, brief };
+    S.kw.history = [data, ...S.kw.history].slice(0, 5);
+    renderKwResult();
+    setTimeout(() => $("kw-result").scrollIntoView({ behavior: "smooth" }), 50);
+  } catch (e) {
+    showError($("kw-error"), friendlyError(e));
+  } finally {
+    S.kw.running = false;
+    $("kw-loading").innerHTML = "";
+    kwRefresh();
+  }
+});
+
+function resultCard(label, value, wide = false) {
+  return `<div class="lt-card${wide ? " wide" : ""}"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div></div>`;
+}
+
+function chip(label, url, angle, broad) {
+  const c = `<a class="lt-chip" href="${esc(url)}" target="_blank" rel="noopener"><span class="ang">${esc(angle)}</span>${esc(label)}<span class="arr">↗</span></a>`;
+  if (!broad) return c;
+  const [word, bu] = broad;
+  return (
+    `<span class="lt-chip-pair">${c}<a class="lt-chip-broad" href="${esc(bu)}" target="_blank" rel="noopener" ` +
+    `title="검색 결과가 적으면 '${esc(word)}' 한 단어로만 다시 검색합니다"><b>${esc(word)}</b>만 검색 ↗</a></span>`
+  );
+}
+
+function searchCard(kind, title, desc, groups, urlFn) {
+  const chips = groups
+    .flatMap(([angle, kws]) =>
+      kws.map((kw) => {
+        // 메타는 모든 단어가 광고 문구에 있어야 검색되므로, 2단어 이상이면 핵심 명사 하나로 다시 찾는 링크도 준다
+        const broad = kind === "meta" && kw.label.split(/\s+/).length >= 2 ? [E.coreWord(kw), urlFn(E.coreWord(kw))] : null;
+        return chip(kw.label, urlFn(kw.label), angle, broad);
+      }),
+    )
+    .join("");
+  return (
+    `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+    `<p class="lt-kw-desc">${esc(desc)}</p><div class="lt-chips">${chips}</div></div>`
+  );
+}
+
+function renderKwResult() {
+  const r = S.kw.result;
+  $("kw-result-wrap").hidden = !r;
+  renderKwHistory();
+  kwRefresh();
+  if (!r) return;
+  const a = r.attributes || {};
+  const cards = [resultCard("업종", a.industry || ""), resultCard("무드", a.mood || ""), resultCard("컬러", a.colorPalette || ""), resultCard("레이아웃", a.layout || "")];
+  if (a.copyStyle) cards.push(resultCard("카피 · 타이포", a.copyStyle, true));
+  $("kw-result-body").innerHTML =
+    `<div class="lt-summary"><span class="k">Analysis Summary</span><span class="v">${esc(r.summary || "")}</span></div>` +
+    `<div class="lt-grid">${cards.join("")}</div>`;
+
+  const kwEl = $("kw-keywords");
+  kwEl.innerHTML =
+    '<div class="lt-kw-grid">' +
+    searchCard("pin", "Pinterest에서 검색", "색감·레이아웃·무드 같은 시각 스타일 기준 검색어입니다. 누르면 새 탭에서 검색 결과가 열립니다.", E.groupByAngle(r.keywords || [], E.PIN_ANGLE_ORDER), E.pinUrl) +
+    searchCard(
+      "meta",
+      "Meta 광고 라이브러리에서 검색",
+      "실제 광고 문구에 쓰이는 업종·프로모션 단어입니다. 국내 집행 광고 기준입니다. 결과가 적으면 옆의 'OO만 검색'을 눌러 핵심 단어 하나로 다시 찾아보세요.",
+      E.groupByAngle(r.metaKeywords || [], E.META_ANGLE_ORDER),
+      E.metaUrl,
+    ) +
+    "</div>";
+  const all = [...(r.keywords || []), ...(r.metaKeywords || [])].map((k) => k.label);
+  if (all.length) {
+    const gap = document.createElement("div");
+    gap.className = "gap-24";
+    const lab = document.createElement("div");
+    lab.className = "lt-label";
+    lab.textContent = "키워드 전체 복사";
+    kwEl.append(gap, lab, copyBox(all.join(", ")));
+  }
+}
+
+function renderKwHistory() {
+  const el = $("kw-history-list");
+  el.innerHTML = "";
+  if (!S.kw.history.length) {
+    el.innerHTML = '<p class="lt-empty">아직 분석 기록이 없어요. 첫 레퍼런스를 분석하면 여기에 쌓입니다.</p>';
+    return;
+  }
+  S.kw.history.forEach((item, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = (item.summary || `분석 ${i + 1}`) + (item === S.kw.result ? " · 현재 보는 결과" : "");
+    b.onclick = () => {
+      S.kw.result = item;
+      renderKwResult();
+      $("kw-result").scrollIntoView({ behavior: "smooth" });
+    };
+    el.appendChild(b);
+  });
+}
+
+$("kw-go-copy").addEventListener("click", () => {
+  const r = S.kw.result;
+  if (!r) return;
+  const ref = r._ref || {};
+  S.copyRef = { summary: r.summary || "", attributes: r.attributes || {}, image: ref.image || null, product: ref.product || "", brief: ref.brief || "" };
+  S.p2 = {}; // 새 레퍼런스로 파트 2를 처음부터
+  $("cp-brand").value = "";
+  $("cp-product").value = "";
+  clearCopyOutputs();
+  location.hash = "#copy";
+});
+
+// ============================================================ 파트 2 화면 ====
+const CP_STEPS = ["자료 입력", "자료 조사·소구점", "카피 완성"];
+
+function cpRefresh() {
+  const p2 = S.p2;
+  renderSteps($("cp-steps"), CP_STEPS, p2.copies ? 3 : p2.material ? 2 : 0);
+  $("cp-prefilled").hidden = !p2.prefilled;
+  const ref = S.copyRef;
+  $("cp-ref-in").hidden = !ref;
+  $("cp-ref-up-wrap").hidden = Boolean(ref);
+  if (ref) {
+    $("cp-ref-in").innerHTML = `<span class="pill ok">레퍼런스 가져옴</span><span class="reason">${esc(ref.summary)}</span>`;
+  }
+  const manual = $("cp-manual").value;
+  const clip = parseClip(manual);
+  $("cp-clip-note").hidden = !clip;
+  if (clip) $("cp-clip-note").textContent = `✓ 가져오기 버튼으로 복사한 상세페이지예요 (이미지 ${clip[2].length}장). 위 링크 칸은 비워 둬도 돼요.`;
+  $("cp-from-clip").hidden = !(p2.fromClip && clip);
+  const product = $("cp-product").value.trim();
+  const showShop = !(p2.fromClip && clip) && !S.status.hasNaver && product;
+  $("cp-naver-shop").hidden = !showShop;
+  if (showShop) {
+    const q = encodeURIComponent(`${$("cp-brand").value.trim()} ${product}`.trim());
+    $("cp-naver-link").href = `https://search.shopping.naver.com/search/all?query=${q}`;
+  }
+  $("cp-run").disabled = S.cp.running;
+  $("cp-reset-wrap").hidden = !p2.material;
+}
+for (const id of ["cp-brand", "cp-product", "cp-manual"]) $(id).addEventListener("input", cpRefresh);
+
+// 레퍼런스 이미지 (파트 1에서 넘어오지 않았을 때)
+function setRefUpload(file) {
+  S.cp.refUpload = file;
+  const drop = $("cp-ref-drop");
+  if (file) {
+    drop.className = "drop small done";
+    drop.innerHTML = `<span class="ico">✓</span><span class="t">${esc(file.name)}</span><button class="x" type="button">빼기</button>`;
+    drop.querySelector(".x").onclick = (e) => {
+      e.stopPropagation();
+      setRefUpload(null);
+    };
+  } else {
+    drop.className = "drop small";
+    drop.innerHTML = '<span class="ico">↑</span><span class="s">이미지를 끌어다 놓거나 눌러서 선택</span>';
+  }
+}
+wireDrop($("cp-ref-drop"), $("cp-ref-file"), (f) => setRefUpload(f[0]));
+
+// 캡처 이미지 (여러 장)
+function renderCaptures() {
+  const el = $("cp-cap-thumbs");
+  el.innerHTML = "";
+  S.cp.captures.forEach((f, i) => {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(f);
+    img.title = `${f.name} — 눌러서 빼기`;
+    img.style.cursor = "pointer";
+    img.onclick = () => {
+      S.cp.captures.splice(i, 1);
+      renderCaptures();
+    };
+    el.appendChild(img);
+  });
+}
+wireDrop($("cp-cap-drop"), $("cp-cap-file"), (files) => {
+  S.cp.captures.push(...files);
+  renderCaptures();
+});
+
+// 📋 북마크 버튼 — 이 사이트 주소로 만든다
+const BOOKMARKLET_JS = String.raw`
+(function(){
+if(window.__cpRunning){return;} window.__cpRunning=1;
+var APP='__APP__', MARK='[상세페이지 가져오기]', MAX=80, seen={}, urls=[];
+var box=document.createElement('div');
+box.style.cssText='position:fixed;top:16px;right:16px;z-index:2147483647;background:#111;color:#fff;padding:14px 18px;border-radius:12px;font:600 14px/1.5 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:320px;';
+document.body.appendChild(box);
+function say(t){box.textContent=t;}
+function bye(ms){setTimeout(function(){if(box.parentNode){box.parentNode.removeChild(box);} window.__cpRunning=0;},ms);}
+say('상세페이지를 읽는 중… (3초)');
+var bs=document.querySelectorAll('button,a,[role=button]');
+for(var i=0;i<bs.length;i++){var t=(bs[i].innerText||'').replace(/\s+/g,' ').trim();
+  if(t.length<25&&/(상세\s?정보\s?(펼쳐|더\s?보기)|상품\s?정보\s?(펼쳐|더\s?보기)|상세\s?설명\s?(펼쳐|더\s?보기)|펼쳐\s?보기)/.test(t)){try{bs[i].click();}catch(e){}}}
+var SKIP=/(review|related|recommend|banner|swiper|slide|coupon|popup|sticker|ranking|header|footer|gnb|nav)/i;
+function area(el){for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){
+  var n=(p.id||'')+' '+(typeof p.className==='string'?p.className:''); if(SKIP.test(n)){return false;}} return true;}
+function add(u){if(!u||u.indexOf('data:')===0){return;} try{u=new URL(u,location.href).href;}catch(e){return;} if(u===location.href){return;}
+  if(/\.(svg|gif)(\?|$)/i.test(u)||/(icon|logo|sprite|blank|spacer|loading)/i.test(u)){return;}
+  if(!seen[u]){seen[u]=1;urls.push(u);}}
+function scan(doc){var imgs=doc.querySelectorAll('img');
+  for(var i=0;i<imgs.length;i++){var m=imgs[i]; if(!area(m)){continue;}
+    var w=m.naturalWidth||parseInt(m.getAttribute('width')||'0',10); if(w&&w<400){continue;}
+    add(m.getAttribute('ec-data-src')||m.getAttribute('data-src')||m.getAttribute('data-original')||m.getAttribute('data-lazy-src')||m.getAttribute('data-lazy')||m.currentSrc||m.getAttribute('src'));}}
+var t0=Date.now(), y0=window.scrollY;
+function step(){window.scrollBy(0,Math.round(window.innerHeight*0.9));
+  if(Date.now()-t0<3000&&(window.innerHeight+window.scrollY)<document.documentElement.scrollHeight-10){setTimeout(step,110);}else{setTimeout(finish,250);}}
+function finish(){
+  scan(document);
+  var frs=document.querySelectorAll('iframe'); for(var f=0;f<frs.length;f++){try{scan(frs[f].contentDocument);}catch(e){}}
+  window.scrollTo(0,y0);
+  var text=(document.body.innerText||'').replace(/\n{3,}/g,'\n\n').slice(0,30000);
+  var og=document.querySelector('meta[property="og:title"]');
+  var title=(og&&og.content)||document.title;
+  var out=MARK+' '+location.href+'\n제목: '+title+'\n---본문---\n'+text+'\n---이미지---\n'+urls.slice(0,MAX).join('\n');
+  var ta=document.createElement('textarea'); ta.value=out; ta.style.cssText='position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);
+  var w=window.open(APP,'_blank');
+  if(w){send(w,out);return;}
+  say('');
+  var b=document.createElement('button'); b.textContent='카피 기획으로 보내기 →';
+  b.style.cssText='background:#12997C;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:700 14px sans-serif;cursor:pointer;';
+  b.onclick=function(){var w2=window.open(APP,'_blank'); if(w2){send(w2,out);}};
+  box.appendChild(b);}
+function send(w,out){
+  say('카피 기획 화면으로 보내는 중… (앱이 열리면 자동으로 시작돼요)');
+  var done=false, tries=0;
+  function onMsg(e){if(e.data&&e.data.type==='copyclip-ack'){done=true; window.removeEventListener('message',onMsg);
+    say('보냈어요! 카피 기획 탭에서 자동으로 진행돼요.'); bye(5000);}}
+  window.addEventListener('message',onMsg);
+  var iv=setInterval(function(){
+    if(done){clearInterval(iv);return;}
+    if(tries++>200||w.closed){clearInterval(iv); window.removeEventListener('message',onMsg);
+      say('앱이 자료를 받지 못했어요. 내용은 복사해 두었으니 카피 기획 화면의 「복사한 텍스트」 칸에 붙여넣어 주세요.'); bye(15000); return;}
+    try{w.postMessage({type:'copyclip-v1',payload:out},'*');}catch(e){}},600);}
+step();
+})();
+`;
+function bookmarklet() {
+  const app = `${location.origin}/#copy`;
+  // 한 줄로 합쳐서 javascript: 주소로 만든다 (그래서 // 주석은 쓰지 않는다)
+  const js = BOOKMARKLET_JS.trim().split("\n").map((l) => l.trim()).join(" ").replace("__APP__", app.replace(/'/g, "%27"));
+  return "javascript:" + encodeURIComponent(js);
+}
+$("cp-bookmarklet").href = bookmarklet();
+$("cp-bookmarklet").addEventListener("click", (e) => {
+  e.preventDefault();
+  toast("이 버튼은 누르는 게 아니라 브라우저 북마크바로 끌어다 놓는 버튼이에요.");
+});
+
+// 북마크가 보낸 상세페이지 받기 — 비밀번호 화면에서 도착해도 잃지 않게 먼저 받아 둔다
+let lastClip = "";
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.type !== "copyclip-v1" || typeof d.payload !== "string") return;
+  try {
+    if (e.source) e.source.postMessage({ type: "copyclip-ack" }, "*");
+  } catch {
+    /* 무시 */
+  }
+  if (lastClip === d.payload) return;
+  lastClip = d.payload;
+  const payload = d.payload.slice(0, 200000);
+  if (!parseClip(payload)) return;
+  if (S.status.needPassword && !S.status.authed) {
+    S.pendingClip = payload;
+    $("gate-lead").textContent = "공유받은 비밀번호를 입력해 주세요. 비밀번호를 넣으면 보내온 상세페이지로 바로 시작해요.";
+    show("gate");
+    return;
+  }
+  applyClip(payload);
+});
+
+function applyClip(payload) {
+  const [, body] = parseClip(payload);
+  $("cp-manual").value = payload;
+  $("cp-link").value = "";
+  if (!$("cp-product").value.trim()) $("cp-product").value = titleFromClip(body);
+  S.p2.material = null;
+  S.p2.copies = null;
+  S.p2.fromClip = true;
+  clearCopyOutputs();
+  if (location.hash !== "#copy") location.hash = "#copy";
+  show("copy");
+  cpRefresh();
+  if (!S.cp.running) runCopy();
+}
+
+// ---- 진행 상황 상자 (st.status 대신) ----
+function makeStatus(container, label) {
+  container.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "status";
+  box.innerHTML = `<h3><span class="dot"></span><span class="lbl"></span></h3><ul></ul>`;
+  box.querySelector(".lbl").textContent = label;
+  container.appendChild(box);
+  return {
+    write(line) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      box.querySelector("ul").appendChild(li);
+    },
+    update(lbl, state) {
+      box.querySelector(".lbl").textContent = lbl;
+      box.classList.toggle("done", state === "complete");
+      box.classList.toggle("error", state === "error");
+    },
+    box,
+  };
+}
+
+function clearCopyOutputs() {
+  for (const id of ["cp-status", "cp-material", "cp-copies", "cp-usage"]) $(id).innerHTML = "";
+  $("cp-warn").hidden = true;
+}
+
+// 파트 1에서 넘어오면 레퍼런스 구조를 읽고, 비어 있는 칸에 제품명(없으면 이미지에 보이는 이름)을 채워 둔다
+async function enterCopy() {
+  cpRefresh();
+  const ref = S.copyRef;
+  const p2 = S.p2;
+  if (!ref || p2.handoffDone || p2.handoffRunning) return;
+  p2.handoffRunning = true;
+  const attrs = ref.attributes || {};
+  const attrsText = [ref.summary || "", ...Object.entries(attrs).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join("\n");
+  if (ref.product && !$("cp-product").value.trim()) $("cp-product").value = ref.product;
+  const st = makeStatus($("cp-status"), "파트 1에서 가져온 레퍼런스를 읽는 중…");
+  try {
+    const [res, meta] = await E.referenceStructure(ref.image, attrsText);
+    p2.ref = res;
+    (p2.usage = p2.usage || []).push(["레퍼런스 구조", meta]);
+    if (res.visible_brand && !$("cp-brand").value.trim()) {
+      $("cp-brand").value = res.visible_brand;
+      p2.prefilled = true;
+    }
+    if (res.visible_product && !$("cp-product").value.trim()) {
+      $("cp-product").value = res.visible_product;
+      p2.prefilled = true;
+    }
+    $("cp-status").innerHTML = "";
+  } catch (e) {
+    st.update("레퍼런스를 읽지 못했어요", "error");
+    st.write("레퍼런스 없이 진행하거나, 다시 시도해 주세요. (" + friendlyError(e) + ")");
+  }
+  p2.handoffDone = true;
+  p2.handoffRunning = false;
+  cpRefresh();
+}
+
+function cpWarn(msg) {
+  showError($("cp-warn"), msg);
+}
+
+/** 링크·북마크 복사본·캡처에서 글자와 이미지 조각을 모은다 (AI를 쓰지 않음) */
+async function collectDirect(linkUrl, clip, captures) {
+  let pageText = "";
+  let tiles = [];
+  const notes = [];
+  if (clip) {
+    // 📋 가져오기 버튼으로 복사한 내용 — 사용자 브라우저에서 읽은 것이라 링크보다 우선
+    const [clipUrl, text, imgs] = clip;
+    pageText = text;
+    const [t, more] = await downloadTiles(imgs, clipUrl, MAX_TILES);
+    tiles = t;
+    if (more) notes.push(`상세 이미지가 길어서 앞부분 ${MAX_TILES}조각만 읽었어요`);
+    if (imgs.length && !tiles.length) notes.push("붙여넣은 상세페이지의 이미지는 사이트가 막아서 받지 못했어요");
+  } else if (linkUrl) {
+    const pg = await fetchPage(linkUrl);
+    notes.push(...pg.notes);
+    if (pg.ok) {
+      pageText = pg.text;
+      tiles = [...pg.images];
+    }
+  }
+  for (const f of captures) tiles.push(...(await tilesFromBlob(f)));
+  return [pageText, tiles.slice(0, MAX_TILES), notes];
+}
+
+async function makeCopies(st) {
+  const p2 = S.p2;
+  const material = p2.material;
+  const usage = [...(p2.usage || [])];
+  let refStruct = (p2.ref || {}).structure;
+  let refText = (p2.ref || {}).reference_text || "";
+  if (p2.refUpload) {
+    st.write("레퍼런스의 구성만 읽는 중…");
+    const [rr, rm] = await E.referenceStructure(p2.refUpload, "");
+    refStruct = rr.structure;
+    refText = rr.reference_text;
+    usage.push(["레퍼런스 구조", rm]);
+  }
+  st.write(`소구점 ${material.appeals.length}개 × 카피 5개를 쓰고 검수하는 중…`);
+  const [copies, meta, dropped] = await E.generateCopies(
+    p2.brand, p2.product, material.facts, material.appeals, refStruct || {}, material.material_text, refText, (S.copyRef || {}).brief || "",
+    (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`),
+  );
+  usage.push(["카피 작성", meta]);
+  if (meta.audit) usage.push(["AI 검수", meta.audit]);
+  Object.assign(p2, { copies, dropped, usage, copyError: null });
+}
+
+async function runCopy() {
+  if (S.cp.running) return;
+  const brand = $("cp-brand").value.trim();
+  const product = $("cp-product").value.trim();
+  const link = $("cp-link").value.trim();
+  const manual = $("cp-manual").value;
+  const useWeb = $("cp-web").checked;
+  const clip = parseClip(manual);
+  const captures = [...S.cp.captures];
+  cpWarn("");
+  if (!product || !(brand || clip)) return cpWarn("브랜드명과 제품명을 입력해주세요.");
+  if (!useWeb && !(link || captures.length || manual.trim())) {
+    return cpWarn("웹 검색을 끄면 자료가 필요해요. 상세페이지 링크, 캡처 이미지, 복사한 텍스트 중 하나를 넣어주세요.");
+  }
+  S.cp.running = true;
+  const p2 = S.p2;
+  const manualText = clip ? "" : manual.trim();
+  let refUpload = null;
+  try {
+    if (S.cp.refUpload && !S.copyRef) refUpload = await imageForAI(S.cp.refUpload);
+  } catch {
+    refUpload = null;
+  }
+  Object.assign(p2, { material: null, copies: null, copyError: null, web: null, webError: null, brand, product, refUpload, linkFailed: false });
+  p2.usage = (p2.usage || []).filter((u) => u[0] === "레퍼런스 구조");
+  clearCopyOutputs();
+  cpRefresh();
+  const notes = [];
+  let web = null;
+  const st = makeStatus($("cp-status"), "자료를 모으는 중…");
+  const onWait = (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`);
+  try {
+    // 링크 읽기와 웹 검색을 동시에 진행한다
+    if (link || clip || captures.length) st.write("상세페이지를 읽는 중…");
+    const direct = collectDirect(link, clip, captures);
+    let found = {};
+    if (useWeb) {
+      const texts = [];
+      const sources = [];
+      if (S.status.hasNaver) {
+        st.write("네이버에서 상품 페이지·블로그·카페를 찾는 중…");
+        try {
+          const nv = await E.naverResearch(brand, product);
+          if (nv.text) {
+            texts.push(nv.text);
+            sources.push(...nv.sources);
+          }
+          found = nv;
+          st.write(`네이버 검색 완료 — 상품 페이지 ${nv.pages.length}곳 읽음, 후기·글 ${nv.sources.length}개`);
+        } catch (e) {
+          if (String(e.message).startsWith("AUTH")) throw e;
+          notes.push("네이버 검색을 하지 못했어요: " + String(e.message).slice(0, 120));
+        }
+      }
+      st.write("구글 검색으로 공식몰·후기를 찾는 중…");
+      try {
+        const [gw, wmeta] = await E.webResearch(brand, product, link || (clip ? clip[0] : ""), onWait);
+        p2.usage.push(["구글 검색", wmeta]);
+        texts.push(gw.text);
+        sources.push(...(gw.sources || []));
+        if (link && (gw.url_failed || []).includes(link)) notes.push("구글도 링크 본문은 열지 못해서, 검색 결과로 자료를 채웠어요");
+      } catch (e) {
+        const m = String(e.message);
+        if (m.includes("API_KEY_INVALID") || m.includes("API key not valid") || m.includes("NO_KEY") || m.startsWith("AUTH")) throw e;
+        p2.webError = (e.lastError || m).slice(0, 300);
+        if (!S.status.hasNaver) {
+          notes.push("구글 검색은 지금 Gemini 무료 키로는 쓸 수 없어요(검색 한도 없음). 네이버 API HUB 검색 키를 넣으면 자동 조사가 돼요.");
+        }
+      }
+      if (texts.length) {
+        web = { text: texts.join("\n\n"), sources, url_failed: [] };
+        st.write(`자료 조사 완료 — 참고한 글·사이트 ${sources.length}곳`);
+      }
+    }
+    let [pageText, tiles, dnotes] = await direct;
+    notes.push(...dnotes);
+    if (found.page_text) {
+      // 검색으로 찾아 읽은 공식몰·브랜드몰 상품 페이지
+      pageText = (pageText + "\n\n" + found.page_text).trim();
+      tiles = [...tiles, ...(found.images || [])].slice(0, MAX_TILES);
+      notes.push("검색으로 찾은 상품 페이지를 자동으로 읽었어요: " + found.pages.join(", "));
+    }
+    const webText = (web || {}).text || "";
+    if (!pageText && !tiles.length && !manualText && !webText) {
+      st.update("자료를 모으지 못했어요", "error");
+      p2.linkFailed = true;
+      $("cp-more").open = true;
+      for (const n of notes) st.write("ℹ️ " + n);
+      if (p2.webError) st.write("구글 검색 오류: " + p2.webError);
+      if (useWeb && !S.status.hasNaver) {
+        cpWarn("자동 조사에 쓸 네이버 검색 키가 아직 없어요. 지금은 위의 '🔎 네이버쇼핑에서 이 제품 찾기'로 상품을 열고 📋 북마크를 누르면 카피까지 자동으로 만들어져요.");
+      } else {
+        cpWarn("자료를 찾지 못했어요. 브랜드명·제품명을 정확히 적었는지 확인하거나, 아래 '자료를 직접 더 넣고 싶을 때'에 캡처를 올려주세요.");
+      }
+      return;
+    }
+    st.write(`글자 ${(pageText.length + manualText.length + webText.length).toLocaleString("ko-KR")}자, 이미지 조각 ${tiles.length}개 — 제품 사실과 소구점을 정리하는 중…`);
+    const [material, meta] = await E.analyzeMaterial(brand, product, pageText, manualText, tiles, webText, onWait);
+    p2.usage.push(["자료 정리·소구점", meta]);
+    Object.assign(p2, { material, notes, web });
+    renderMaterial();
+    if (!material.appeals.length) {
+      st.update("소구점을 뽑지 못했어요", "error");
+    } else {
+      st.update("소구점 정리 완료 — 카피를 쓰는 중…");
+      try {
+        await makeCopies(st);
+        st.update("카피 완성", "complete");
+      } catch (e) {
+        if (String(e.message).startsWith("AUTH")) throw e;
+        p2.copyError = friendlyError(e);
+        st.update("소구점까지 완료 — 카피는 다시 시도해주세요", "error");
+      }
+    }
+    renderMaterial();
+    renderCopies();
+    renderUsage();
+  } catch (e) {
+    st.update("문제가 생겼어요", "error");
+    cpWarn(friendlyError(e));
+  } finally {
+    S.cp.running = false;
+    cpRefresh();
+  }
+}
+$("cp-run").addEventListener("click", runCopy);
+
+function renderMaterial() {
+  const p2 = S.p2;
+  const m = p2.material;
+  const el = $("cp-material");
+  if (!m) {
+    el.innerHTML = "";
+    return;
+  }
+  let h = '<div class="gap-48"></div><div class="lt-section"><h2>정리된 제품 사실과 소구점</h2><span class="cap">모은 자료에 적힌 내용만 근거로 삼았어요</span></div>';
+  for (const n of p2.notes || []) h += `<p class="small-note">ℹ️ ${esc(n)}</p>`;
+  const web = p2.web || {};
+  if (web.text) {
+    h += `<details class="exp"><summary>자동 조사로 모은 자료 보기 (참고한 글·사이트 ${(web.sources || []).length}곳)</summary><div class="body">`;
+    h += '<p class="small-note">AI가 검색 결과를 정리한 내용이에요. 중요한 수치·성분은 출처 사이트에서 한 번 더 확인하세요.</p>';
+    h += `<div class="pre">${esc(web.text)}</div><ul>`;
+    for (const s of web.sources || []) h += `<li><a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title || s.uri)}</a></li>`;
+    h += "</ul></div></details>";
+  }
+  h += `<details class="exp"><summary>제품 사실 ${m.facts.length}개 보기</summary><div class="body"><ul>`;
+  for (const f of m.facts) {
+    h += `<li>${esc(f.fact)}<br><span class="small-note">${f.verified ? "✓ 인용 확인" : "⚠ 인용 미확인"} · ${esc(f.source || "출처 미확인")} · “${esc(f.quote)}”</span></li>`;
+  }
+  h += "</ul></div></details>";
+  if (m.gaps.length) h += `<p class="small-note">자료에 없어서 카피에 못 쓰는 정보: ${esc(m.gaps.join(" · "))}</p>`;
+  h += '<div class="gap-16"></div>';
+  if (!m.appeals.length) h += '<div class="alert warn">소구점을 뽑지 못했어요. 자료를 더 넣고 다시 시도해주세요.</div>';
+  for (const a of m.appeals) {
+    h += `<div class="card sm"><div class="copy-title" style="font-size:19px">${esc(a.name)}</div>`;
+    h += `<span class="pill ${a.status === "확인됨" ? "ok" : "warn"}">${esc(a.status)}</span><span class="reason">${esc(a.buying_reason)}</span>`;
+    h += `<p class="small-note">근거: “${esc(a.quote)}” (${esc(a.source || "출처 미확인")})</p>`;
+    for (const r of a.reasons) h += `<div class="warn-line">⚠ ${esc(r)}</div>`;
+    h += "</div>";
+  }
+  el.innerHTML = h;
+  if (p2.copyError && m.appeals.length) {
+    const err = document.createElement("div");
+    err.className = "alert error";
+    err.textContent = "카피를 쓰지 못했어요: " + p2.copyError;
+    const btn = document.createElement("button");
+    btn.className = "btn-primary";
+    btn.style.marginTop = "16px";
+    btn.textContent = "카피만 다시 만들기 →";
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const st = makeStatus($("cp-status"), "카피를 쓰는 중…");
+      try {
+        await makeCopies(st);
+        st.update("카피 완성", "complete");
+      } catch (e) {
+        p2.copyError = friendlyError(e);
+        st.update("카피를 쓰지 못했어요", "error");
+      }
+      renderMaterial();
+      renderCopies();
+      renderUsage();
+      cpRefresh();
+    };
+    el.append(err, btn);
+  }
+}
+
+function renderCopies() {
+  const p2 = S.p2;
+  const copies = p2.copies;
+  const el = $("cp-copies");
+  el.innerHTML = "";
+  if (!copies) return;
+  const nWarn = copies.filter((c) => c.status !== "확인됨").length;
+  let h = `<div class="gap-48"></div><div class="lt-section"><h2>카피</h2><span class="cap">${copies.length}개 중 검증 필요 ${nWarn}개</span></div>`;
+  if (p2.dropped) h += `<p class="small-note">레퍼런스 문구와 너무 비슷해서 ${p2.dropped}개는 자동으로 뺐어요.</p>`;
+  h += '<p class="small-note">\'검증 필요\' 카피는 이유를 확인한 뒤 쓰세요. 이 표시는 걸러내는 보조 장치이니 최종 확인은 사람이 해주세요.</p>';
+  el.innerHTML = h;
+  const appealsSeen = [...new Set(copies.map((c) => c.appeal))];
+  for (const ap of appealsSeen) {
+    const head = document.createElement("div");
+    head.className = "angle-heading";
+    head.textContent = ap;
+    el.appendChild(head);
+    for (const c of copies.filter((x) => x.appeal === ap)) {
+      const card = document.createElement("div");
+      card.className = "card sm";
+      let ch = `<span class="pill hook">${esc(c.hook)}</span><span class="pill ${c.status === "확인됨" ? "ok" : "warn"}">${esc(c.status)}</span>`;
+      ch += `<div class="copy-title">${esc(c.main_title)}</div><div class="copy-sub">${esc(c.sub_copy)}</div>`;
+      ch += `<span class="chip"><b>CTA</b>${esc(c.cta)}</span><span class="chip"><b>라벨</b>${esc(c.label)}</span>`;
+      ch += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
+      for (const r of c.reasons || []) ch += `<div class="warn-line">⚠ ${esc(r)}</div>`;
+      card.innerHTML = ch;
+      const d = document.createElement("details");
+      d.className = "exp";
+      d.innerHTML = "<summary>복사하기</summary>";
+      const body = document.createElement("div");
+      body.className = "body";
+      body.appendChild(copyBox(E.formatCopy(c), true));
+      d.appendChild(body);
+      card.appendChild(d);
+      el.appendChild(card);
+    }
+  }
+  const gap = document.createElement("div");
+  gap.className = "gap-16";
+  const dl = document.createElement("button");
+  dl.className = "btn-ghost";
+  dl.textContent = "엑셀(CSV)로 받기";
+  dl.onclick = () => {
+    const blob = new Blob([E.copiesToCsv(copies)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "카피_기획.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  el.append(gap, dl);
+}
+
+function renderUsage() {
+  const usage = S.p2.usage || [];
+  const el = $("cp-usage");
+  if (!usage.length) {
+    el.innerHTML = "";
+    return;
+  }
+  let h = '<div class="gap-24"></div><details class="exp"><summary>사용한 AI와 시간</summary><div class="body"><ul>';
+  for (const [label, m] of usage) {
+    const skipped = (m.tries || []).map(([mm, k]) => `${mm}(${k})`).join(", ");
+    h += `<li>${esc(label)}: <b>${esc(m.model)}</b> · ${m.seconds ?? "?"}초 · 토큰 ${m.prompt_tokens ?? "?"}→${m.output_tokens ?? "?"}${skipped ? ` · 건너뜀: ${esc(skipped)}` : ""}</li>`;
+  }
+  el.innerHTML = h + "</ul></div></details>";
+}
+
+$("cp-reset").addEventListener("click", () => {
+  S.p2 = { handoffDone: true };
+  S.copyRef = null;
+  S.cp.refUpload = null;
+  S.cp.captures = [];
+  for (const id of ["cp-brand", "cp-product", "cp-link", "cp-manual"]) $(id).value = "";
+  setRefUpload(null);
+  renderCaptures();
+  clearCopyOutputs();
+  cpRefresh();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// ================================================================ 시작 ====
+async function boot() {
+  kwRefresh();
+  renderKwHistory();
+  try {
+    const { ok, data } = await apiJson("/api/status");
+    if (ok && data) S.status = data;
+  } catch {
+    /* 서버에 못 닿아도 화면은 보여 준다 */
+  }
+  if (!S.status.hasKey) {
+    const msg = "GEMINI_API_KEY가 설정되지 않았어요. Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets에 등록해주세요.";
+    showError($("kw-error"), msg);
+    cpWarn(msg);
+  }
+  route();
+  if (!location.hash) history.replaceState(null, "", "#keyword");
+}
+boot();
