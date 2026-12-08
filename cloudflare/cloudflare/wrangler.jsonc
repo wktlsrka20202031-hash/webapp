@@ -1,7 +1,7 @@
 {
   // Cloudflare Workers 설정 — `npx wrangler deploy` 또는 대시보드의 Git 연결로 배포
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "reference-keyword",
+  "name": "ad-creative-helper",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
