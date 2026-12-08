@@ -414,7 +414,7 @@ p.lt-lead{ max-width:36em; }
 
 /* 레퍼런스 칸 구성 그대로 그린 카피 */
 .ad-labels{ display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-.ad-labels .ad-label{ margin-bottom:0; }
+.ad-labels .ad-label, .ad-labels .ad-promo{ margin:0; }
 .ad-eyebrow{ font-size:15px; font-weight:600; color:var(--accent-hover); margin-bottom:6px; word-break:keep-all; }
 .ad-etc{ margin-top:8px; font-size:14px; color:var(--ink-3); word-break:keep-all; }
 .ref-slots{ margin-top:6px; font-size:14px; color:var(--ink-3); }

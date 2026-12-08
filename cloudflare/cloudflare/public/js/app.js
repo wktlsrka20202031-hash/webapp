@@ -1066,7 +1066,7 @@ function copyCard(c, { pick = null, alt = false } = {}) {
     }
     h += "</div>";
   } else {
-    if (c.label) h += `<span class="ad-label">${esc(c.label)}</span>`;
+    if (c.label || c.promo) h += `<div class="ad-labels">${c.promo ? `<span class="ad-promo">${esc(c.promo)}</span>` : ""}${c.label ? `<span class="ad-label">${esc(c.label)}</span>` : ""}</div>`;
     h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
   }
   if (pick && pick.reason) h += `<p class="pick-why"><b>먼저 테스트하는 이유</b> ${esc(pick.reason)}</p>`;

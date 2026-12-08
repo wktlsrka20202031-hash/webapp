@@ -210,6 +210,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 - 서브 카피: 1줄, 32자 이내. 타이틀을 다시 설명하지 말고, 타이틀을 믿을 이유(제품 사실·USP)만 얹습니다.
 - CTA: 16자 이내. 범용 문구 대신 소구와 연결합니다. (나쁨: "자세히 보기", "지금 구매하기" / 좋음: "사계절 낮잠이불 보러가기", "우리 아기 놀 거리 만나보기")
 - 라벨: 이미지 위 배지 1개, 10자 이내, 제품 사실에 근거 (예: "건조기 OK", "3종 구성"). 마땅치 않으면 빈 문자열.
+- promo(혜택 배지): 할인율·1+1·증정·무료배송·첫구매 혜택 같은 가격·프로모션 정보가 제품 사실에 **실제로 적혀 있을 때만** 8자 안팎으로 씁니다 (예: "~38%", "1+1", "첫구매 50%"). 사실에 없으면 반드시 빈 문자열이고, 혜택을 지어내거나 "특가", "이벤트"처럼 막연하게 쓰지 않습니다. 같은 혜택이면 5개 카피 모두에 같은 문구를 씁니다.
 
 [후킹 유형 — 소구점마다 가장 잘 맞는 것을 고르세요. 최종 카피 5개끼리는 유형이 최대한 겹치지 않게]
 - 문제 직격 — "요즘 부쩍 안 자는 우리 아기, 뭘 해줘야 할까요?"
@@ -262,7 +263,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 3. test_picks — 최종 카피 중 Meta에서 가장 먼저 태울 2개를 고르고 이유를 한두 줄로 씁니다. 기준: Pain Point의 강도 / 메시지 이해 속도 / 제품 USP와의 연결 / 구매 의도와의 거리 / 이미지로 표현하기 쉬운지 / 스크롤을 멈추게 하는지. 두 개는 가능하면 서로 다른 가설(다른 후킹 유형)을 검증하도록 고릅니다.
 - evidence에는 그 카피가 근거한 제품 사실의 quote를 그대로 복사해 적으세요.
 
-JSON으로만: {"copies":[{"appeal":"소구점 이름","hook":"후킹 유형","main_title":"","sub_copy":"","cta":"","label":"","slots":[{"role":"라벨","text":""}],"evidence":"","alts":[{"hook":"","main_title":"","sub_copy":"","cta":"","label":"","slots":[{"role":"","text":""}],"evidence":""}]}],"test_picks":[{"appeal":"소구점 이름","reason":""}],"ref_applied":""}
+JSON으로만: {"copies":[{"appeal":"소구점 이름","hook":"후킹 유형","main_title":"","sub_copy":"","cta":"","label":"","promo":"","slots":[{"role":"라벨","text":""}],"evidence":"","alts":[{"hook":"","main_title":"","sub_copy":"","cta":"","label":"","promo":"","slots":[{"role":"","text":""}],"evidence":""}]}],"test_picks":[{"appeal":"소구점 이름","reason":""}],"ref_applied":""}
 copies는 소구점마다 1개씩, 소구점 순서대로.`;
 
 const RESEARCH_SYSTEM = `당신은 광고 카피 기획을 위한 제품 리서처입니다. Google 검색과(링크가 주어지면) 그 링크를 읽어서 제품 정보를 모읍니다.
@@ -536,7 +537,7 @@ const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 카피 한 개를 검사한다. 자료에 없는 숫자·최상급·인증·효능 단어, 근거 인용, 레퍼런스 겹침 */
 export function checkCopy(c, materialText, refText = "") {
-  const body = ["main_title", "sub_copy", "cta", "label", "extra"].map((k) => String(c[k] || "")).join(" ");
+  const body = ["main_title", "sub_copy", "cta", "label", "promo", "extra"].map((k) => String(c[k] || "")).join(" ");
   const mat = materialText || "";
   const matDigits = mat.replace(/(?<=\d),(?=\d)/g, "");
   const matLower = mat.toLowerCase();
@@ -548,6 +549,13 @@ export function checkCopy(c, materialText, refText = "") {
       reasons.push(`숫자 '${n}'이(가) 자료에 없어요`);
       flagged.push(n);
     }
+  }
+  // 혜택 배지: 숫자 없는 혜택(무료배송·증정 등)도 자료에 그 말이 있어야 한다
+  const promo = String(c.promo || "").trim();
+  if (promo && !/\d/.test(promo)) {
+    const words = ["무료배송", "무료", "증정", "사은품", "할인", "쿠폰", "특가", "첫구매", "적립", "세일"].filter((w) => promo.includes(w));
+    const miss = words.filter((w) => !mat.includes(w));
+    if (!words.length || miss.length) reasons.push(`혜택 배지 '${promo}'이(가) 자료에 없어요`);
   }
   for (const [group, label] of [[SUPERLATIVES, "최상급·순위 표현"], [CERT_TERMS, "인증·검증 표현"], [EFFICACY_TERMS, "효능 표현"]]) {
     for (const t of group) {
@@ -586,7 +594,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
   ];
   const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait, onNote });
   const names = appeals.map((a) => a.name);
-  const FIELDS = ["hook", "main_title", "sub_copy", "cta", "label", "evidence"];
+  const FIELDS = ["hook", "main_title", "sub_copy", "cta", "label", "promo", "evidence"];
   const wantSlots = Boolean(refStructure && Array.isArray(refStructure.slots) && refStructure.slots.length);
   const clean = (raw) => {
     const c = {};
@@ -602,7 +610,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
         const first = {};
         const extra = [];
         for (const x of slots) {
-          const key = { "메인 타이틀": "main_title", "서브 카피": "sub_copy", CTA: "cta", 라벨: "label" }[x.role];
+          const key = { "메인 타이틀": "main_title", "서브 카피": "sub_copy", CTA: "cta", 라벨: "label", "혜택 배지": "promo" }[x.role];
           if (key && !first[key]) {
             first[key] = true;
             c[key] = x.text;
@@ -651,7 +659,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
 /** AI가 카피 전체를 한 번 더 검수해 근거 없는 주장을 찾는다 (실패해도 규칙 검사 결과는 그대로 유지) */
 async function auditCopies(factLines, copies, brand, product, onWait) {
   if (!copies.length) return null;
-  const listing = copies.map((c, i) => `${i}. ${c.main_title} / ${c.sub_copy} / CTA: ${c.cta} / 라벨: ${c.label}` + (c.extra ? ` / ${c.extra}` : "")).join("\n");
+  const listing = copies.map((c, i) => `${i}. ${c.main_title} / ${c.sub_copy} / CTA: ${c.cta} / 라벨: ${c.label}` + (c.promo ? ` / 혜택 배지: ${c.promo}` : "") + (c.extra ? ` / ${c.extra}` : "")).join("\n");
   let data, meta;
   try {
     [data, meta] = await callJson(LITE_CHAIN, AUDIT_SYSTEM, [{ text: `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[카피]\n${listing}` }], {
@@ -682,14 +690,14 @@ export function formatCopy(c) {
     return `[${c.appeal} · ${c.hook}]\n` + c.slots.map((x) => `${x.role}: ${x.role === "CTA" ? `[ ${x.text} → ]` : x.text.replace(/\n/g, " / ")}`).join("\n");
   }
   const t = String(c.main_title || "").replace(/\n/g, " / ");
-  return `[${c.appeal} · ${c.hook}]\n메인 타이틀: ${t}\n서브 카피: ${c.sub_copy}\nCTA: [ ${c.cta} → ]` + (c.label ? `\n라벨: ${c.label}` : "");
+  return `[${c.appeal} · ${c.hook}]\n메인 타이틀: ${t}\n서브 카피: ${c.sub_copy}\nCTA: [ ${c.cta} → ]` + (c.label ? `\n라벨: ${c.label}` : "") + (c.promo ? `\n혜택 배지: ${c.promo}` : "");
 }
 
 export function copiesToCsv(copies, picks = []) {
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const pickOf = (c) => (picks.find((p) => p.appeal === c.appeal) || {}).reason || "";
-  const rows = [["소구점", "구분", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "추가 칸(소제목·라벨 등)", "근거(자료 원문)", "상태", "검증 사유", "우선 테스트 이유"]];
-  const row = (c, kind, pick) => [c.appeal, kind, c.hook, String(c.main_title || "").replace(/\n/g, " "), c.sub_copy, c.cta, c.label, c.extra || "", c.evidence, c.status, (c.reasons || []).join(" / "), pick];
+  const rows = [["소구점", "구분", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "혜택 배지", "추가 칸(소제목·라벨 등)", "근거(자료 원문)", "상태", "검증 사유", "우선 테스트 이유"]];
+  const row = (c, kind, pick) => [c.appeal, kind, c.hook, String(c.main_title || "").replace(/\n/g, " "), c.sub_copy, c.cta, c.label, c.promo || "", c.extra || "", c.evidence, c.status, (c.reasons || []).join(" / "), pick];
   for (const c of copies) {
     rows.push(row(c, "최종", pickOf(c)));
     (c.alts || []).forEach((x, i) => rows.push(row(x, `대안 ${i + 1}`, "")));
