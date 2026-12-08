@@ -58,7 +58,7 @@
       <p class="pick-when">메타·인스타그램 이미지 광고 문구가 필요할 때</p>
       <dl class="pick-io">
         <div><dt>넣는 것</dt><dd><span class="only-manual">브랜드명·제품명 + 상품 페이지 <span>(링크 또는 캡처)</span></span><span class="only-names">브랜드명 + 제품명</span></dd></div>
-        <div><dt>받는 것</dt><dd>제품 소구점 3개 + 소구점마다 카피 5개 <span>(메인 타이틀·서브 카피·CTA)</span></dd></div>
+        <div><dt>받는 것</dt><dd>소구점 5개별 광고 카피 + 먼저 테스트할 2개 추천 <span>(메인 타이틀·서브 카피·CTA)</span></dd></div>
       </dl>
       <a class="btn-primary" href="#copy">광고 카피 만들기 →</a>
       <button class="btn-link" type="button" data-demo="copy">예시 결과 먼저 보기</button>
@@ -153,9 +153,9 @@
   <nav class="tool-nav"><a href="#keyword">레퍼런스 키워드</a><a href="#copy" class="on">카피 기획</a></nav>
   <h1 class="lt-title only-manual">상품 페이지만 알려주면<br>광고 카피까지 한 번에</h1>
   <h1 class="lt-title only-names">제품 이름만 넣으면<br>광고 카피까지 한 번에</h1>
-  <p class="lt-lead only-manual">상품 페이지에 적힌 내용으로 소구점 3개를 정리하고, <br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
-  <p class="lt-lead only-auto">공식몰·쇼핑몰·후기에서 자료를 찾아 소구점 3개를 정리하고, <br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
-  <p class="lt-lead only-helper">네이버쇼핑에서 상품을 찾아 상세페이지를 전부 캡처해 읽고, <br>소구점 3개와 소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <p class="lt-lead only-manual">상품 페이지에 적힌 내용으로 소비자가 사는 이유를 찾아 <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
+  <p class="lt-lead only-auto">공식몰·쇼핑몰·후기에서 소비자가 사는 이유를 찾아 <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
+  <p class="lt-lead only-helper">네이버쇼핑에서 상품을 찾아 상세페이지를 전부 읽고, <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
   <p class="lead-note">자료에 근거가 없는 수치·효능·인증 표현은 '검증 필요'로 따로 표시해요.</p>
   <ol class="lt-steps" id="cp-steps"></ol>
 
@@ -167,6 +167,12 @@
     </div>
     <p class="caption" id="cp-prefilled" hidden>레퍼런스 이미지에 보이는 이름으로 미리 채웠어요. 광고할 제품과 다르면 고쳐 주세요.</p>
     <div id="cp-ref-in" hidden></div>
+    <div id="cp-ref-up-wrap" class="ref-slot">
+      <span class="field"><span class="lab">참고할 광고 이미지 <span class="lab-sub">(선택)</span></span></span>
+      <div class="drop small" id="cp-ref-drop" tabindex="0" role="button" aria-label="참고할 광고 이미지 올리기"><span class="ico">↑</span><span class="s">마음에 드는 광고 이미지를 올리면 그 카피 구조(제목 형식·숫자 강조·배지)를 따라 써요</span></div>
+      <input type="file" id="cp-ref-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="caption">구조만 참고하고 문장은 따라 쓰지 않아요.</p>
+    </div>
     <div class="gap-24"></div>
 
     <div class="helper-on only-helper"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 브랜드명·제품명만 적고 아래 버튼을 누르면, 상품 찾기부터 상세페이지 캡처·카피까지 알아서 해요.</div></div>
@@ -215,7 +221,7 @@
     <div class="gap-16"></div>
 
     <details class="exp" id="cp-more">
-      <summary><span class="only-manual">자료 더 넣기 (선택) — 복사한 텍스트 · 참고할 광고 이미지 · 📋 보내기 버튼</span><span class="only-names">참고할 광고 이미지 · 복사한 텍스트 (선택)</span></summary>
+      <summary><span class="only-manual">자료 더 넣기 (선택) — 복사한 텍스트 · 📋 보내기 버튼</span><span class="only-names">복사한 상세페이지 텍스트 (선택)</span></summary>
       <div class="body">
         <p class="caption only-manual" style="margin-top:0">링크·캡처 말고 다른 자료를 더 넣고 싶을 때 써요.</p>
         <p class="caption only-auto" style="margin-top:0">안 넣어도 공식몰·쇼핑몰·후기를 자동으로 찾아요. 특정 페이지 내용을 꼭 반영하고 싶을 때만 넣으세요.</p>
@@ -223,13 +229,6 @@
         <label class="field"><span class="lab">복사한 상세페이지 텍스트</span><textarea id="cp-manual" rows="4"></textarea></label>
         <p class="caption" id="cp-clip-note" hidden></p>
         <div class="gap-16"></div>
-        <div id="cp-ref-up-wrap">
-          <span class="field"><span class="lab">참고할 광고 이미지</span></span>
-          <div class="drop small" id="cp-ref-drop" tabindex="0" role="button"><span class="ico">↑</span><span class="s">이미지를 끌어다 놓거나 눌러서 선택</span></div>
-          <input type="file" id="cp-ref-file" accept="image/jpeg,image/png,image/webp" hidden>
-          <p class="caption">문구 구성·숫자 강조·후킹 방식만 참고하고, 문장은 따라 쓰지 않아요.</p>
-          <div class="gap-16"></div>
-        </div>
         <label class="check only-auto"><input type="checkbox" id="cp-web" checked>웹 검색으로 자료 자동 찾기 (공식몰·쇼핑몰·후기·블로그)</label>
 
         <details class="exp sub only-manual" id="cp-bm">
@@ -272,7 +271,7 @@
     <ol class="modal-steps">
       <li><b>브랜드명·제품명</b>을 적고 버튼을 누르면</li>
       <li>도우미가 네이버쇼핑에서 상품을 찾아 <b>상세페이지를 전부 캡처</b>하고</li>
-      <li>소구점 3개와 <b>카피 15개</b>를 만들어요</li>
+      <li>소구점 5개별 <b>광고 카피</b>와 <b>먼저 테스트할 2개</b>를 골라 줘요</li>
     </ol>
     <a class="btn-primary" href="/helper.html" target="_blank" rel="noopener" id="helper-modal-go">설치 방법 보기 →</a>
     <button class="btn-link" value="skip" id="helper-modal-skip">설치하지 않고 링크·캡처로 직접 넣기</button>
