@@ -442,7 +442,7 @@ function helperCapture(req, st) {
         const want = d.needLogin
           ? "👉 새로 열린 창에서 로그인(또는 보안 확인)을 끝낸 뒤, 상품 페이지에서 ‘📸 이 페이지 캡처하기’를 눌러 주세요."
           : d.needPick
-            ? "👉 새로 열린 창에서 광고할 상품 페이지를 연 뒤, 화면 아래 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 누르기 전에는 캡처하지 않아요."
+            ? "👉 새로 열린 창에서 광고할 상품 페이지를 연 뒤, 오른쪽 위 안내 카드의 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 누르기 전에는 캡처하지 않아요."
             : "";
         if (old && old.textContent !== want) old.remove();
         if (want && !st.box.querySelector(".pick-alert")) {
