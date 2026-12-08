@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "카피 기획 캡처 도우미",
+  "version": "1.0.0",
+  "description": "카피 기획 사이트에서 브랜드명·제품명만 넣으면, 네이버쇼핑에서 상품을 찾아 상세페이지를 전부 캡처해 보내 줍니다.",
+  "permissions": ["debugger", "tabs", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://reference-keyword.wktlsrka20202031.workers.dev/*",
+        "http://localhost:8787/*",
+        "http://127.0.0.1:8787/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": { "default_title": "카피 기획 캡처 도우미" },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}
