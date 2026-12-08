@@ -378,40 +378,106 @@ function showBanner(text) {
 
 async function preparePage() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  // '상세정보 펼쳐보기' 같은 버튼 누르기
-  const RE = /(상세\s?정보\s?(펼쳐|더\s?보기)|상품\s?정보\s?(펼쳐|더\s?보기)|상세\s?설명\s?(펼쳐|더\s?보기)|상세\s?이미지\s?더\s?보기|펼쳐\s?보기)/;
-  for (const b of document.querySelectorAll("button,a,[role=button]")) {
-    const t = (b.innerText || "").replace(/\s+/g, " ").trim();
-    if (t.length < 25 && RE.test(t)) {
+  const clicked = new Set();
+  // '상세정보 펼치기·더보기·전체 보기' 같은 버튼 누르기 (리뷰·문의 더보기는 누르지 않는다)
+  const RE = /((상세|상품|제품|설명|이미지|정보)[^\n]{0,8}(펼치기|펼쳐|더\s?보기|전체\s?보기|자세히\s?보기|열기)|^(펼치기|펼쳐\s?보기|상세\s?보기|전체\s?보기)\s*[▼∨⌄+]?$)/;
+  const SKIP = /(리뷰|후기|문의|Q\s?&\s?A|댓글|평점|쿠폰|혜택|배송|교환|반품)/;
+  const TAB = /^(상세\s?정보|상품\s?정보|상품\s?상세|상세\s?설명|상품\s?설명)$/;
+  const clickExpanders = () => {
+    let n = 0;
+    for (const b of document.querySelectorAll("button,a,[role=button],[role=tab],summary,span[onclick],div[onclick]")) {
+      if (clicked.has(b) || !b.offsetParent) continue;
+      const t = (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+      if (!t || t.length > 25 || SKIP.test(t) || !(RE.test(t) || TAB.test(t))) continue;
       const href = b.getAttribute && b.getAttribute("href");
       if (b.tagName === "A" && href && !href.startsWith("#") && !href.startsWith("javascript")) continue; // 다른 페이지로 가는 링크는 누르지 않는다
+      clicked.add(b);
       try {
         b.click();
+        n++;
       } catch {
         /* 무시 */
       }
     }
-  }
-  await sleep(1000);
-  // 아래쪽 이미지까지 불러오도록 끝까지 천천히 스크롤
-  const t0 = Date.now();
-  while (Date.now() - t0 < 20000) {
-    window.scrollBy(0, Math.round(window.innerHeight * 0.85));
-    await sleep(200);
-    const h = document.documentElement.scrollHeight;
-    if (window.innerHeight + window.scrollY >= h - 5) {
-      await sleep(800);
-      if (document.documentElement.scrollHeight === h) break;
+    return n;
+  };
+  // 높이를 줄여 접어 둔 상세 영역, 안쪽 스크롤 상자를 끝까지 펼친다
+  const unclamp = () => {
+    for (const el of document.querySelectorAll("div,section,article,ul,td")) {
+      if (el.scrollHeight < el.clientHeight + 200 || !el.querySelector("img,iframe")) continue;
+      const cs = getComputedStyle(el);
+      if (!/(hidden|auto|scroll|clip)/.test(cs.overflowY) && cs.maxHeight === "none") continue;
+      if (el === document.body || el === document.documentElement) continue;
+      el.style.setProperty("max-height", "none", "important");
+      el.style.setProperty("height", "auto", "important");
+      el.style.setProperty("overflow", "visible", "important");
     }
+  };
+  // 늦게 불러오는 이미지를 바로 불러오게
+  const eager = () => {
+    for (const img of document.images) {
+      img.loading = "eager";
+      const lazy = img.dataset.src || img.dataset.original || img.dataset.lazySrc || img.dataset.lazy || img.getAttribute("ec-data-src");
+      if (lazy && (!img.src || /data:image|blank|spacer|loading|placeholder/i.test(img.src))) img.src = lazy;
+    }
+  };
+  // 같은 사이트 안의 상세 iframe은 내용 높이만큼 늘린다 (11번가·G마켓 등)
+  const growFrames = () => {
+    for (const f of document.querySelectorAll("iframe")) {
+      try {
+        const d = f.contentDocument;
+        if (!d || !d.body) continue;
+        const h = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
+        if (h > f.clientHeight + 50) f.style.setProperty("height", h + "px", "important");
+        for (const img of d.images) img.loading = "eager";
+      } catch {
+        /* 다른 사이트 iframe은 건드릴 수 없다 */
+      }
+    }
+  };
+  const scrollToEnd = async (limit) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < limit) {
+      window.scrollBy(0, Math.round(window.innerHeight * 0.9));
+      await sleep(180);
+      const h = document.documentElement.scrollHeight;
+      if (window.innerHeight + window.scrollY >= h - 5) {
+        await sleep(800);
+        if (document.documentElement.scrollHeight === h) break;
+      }
+    }
+  };
+
+  // 펼치기 → 스크롤(늦게 생기는 버튼까지) 를 몇 번 반복한다
+  for (let round = 0; round < 3; round++) {
+    const n = clickExpanders();
+    await sleep(n ? 1200 : 300);
+    unclamp();
+    eager();
+    growFrames();
+    await scrollToEnd(round === 0 ? 30000 : 15000);
+    unclamp();
+    growFrames();
+    if (round > 0 && !clickExpanders()) break;
+    await sleep(800);
   }
+  eager();
   const t1 = Date.now();
-  while (Date.now() - t1 < 6000 && [...document.images].some((i) => !i.complete)) await sleep(250);
+  while (Date.now() - t1 < 8000 && [...document.images].some((i) => !i.complete && i.offsetParent)) await sleep(250);
   window.scrollTo(0, 0);
   await sleep(600);
+  let frameText = "";
+  for (const f of document.querySelectorAll("iframe")) {
+    try {
+      frameText += "\n" + (f.contentDocument.body.innerText || "");
+    } catch {
+      /* 무시 */
+    }
+  }
   const og = document.querySelector('meta[property="og:title"]');
   return {
     title: (og && og.content) || document.title,
     url: location.href,
-    text: (document.body.innerText || "").replace(/\n{3,}/g, "\n\n").slice(0, 30000),
+    text: ((document.body.innerText || "") + frameText).replace(/\n{3,}/g, "\n\n").slice(0, 30000),
   };
 }
