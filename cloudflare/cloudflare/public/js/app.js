@@ -2,7 +2,7 @@
 import { apiJson, setAuthLostHandler, friendlyError } from "./api.js";
 import { fetchPage, downloadTiles, tilesFromBlob, imageForAI, parseClip, titleFromClip, MAX_TILES } from "./page.js";
 import * as E from "./engine.js";
-import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES } from "./samples.js";
+import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES, SAMPLE_PICKS } from "./samples.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -777,14 +777,14 @@ async function makeCopies(st) {
     refText = rr.reference_text;
     usage.push(["레퍼런스 구조", rm]);
   }
-  st.write(`소구점 ${material.appeals.length}개 × 카피 5개를 쓰고 검수하는 중…`);
-  const [copies, meta, dropped] = await E.generateCopies(
+  st.write(`소구점 ${material.appeals.length}개로 카피를 쓰고, 먼저 테스트할 소재를 고르는 중…`);
+  const [copies, meta, dropped, extra] = await E.generateCopies(
     p2.brand, p2.product, material.facts, material.appeals, refStruct || {}, material.material_text, refText, (S.copyRef || {}).brief || "",
     (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`),
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
-  Object.assign(p2, { copies, dropped, usage, copyError: null });
+  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length) });
 }
 
 async function runCopy() {
@@ -957,14 +957,20 @@ function renderMaterial() {
     el.innerHTML = "";
     return;
   }
-  let h = '<div class="gap-48"></div><div class="lt-section"><h2>정리된 제품 사실과 소구점</h2><span class="cap">모은 자료에 적힌 내용만 근거로 삼았어요</span></div>';
+  let h = '<div class="gap-48"></div><div class="lt-section"><h2>핵심 구매 인사이트</h2><span class="cap">모은 자료에 적힌 내용만 근거로 삼았어요</span></div>';
   for (const n of p2.notes || []) h += `<p class="small-note">ℹ️ ${esc(n)}</p>`;
+  if (m.insight) h += `<div class="insight"><p class="insight-text">${esc(m.insight)}</p></div>`;
+  if (m.chains && m.chains.length) {
+    h += `<details class="exp"><summary>소비자가 사는 이유 ${m.chains.length}가지 보기 (상황 → 문제 → 욕구 → 해결 → 결과)</summary><div class="body"><ul>`;
+    for (const c of m.chains) h += `<li>${esc(c)}</li>`;
+    h += "</ul></div></details>";
+  }
   const web = p2.web || {};
   if (web.text) {
     h += `<details class="exp"><summary>자동 조사로 모은 자료 보기 (참고한 글·사이트 ${(web.sources || []).length}곳)</summary><div class="body">`;
     h += '<p class="small-note">AI가 검색 결과를 정리한 내용이에요. 중요한 수치·성분은 출처 사이트에서 한 번 더 확인하세요.</p>';
     h += `<div class="pre">${esc(web.text)}</div><ul>`;
-    for (const s of web.sources || []) h += `<li><a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title || s.uri)}</a></li>`;
+    for (const s2 of web.sources || []) h += `<li><a href="${esc(s2.uri)}" target="_blank" rel="noopener">${esc(s2.title || s2.uri)}</a></li>`;
     h += "</ul></div></details>";
   }
   h += `<details class="exp"><summary>제품 사실 ${m.facts.length}개 보기</summary><div class="body"><ul>`;
@@ -973,15 +979,20 @@ function renderMaterial() {
   }
   h += "</ul></div></details>";
   if (m.gaps.length) h += `<p class="small-note">자료에 없어서 카피에 못 쓰는 정보: ${esc(m.gaps.join(" · "))}</p>`;
-  h += '<div class="gap-16"></div>';
+  // 카피가 먼저 보이도록 소구점 상세는 접어 둔다 (카드마다 소구점 이름이 있어 정보는 빠지지 않는다)
   if (!m.appeals.length) h += '<div class="alert warn">소구점을 뽑지 못했어요. 자료를 더 넣고 다시 시도해주세요.</div>';
+  else h += `<details class="exp"><summary>광고 소구점 ${m.appeals.length}개 자세히 보기 (구매 이유 · 소비자 욕구 · 근거)</summary><div class="body">`;
+  h += '<ol class="appeals">';
   for (const a of m.appeals) {
-    h += `<div class="card sm"><div class="copy-title" style="font-size:19px">${esc(a.name)}</div>`;
-    h += `<span class="pill ${a.status === "확인됨" ? "ok" : "warn"}">${esc(a.status)}</span><span class="reason">${esc(a.buying_reason)}</span>`;
+    h += `<li><div class="ap-head"><b>${esc(a.name)}</b>${a.type ? `<span class="pill hook">${esc(a.type)}</span>` : ""}<span class="pill ${a.status === "확인됨" ? "ok" : "warn"}">${esc(a.status)}</span></div>`;
+    h += `<p class="ap-why">${esc(a.buying_reason)}</p>`;
+    if (a.desire || a.angle) h += `<p class="small-note">${a.desire ? `소비자 욕구: ${esc(a.desire)}` : ""}${a.desire && a.angle ? " · " : ""}${a.angle ? `광고 각도: ${esc(a.angle)}` : ""}</p>`;
     h += `<p class="small-note">근거: “${esc(a.quote)}” (${esc(a.source || "출처 미확인")})</p>`;
     for (const r of a.reasons) h += `<div class="warn-line">⚠ ${esc(r)}</div>`;
-    h += "</div>";
+    h += "</li>";
   }
+  h += "</ol>";
+  if (m.appeals.length) h += "</div></details>";
   el.innerHTML = h;
   if (p2.copyError && m.appeals.length) {
     const err = document.createElement("div");
@@ -1010,53 +1021,97 @@ function renderMaterial() {
   }
 }
 
+/** 카피 카드 한 장 (최종 카피·대안 공용) */
+function copyCard(c, { pick = null, alt = false } = {}) {
+  const card = document.createElement("div");
+  card.className = "ad-copy" + (alt ? " alt" : "") + (pick ? " picked" : "");
+  let h = '<div class="ad-meta">';
+  if (pick) h += '<span class="pill first">먼저 테스트</span>';
+  h += `<span class="pill hook">${esc(c.hook)}</span><span class="pill ${c.status === "확인됨" ? "ok" : "warn"}">${esc(c.status)}</span></div>`;
+  h += '<div class="ad-preview">';
+  if (c.label) h += `<span class="ad-label">${esc(c.label)}</span>`;
+  h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
+  if (pick && pick.reason) h += `<p class="pick-why"><b>먼저 테스트하는 이유</b> ${esc(pick.reason)}</p>`;
+  h += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
+  for (const r of c.reasons || []) h += `<div class="warn-line">⚠ ${esc(r)}</div>`;
+  card.innerHTML = h;
+  const tools = document.createElement("div");
+  tools.className = "ad-tools";
+  const cp = document.createElement("button");
+  cp.type = "button";
+  cp.className = "btn-ghost sm";
+  cp.textContent = "복사";
+  cp.onclick = () => copyText(E.formatCopy(c));
+  tools.appendChild(cp);
+  card.appendChild(tools);
+  return card;
+}
+
 function renderCopies() {
   const p2 = S.p2;
   const copies = p2.copies;
   const el = $("cp-copies");
   el.innerHTML = "";
   if (!copies) return;
+  const picks = p2.picks || [];
   const nWarn = copies.filter((c) => c.status !== "확인됨").length;
-  let h = `<div class="gap-48"></div><div class="lt-section"><h2>카피</h2><span class="cap">${copies.length}개 중 검증 필요 ${nWarn}개</span></div>`;
+  let h = `<div class="gap-48"></div><div class="lt-section"><h2>광고 카피</h2><span class="cap">소구점마다 1개 · 검증 필요 ${nWarn}개</span></div>`;
+  if (p2.refUsed) h += `<div class="ref-used"><b>참고한 레퍼런스 구조</b> ${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}</div>`;
+  if (picks.length) {
+    h += '<div class="picks"><b>먼저 테스트할 2개</b><ol>';
+    for (const pk of picks) h += `<li><b>${esc(pk.appeal)}</b> — ${esc(pk.reason)}</li>`;
+    h += "</ol></div>";
+  }
   if (p2.dropped) h += `<p class="small-note">레퍼런스 문구와 너무 비슷해서 ${p2.dropped}개는 자동으로 뺐어요.</p>`;
   h += '<p class="small-note">\'검증 필요\' 카피는 이유를 확인한 뒤 쓰세요. 이 표시는 걸러내는 보조 장치이니 최종 확인은 사람이 해주세요.</p>';
   el.innerHTML = h;
-  const appealsSeen = [...new Set(copies.map((c) => c.appeal))];
-  for (const ap of appealsSeen) {
+  copies.forEach((c, i) => {
+    const sec = document.createElement("section");
+    sec.className = "ad-block";
     const head = document.createElement("div");
     head.className = "angle-heading";
-    head.textContent = ap;
-    el.appendChild(head);
-    for (const c of copies.filter((x) => x.appeal === ap)) {
-      const card = document.createElement("div");
-      card.className = "card sm";
-      let ch = `<span class="pill hook">${esc(c.hook)}</span><span class="pill ${c.status === "확인됨" ? "ok" : "warn"}">${esc(c.status)}</span>`;
-      ch += `<div class="copy-title">${esc(c.main_title)}</div><div class="copy-sub">${esc(c.sub_copy)}</div>`;
-      ch += `<span class="chip"><b>CTA</b>${esc(c.cta)}</span><span class="chip"><b>라벨</b>${esc(c.label)}</span>`;
-      ch += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
-      for (const r of c.reasons || []) ch += `<div class="warn-line">⚠ ${esc(r)}</div>`;
-      card.innerHTML = ch;
+    head.textContent = `${i + 1}. ${c.appeal}`;
+    sec.appendChild(head);
+    const pick = picks.find((p) => p.appeal === c.appeal) || null;
+    sec.appendChild(copyCard(c, { pick }));
+    if (c.alts && c.alts.length) {
       const d = document.createElement("details");
       d.className = "exp";
-      d.innerHTML = "<summary>복사하기</summary>";
+      d.innerHTML = `<summary>다른 버전 ${c.alts.length}개 보기 (후킹 방식이 달라요)</summary>`;
       const body = document.createElement("div");
-      body.className = "body";
-      body.appendChild(copyBox(E.formatCopy(c), true));
+      body.className = "body alts";
+      c.alts.forEach((x, j) => {
+        const card = copyCard(x, { alt: true });
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "btn-ghost sm";
+        sw.textContent = "이걸로 바꾸기";
+        sw.onclick = () => {
+          // 대안을 최종으로 올리고, 원래 최종은 대안으로 내린다
+          const { alts, ...main } = c;
+          const next = { ...x, alts: alts.map((y, k) => (k === j ? main : y)) };
+          copies[i] = next;
+          renderCopies();
+          toast("이 버전으로 바꿨어요");
+        };
+        card.querySelector(".ad-tools").appendChild(sw);
+        body.appendChild(card);
+      });
       d.appendChild(body);
-      card.appendChild(d);
-      el.appendChild(card);
+      sec.appendChild(d);
     }
-  }
+    el.appendChild(sec);
+  });
   const gap = document.createElement("div");
   gap.className = "gap-16";
   const dl = document.createElement("button");
   dl.className = "btn-ghost";
-  dl.textContent = "엑셀(CSV)로 받기";
+  dl.textContent = "엑셀(CSV)로 받기 — 대안 포함";
   dl.onclick = () => {
-    const blob = new Blob([E.copiesToCsv(copies)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([E.copiesToCsv(copies, picks)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "카피_기획.csv";
+    a.download = "광고_카피.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -1126,7 +1181,7 @@ function loadCopySample() {
   if (S.cp.running) return;
   S.p2 = {
     handoffDone: true, sample: true, ...SAMPLE_COPY_INFO,
-    material: structuredClone(SAMPLE_MATERIAL), copies: structuredClone(SAMPLE_COPIES), dropped: 0, notes: [], usage: [],
+    material: structuredClone(SAMPLE_MATERIAL), copies: structuredClone(SAMPLE_COPIES), picks: structuredClone(SAMPLE_PICKS), dropped: 0, notes: [], usage: [],
   };
   clearCopyOutputs();
   $("cp-status").appendChild(

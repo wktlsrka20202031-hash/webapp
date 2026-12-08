@@ -2,7 +2,8 @@
 
 Streamlit 없이 Cloudflare Workers(무료)에서 돌아가는 버전입니다. 기능은 기존 앱과 같습니다.
 - 파트 1: 레퍼런스 이미지·요청 문구 → 핀터레스트·메타 광고 라이브러리 검색 키워드
-- 파트 2: 브랜드·제품명 → 자료 조사 → 소구점 → 카피 (검증 필요 표시, CSV 받기, 📋 북마크 가져오기)
+- 파트 2: 브랜드·제품명 → 자료 조사 → 구매 인사이트 → 소구점 5개 → 소구점별 카피(대안 2개 포함) → 먼저 테스트할 2개 (검증 필요 표시, CSV 받기)
+  카피 기준은 metacopy 스킬(Feature→Benefit→Desire→Angle, 피해야 할 카피, 자기 점검)을 따른다 — `public/js/engine.js`의 MATERIAL_SYSTEM·COPY_SYSTEM
 
 배포하면 `https://ad-creative-helper.<내계정>.workers.dev` 주소가 생깁니다.
 

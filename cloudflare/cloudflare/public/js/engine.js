@@ -144,20 +144,33 @@ export async function analyzeKeywords(image, textDesc, product, onWait) {
 }
 
 // ===================================================== 파트 2: 카피 ====
-export const HOOKS = ["문제 직격", "구매 실패 회피", "공감", "선택 기준 전환", "구매 타이밍"];
+export const HOOKS = ["문제 직격", "구매 실패 회피", "비교·도발", "공감", "구매 타이밍", "선택 기준 전환"];
 
-const MATERIAL_SYSTEM = `당신은 광고 대행사의 카피 기획자입니다. 아래 [자료]에 실제로 적힌 내용만 근거로 제품 사실을 정리하고 소구점 후보 3개를 뽑습니다.
+const MATERIAL_SYSTEM = `당신은 한국 이커머스 브랜드의 퍼포먼스 마케팅 전략가입니다. 아래 [자료]에 실제로 적힌 내용만 근거로, 소비자가 이 제품을 사는 이유를 분석하고 Meta 이미지 광고에 쓸 소구점 5개를 고릅니다.
+
+핵심 원칙: 제품을 먼저 팔려고 하지 말고, 소비자가 이 제품을 사게 된 이유부터 찾습니다. "어떤 기능이 있나"보다 "소비자는 왜 돈을 내고 그 기능을 원하나"를 먼저 봅니다.
+
+[분석 순서]
+1. facts — 자료에 적힌 제품 사실을 정리합니다.
+2. chains — 구매 이유를 "상황 → 문제 → 욕구 → 제품의 해결 방식 → 기대 결과"로 2~4개 정리합니다. 서로 다른 구매 이유여야 합니다.
+   예) 어린이집 낮잠이불을 알아봄 → 자주 세탁해야 해서 관리가 번거로움 → 세탁·건조가 편했으면 → 건조기 사용 가능한 낮잠이불 → 관리 부담 감소
+3. appeals — 소구점 5개. 기능을 그대로 소구점으로 쓰지 말고 반드시 Feature → Benefit → Consumer Desire → Advertising Angle로 바꿉니다. Desire를 채울 수 없는 기능은 소비자가 돈을 낼 이유가 아니므로 뺍니다.
+   예) 모달×인견 양면 → 계절과 상황에 따라 양면 활용 → 낮잠이불을 계절마다 새로 사고 싶지 않음 → "계절 바뀔 때마다 낮잠이불도 바꾸실 건가요?"
+   - 유형: 문제 해결 / 현실적 불편 / 구매 타이밍 / 제품 USP / 편의성 / 사용 결과 / 경제성 / 비교·선택 기준 / 감정적 욕구 / 구매 실패 회피 / 후기에서 반복되는 만족 포인트
+   - 5개는 각각 다른 구매 이유를 테스트해야 합니다. 같은 이야기를 표현만 바꿔 여러 개로 만들지 마세요. 다 고른 뒤 두 개가 같은 가설을 검증하고 있으면 하나를 다른 유형으로 바꾸세요.
+   - 구매 후기가 있으면 "생각보다 좋았다"는 부분과 반복해서 칭찬하는 부분을 우선합니다. 상세페이지가 미는 점과 후기 만족 포인트가 어긋나면 후기를 따릅니다.
+   - 소구점 이름은 소비자의 말로 짧게 씁니다. (나쁨: "편의성", "고품질 소재" / 좋음: "집 세탁기로 끝", "계절마다 안 사도 됨") 이름에도 자료에 없는 결과를 넣지 않습니다. (나쁨: "거부 없는 턱받이")
+4. insight — 소비자가 이 제품을 찾는 가장 중요한 이유를 2~3문장으로.
 
 [절대 규칙]
-- 자료에 없는 효능, 수치, 인증, 순위, 최상급(1위, 최고 등)은 사실로 적지 마세요. 상식이나 추측으로 채우지 마세요.
+- 자료에 없는 효능, 수치, 인증, 순위, 최상급(1위, 최고 등)은 사실로 적지 마세요. 상식이나 추측으로 채우지 마세요. 욕구(desire)와 상황(chains)은 소비자 입장에서 추론해도 되지만, 제품이 해 주는 일은 자료에 있는 것만 씁니다.
 - facts와 appeals마다 quote를 반드시 붙이세요. quote는 자료에서 한 글자도 바꾸지 않고 그대로 복사한 20~80자 구절입니다.
 - 이미지가 있으면 이미지 속 글자를 위에서 아래 순서로 빠짐없이 그대로 읽어서 image_text에 적으세요. 읽을 수 없는 부분은 건너뛰고 지어내지 마세요. 이미지가 없으면 image_text는 빈 문자열입니다.
-- 소구점 3개는 서로 다른 구매 이유여야 합니다 (예: 문제 해결 / 불안 제거 / 취향·가치 / 가격·혜택 중 서로 다른 것).
 - 근거가 자료에 충분하면 strength는 "강함", 한두 줄뿐이거나 간접적이면 "약함".
 
 JSON으로만 답하세요:
-{"image_text":"...","facts":[{"fact":"제품 사실 한 줄","quote":"자료 원문 그대로"}],"appeals":[{"name":"소구점 이름(10자 내외)","buying_reason":"이 소구가 겨냥하는 구매 이유 한 문장","quote":"자료 원문 그대로","strength":"강함 또는 약함"}],"gaps":["자료에 없어서 확인하지 못한, 카피에 중요한 정보"]}
-facts는 6~12개, appeals는 정확히 3개.`;
+{"image_text":"...","facts":[{"fact":"제품 사실 한 줄","quote":"자료 원문 그대로"}],"insight":"...","chains":["상황 → 문제 → 욕구 → 해결 → 결과"],"appeals":[{"name":"소구점 이름(12자 안팎)","type":"유형","feature":"기능","benefit":"혜택","desire":"소비자 욕구","angle":"광고 각도 한 줄","buying_reason":"이 소구가 겨냥하는 구매 이유 한 문장","quote":"자료 원문 그대로","strength":"강함 또는 약함"}],"gaps":["자료에 없어서 확인하지 못한, 카피에 중요한 정보"]}
+facts는 6~12개, appeals는 5개 (자료가 정말 부족하면 근거 있는 것만, 최소 3개).`;
 
 const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런스에서 문구 자체가 아니라 '구조'만 뽑습니다.
 - structure 안에는 레퍼런스에 쓰인 단어나 문구를 절대 옮겨 적지 말고, 일반적인 설명으로만 쓰세요. (예: "메인 문구는 문제를 묻는 짧은 질문형이고 핵심 단어 하나만 색으로 강조")
@@ -165,16 +178,61 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
 - visible_brand, visible_product에는 이미지에 글자로 실제 보이는 브랜드명·제품명만 적으세요. 보이지 않으면 빈 문자열이고, 추측하지 마세요.
 JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤"},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
-const COPY_SYSTEM = `당신은 퍼포먼스 광고 카피라이터입니다. 아래 [제품 사실]에 적힌 내용만으로 광고 카피를 씁니다.
+const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니어 카피라이터입니다. Meta 피드 1:1 정사각 이미지 광고 카피를 씁니다.
 
-[절대 규칙]
-- 사실 목록에 없는 효능, 수치, 인증, 순위, 최상급(1위, 최고, 최초, 유일, 가장 등)은 카피에 쓰지 마세요. 숫자는 사실 목록에 있는 것만 그대로 쓰세요. 사실에 없는 혜택·기한·한정 수량을 만들지 마세요.
-- [레퍼런스 구조]는 구성과 강조 방식만 참고하세요. 레퍼런스의 문구는 주어지지 않았고, 비슷하게 쓰지도 마세요.
-- 선택된 소구점마다 카피를 정확히 5개 쓰고, 5개는 후킹 유형을 하나씩 다르게: 문제 직격, 구매 실패 회피, 공감, 선택 기준 전환, 구매 타이밍.
-- 카피 하나 = 메인 타이틀(20자 안팎), 서브 카피(40자 안팎), CTA(10자 안팎), 라벨 문구(짧은 배지 문구, 12자 이내, 사실에 근거).
-- evidence에는 그 카피가 근거한 사실의 quote를 그대로 복사해 적으세요.
+[좋은 카피의 기준]
+- 좋은 카피는 제품 장점을 설명하는 문장이 아니라, 소비자가 이미 갖고 있던 고민을 제품과 연결하는 문장입니다.
+- 메인 타이틀은 이미지에서 가장 크게 보입니다. 1초 안에 이해돼야 하고, 제품 설명이 아니라 소비자의 생각을 멈추게 하는 문장이어야 합니다.
+- 소비자가 실제로 쓰는 말로, 말을 거는 것처럼 씁니다. 광고 문어체·번역투는 쓰지 않습니다.
 
-JSON으로만: {"copies":[{"appeal":"소구점 이름","hook":"후킹 유형","main_title":"","sub_copy":"","cta":"","label":"","evidence":""}]}`;
+[형식]
+- 메인 타이틀: 1~2줄. 2줄이면 줄바꿈 자리에 \\n을 넣습니다. 한 줄 16자 안팎, 전체 28자 이내.
+- 서브 카피: 1줄, 32자 이내. 타이틀을 다시 설명하지 말고, 타이틀을 믿을 이유(제품 사실·USP)만 얹습니다.
+- CTA: 16자 이내. 범용 문구 대신 소구와 연결합니다. (나쁨: "자세히 보기", "지금 구매하기" / 좋음: "사계절 낮잠이불 보러가기", "우리 아기 놀 거리 만나보기")
+- 라벨: 이미지 위 배지 1개, 10자 이내, 제품 사실에 근거 (예: "건조기 OK", "3종 구성"). 마땅치 않으면 빈 문자열.
+
+[후킹 유형 — 소구점마다 가장 잘 맞는 것을 고르세요. 최종 카피 5개끼리는 유형이 최대한 겹치지 않게]
+- 문제 직격 — "요즘 부쩍 안 자는 우리 아기, 뭘 해줘야 할까요?"
+- 구매 실패 회피 — "사놓고 몇 번 쓰는 육아템 말고, 매일 손이 가는 걸로"
+- 비교·도발 — "계절 바뀔 때마다 낮잠이불도 바꾸실 건가요?"
+- 공감 — "하루 종일 놀아줄 순 없으니까, 혼자 노는 시간도 필요해요"
+- 구매 타이밍 — "먹고 자던 시기는 끝! 이제 뭘 하고 놀아주죠?"
+- 선택 기준 전환 — "첫 낮잠이불, 예쁜 것보다 먼저 볼 것"
+(예시는 톤과 구조만 참고하세요. 문장을 가져다 쓰지 마세요.)
+
+[절대 쓰지 말 것]
+- 추상적 문구: 어떤 제품에도 붙는 문장. 예) "편안한 하루를 선물하세요", "우리 아이를 위한 특별한 선택", "일상을 바꾸는 OO", "OO의 새로운 기준"
+- 광고 문어체·번역투: "~을 경험하세요", "~을 만나보세요"(CTA 제외), "완성하세요", "당신", "프리미엄", "특별한", "스마트한 선택"
+- 설명적 문구: 이미지가 상세페이지처럼 보이게 특징을 길게 늘어놓는 문장
+- 불친절한 짧은 카피: 맥락을 알아야 이해되는 문장. 예) "엄마 손, 해방." "육아가 달라진다." 짧음보다 즉각적인 이해가 우선입니다.
+- 근거 없는 과장: 제품 사실에 없는 효능, 수치, 인증, 순위, 최상급(1위, 최고, 최초, 유일, 가장 등), 보장 표현("무조건", "확실히"), 사용 기간, 혜택·기한·한정 수량. 숫자는 제품 사실에 있는 것만 그대로 씁니다. 식품·화장품·의료기기·건강기능식품이면 질병 예방·치료 표현도 쓰지 않습니다.
+
+[사실을 부풀리지 말 것 — 말투는 생생하게, 내용은 사실 그대로]
+- 비유나 비교로 크기·무게·효과를 새로 만들지 않습니다. 사실에 있는 숫자와 표현을 그대로 씁니다. (나쁨: "달걀만큼 가벼운", "주먹만 한" / 좋음: "75g이라 가벼워요")
+- 사실보다 센 단정을 하지 않습니다: "다", "모두", "전부", "절대", "~없도록", "완벽". (사실이 "흘린 음식을 받아줘요"라면 "흘린 음식을 받아줘요"까지만. "다 받아요", "국물까지" X)
+- 사실에 없는 결과·느낌을 보장하지 않습니다: "거부 없는", "부담 없이", "푹 자요", "쑥쑥", "스며들지 않는".
+- 가격 비교 근거가 없으면 "가성비", "저렴한", "아끼세요" 같은 가격 평가를 쓰지 않습니다.
+- 과한 속어("지옥", "개꿀", "미쳤다")는 쓰지 않습니다.
+- 구매 후기에 있는 표현은 써도 되지만, 후기에 적힌 범위 안에서만 씁니다. (예: 후기 "싱크대에서 쓱 헹구면 끝" → "싱크대에서 쓱 헹구면 끝")
+- 소구점 이름에 붙은 유형 표시([...])는 appeal에 그대로 옮기지 말고 이름만 적습니다.
+
+[레퍼런스 구조]
+- 레퍼런스 구조가 주어지면 최종 카피 5개 모두에 적용합니다: 구성(제목·서브·배지·CTA 배치), 숫자 강조 방식, 후킹 유형, 톤. 예) "질문형 제목 + 숫자 배지" 구조면 타이틀을 질문형으로 쓰고, 제품 사실 속 숫자를 라벨로 씁니다. 숫자가 사실에 없으면 숫자를 지어내지 말고 다른 강조로 대신합니다.
+- 레퍼런스의 문구는 주어지지 않았습니다. 레퍼런스 문장을 흉내 내지 마세요.
+- ref_applied에 어떻게 적용했는지 한 줄로 적습니다. 레퍼런스가 없으면 빈 문자열.
+
+[만드는 방법]
+1. 소구점마다 머릿속으로 후보를 여러 개 써 본 뒤, 가장 강한 1개를 최종 카피로, 서로 다른 방향의 대안 2개를 alts로 냅니다. 대안은 같은 소구점을 다른 후킹 유형으로 씁니다.
+2. 출력하기 전에 모든 카피를 스스로 점검하고, 걸리면 고친 최종본만 냅니다.
+   - 메인 타이틀만 읽고도 1초 안에 무슨 말인지 이해되는가?
+   - 브랜드명을 지우면 경쟁사 광고로도 쓸 수 있는 문장인가? → 그렇다면 다시 씁니다.
+   - 제품 사실에 없는 효능·수치를 슬쩍 넣지 않았는가?
+   - 최종 카피 5개가 정말 서로 다른 구매 이유를 말하는가?
+3. test_picks — 최종 카피 중 Meta에서 가장 먼저 태울 2개를 고르고 이유를 한두 줄로 씁니다. 기준: Pain Point의 강도 / 메시지 이해 속도 / 제품 USP와의 연결 / 구매 의도와의 거리 / 이미지로 표현하기 쉬운지 / 스크롤을 멈추게 하는지. 두 개는 가능하면 서로 다른 가설(다른 후킹 유형)을 검증하도록 고릅니다.
+- evidence에는 그 카피가 근거한 제품 사실의 quote를 그대로 복사해 적으세요.
+
+JSON으로만: {"copies":[{"appeal":"소구점 이름","hook":"후킹 유형","main_title":"","sub_copy":"","cta":"","label":"","evidence":"","alts":[{"hook":"","main_title":"","sub_copy":"","cta":"","label":"","evidence":""}]}],"test_picks":[{"appeal":"소구점 이름","reason":""}],"ref_applied":""}
+copies는 소구점마다 1개씩, 소구점 순서대로.`;
 
 const RESEARCH_SYSTEM = `당신은 광고 카피 기획을 위한 제품 리서처입니다. Google 검색과(링크가 주어지면) 그 링크를 읽어서 제품 정보를 모읍니다.
 찾을 곳: 공식몰·브랜드 사이트, 네이버쇼핑·쿠팡·올리브영 등 판매 페이지의 상품 설명, 구매 후기, 블로그·카페 사용기.
@@ -378,7 +436,7 @@ export async function analyzeMaterial(brand, product, pageText, manualText, imag
     }
   }
   const appeals = [];
-  (data.appeals || []).slice(0, 3).forEach((a, i) => {
+  (data.appeals || []).slice(0, 5).forEach((a, i) => {
     if (!a || typeof a !== "object" || !a.name) return;
     const q = String(a.quote || "");
     const src = sourceOf(q);
@@ -388,10 +446,14 @@ export async function analyzeMaterial(brand, product, pageText, manualText, imag
     if (!strong) reasons.push("근거가 약해요");
     appeals.push({
       id: i, name: String(a.name).trim(), buying_reason: String(a.buying_reason || "").trim(), quote: q.trim(), source: src,
+      type: String(a.type || "").trim(), feature: String(a.feature || "").trim(), benefit: String(a.benefit || "").trim(),
+      desire: String(a.desire || "").trim(), angle: String(a.angle || "").trim(),
       status: reasons.length ? "검증 필요" : "확인됨", reasons,
     });
   });
-  return [{ material_text: materialText, image_text: imageText, facts, appeals, gaps: (data.gaps || []).map(String).slice(0, 6) }, meta];
+  const insight = String(data.insight || "").trim();
+  const chains = (data.chains || []).map((c) => String(c).trim()).filter(Boolean).slice(0, 4);
+  return [{ material_text: materialText, image_text: imageText, facts, appeals, insight, chains, gaps: (data.gaps || []).map(String).slice(0, 6) }, meta];
 }
 
 export async function referenceStructure(image, attrsText, onWait) {
@@ -468,35 +530,58 @@ export function checkCopy(c, materialText, refText = "") {
 
 export async function generateCopies(brand, product, facts, appeals, refStructure, materialText, refText, toneNote, onWait) {
   const factLines = facts.map((f) => `- ${f.fact} (근거: ${f.quote})`).join("\n");
-  const appealLines = appeals.map((a) => `- ${a.name}: ${a.buying_reason} (근거: ${a.quote})`).join("\n");
+  const appealLines = appeals
+    .map((a, i) => `${i + 1}. ${a.name}${a.type ? ` [${a.type}]` : ""} — 구매 이유: ${a.buying_reason}` + (a.desire ? ` / 소비자 욕구: ${a.desire}` : "") + (a.angle ? ` / 광고 각도: ${a.angle}` : "") + ` (근거: ${a.quote})`)
+    .join("\n");
   const struct = refStructure && Object.keys(refStructure).length ? JSON.stringify(refStructure) : "(레퍼런스 없음)";
   const parts = [
     {
       text:
-        `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[선택된 소구점]\n${appealLines}\n\n[레퍼런스 구조]\n${struct}` +
+        `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[소구점 — 순서대로 1개씩 카피를 쓰세요]\n${appealLines}\n\n[레퍼런스 구조]\n${struct}` +
         (toneNote ? `\n\n[광고주 요청 — 톤 참고용일 뿐 사실이 아닙니다]\n${toneNote}` : ""),
     },
   ];
   const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait });
   const names = appeals.map((a) => a.name);
-  const copies = [];
-  let dropped = 0;
-  meta.audit = null;
-  for (const raw of data.copies || []) {
-    if (!raw || typeof raw !== "object" || !raw.main_title) continue;
+  const FIELDS = ["hook", "main_title", "sub_copy", "cta", "label", "evidence"];
+  const clean = (raw) => {
     const c = {};
-    for (const k of ["appeal", "hook", "main_title", "sub_copy", "cta", "label", "evidence"]) c[k] = String(raw[k] || "").trim();
-    if (!names.includes(c.appeal) && appeals.length) c.appeal = closeMatch(c.appeal, names, 0.3) || appeals[0].name;
+    for (const k of FIELDS) c[k] = String(raw[k] || "").replace(/\\n/g, "\n").trim();
+    return c;
+  };
+  let dropped = 0;
+  /** 규칙 검사. 레퍼런스 문구와 겹치면 null(제외) */
+  const checked = (c) => {
     const chk = checkCopy(c, materialText, refText);
     if (chk.similar) {
-      dropped += 1; // 레퍼런스 문구와 겹치면 아예 제외
-      continue;
+      dropped += 1;
+      return null;
     }
-    Object.assign(c, { status: chk.status, reasons: chk.reasons, flagged: chk.flagged });
+    return Object.assign(c, { status: chk.status, reasons: chk.reasons, flagged: chk.flagged });
+  };
+  const copies = [];
+  for (const raw of data.copies || []) {
+    if (!raw || typeof raw !== "object") continue;
+    let c = raw.main_title ? clean(raw) : null;
+    c = c && checked(c);
+    const alts = (Array.isArray(raw.alts) ? raw.alts : []).filter((x) => x && x.main_title).map(clean).map(checked).filter(Boolean).slice(0, 2);
+    if (!c) c = alts.shift(); // 최종 카피가 빠졌으면 대안을 올린다
+    if (!c) continue;
+    c.appeal = String(raw.appeal || "").replace(/\s*\[[^\]]*\]\s*$/, "").trim();
+    if (!names.includes(c.appeal) && appeals.length) c.appeal = closeMatch(c.appeal, names, 0.3) || appeals[Math.min(copies.length, appeals.length - 1)].name;
+    for (const x of alts) x.appeal = c.appeal;
+    c.alts = alts;
     copies.push(c);
   }
-  meta.audit = await auditCopies(factLines, copies, brand, product, onWait);
-  return [copies, meta, dropped];
+  const picks = (data.test_picks || [])
+    .filter((p) => p && p.appeal)
+    .map((p) => {
+      const a = String(p.appeal).replace(/\s*\[[^\]]*\]\s*$/, "").trim();
+      return { appeal: copies.some((c) => c.appeal === a) ? a : closeMatch(a, copies.map((c) => c.appeal), 0.3) || a, reason: String(p.reason || "").trim() };
+    })
+    .slice(0, 2);
+  meta.audit = await auditCopies(factLines, copies.flatMap((c) => [c, ...c.alts]), brand, product, onWait);
+  return [copies, meta, dropped, { picks, refApplied: String(data.ref_applied || "").trim() }];
 }
 
 /** AI가 카피 전체를 한 번 더 검수해 근거 없는 주장을 찾는다 (실패해도 규칙 검사 결과는 그대로 유지) */
@@ -529,12 +614,18 @@ async function auditCopies(factLines, copies, brand, product, onWait) {
 }
 
 export function formatCopy(c) {
-  return `[${c.appeal} · ${c.hook}]\n메인 타이틀: ${c.main_title}\n서브 카피: ${c.sub_copy}\nCTA: ${c.cta}\n라벨: ${c.label}`;
+  const t = String(c.main_title || "").replace(/\n/g, " / ");
+  return `[${c.appeal} · ${c.hook}]\n메인 타이틀: ${t}\n서브 카피: ${c.sub_copy}\nCTA: [ ${c.cta} → ]` + (c.label ? `\n라벨: ${c.label}` : "");
 }
 
-export function copiesToCsv(copies) {
+export function copiesToCsv(copies, picks = []) {
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows = [["소구점", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "근거(자료 원문)", "상태", "검증 사유"]];
-  for (const c of copies) rows.push([c.appeal, c.hook, c.main_title, c.sub_copy, c.cta, c.label, c.evidence, c.status, (c.reasons || []).join(" / ")]);
-  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n"); // 엑셀에서 한글이 안 깨지게
+  const pickOf = (c) => (picks.find((p) => p.appeal === c.appeal) || {}).reason || "";
+  const rows = [["소구점", "구분", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "근거(자료 원문)", "상태", "검증 사유", "우선 테스트 이유"]];
+  const row = (c, kind, pick) => [c.appeal, kind, c.hook, String(c.main_title || "").replace(/\n/g, " "), c.sub_copy, c.cta, c.label, c.evidence, c.status, (c.reasons || []).join(" / "), pick];
+  for (const c of copies) {
+    rows.push(row(c, "최종", pickOf(c)));
+    (c.alts || []).forEach((x, i) => rows.push(row(x, `대안 ${i + 1}`, "")));
+  }
+  return "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n"); // 엑셀에서 한글이 안 깨지게
 }
