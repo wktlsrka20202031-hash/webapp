@@ -10,5 +10,6 @@
   },
   "observability": { "enabled": true }
   // 비밀 값은 여기에 적지 마세요. 대시보드 → Settings → Variables and Secrets 에서 넣습니다:
-  //   GEMINI_API_KEY (필수), APP_PASSWORD (선택), NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (선택)
+  //   GEMINI_API_KEY (필수), APP_PASSWORD (선택), NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (선택),
+  //   GOOGLE_SEARCH=on (선택, Gemini 유료 등급일 때만)
 }

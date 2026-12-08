@@ -260,6 +260,20 @@ ol.howto b{ color:var(--ink); }
 details.exp .field input[type=text], details.exp .field input[type=url], details.exp .field textarea{ background:#fff; }
 details.exp.sub{ background:#fff; margin-top:20px; }
 
+/* ── 자동 검색 여부에 따라 다른 안내 ── */
+body:not(.auto-search) .only-auto{ display:none !important; }
+body.auto-search .only-manual{ display:none !important; }
+
+/* ── 상품 페이지 가져오기 단계 ── */
+.src{ display:grid; gap:12px; }
+.src-step{ display:flex; gap:16px; align-items:flex-start; }
+.src-step > .n{ width:28px; height:28px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--accent-soft); color:var(--accent-hover); margin-top:2px; }
+.src-body{ flex:1; min-width:0; }
+.src-title{ font-size:15px; font-weight:600; color:var(--ink); }
+.src-find{ margin-top:12px; }
+.src-find[aria-disabled="true"]{ opacity:.45; pointer-events:none; }
+body.auto-search .src-step{ display:block; }
+
 /* ── Responsive ── */
 @media (max-width:1024px){
   .lt-grid{ grid-template-columns:1fr 1fr; }
