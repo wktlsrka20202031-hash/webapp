@@ -276,6 +276,9 @@ body:not([data-mode=auto]):not([data-mode=helper]) .only-names{ display:none !im
 .src-find{ margin-top:12px; display:inline-flex; align-items:center; gap:8px; }
 .src-find[aria-disabled="true"]{ opacity:.45; pointer-events:none; }
 
+.helper-update{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 18px; margin:0 0 12px; background:#FFF6E0; border:1px solid #F2D58A; border-radius:var(--radius-md); font-size:15px; line-height:1.6; color:#5C4300; }
+.helper-update > div{ flex:1 1 280px; }
+.helper-update b{ color:var(--ink); }
 .helper-on{ display:flex; gap:12px; align-items:flex-start; padding:14px 18px; margin:0 0 20px; background:var(--accent-soft); border-radius:var(--radius-md); font-size:15px; line-height:1.6; color:var(--accent-hover); }
 .helper-on .dot{ width:10px; height:10px; border-radius:50%; background:var(--accent); flex:none; margin-top:7px; box-shadow:0 0 0 4px #CDEDE3; }
 .helper-on b{ color:var(--ink); }
