@@ -959,7 +959,7 @@ function renderMaterial() {
   }
   let h = '<div class="gap-48"></div><div class="lt-section"><h2>핵심 구매 인사이트</h2><span class="cap">모은 자료에 적힌 내용만 근거로 삼았어요</span></div>';
   for (const n of p2.notes || []) h += `<p class="small-note">ℹ️ ${esc(n)}</p>`;
-  if (m.insight) h += `<div class="insight">${esc(m.insight)}</div>`;
+  if (m.insight) h += `<div class="insight"><p class="insight-text">${esc(m.insight)}</p></div>`;
   if (m.chains && m.chains.length) {
     h += `<details class="exp"><summary>소비자가 사는 이유 ${m.chains.length}가지 보기 (상황 → 문제 → 욕구 → 해결 → 결과)</summary><div class="body"><ul>`;
     for (const c of m.chains) h += `<li>${esc(c)}</li>`;
@@ -979,8 +979,9 @@ function renderMaterial() {
   }
   h += "</ul></div></details>";
   if (m.gaps.length) h += `<p class="small-note">자료에 없어서 카피에 못 쓰는 정보: ${esc(m.gaps.join(" · "))}</p>`;
-  h += `<div class="gap-48"></div><div class="lt-section"><h2>광고 소구점 ${m.appeals.length}개</h2><span class="cap">서로 다른 구매 이유를 하나씩 테스트해요</span></div>`;
+  // 카피가 먼저 보이도록 소구점 상세는 접어 둔다 (카드마다 소구점 이름이 있어 정보는 빠지지 않는다)
   if (!m.appeals.length) h += '<div class="alert warn">소구점을 뽑지 못했어요. 자료를 더 넣고 다시 시도해주세요.</div>';
+  else h += `<details class="exp"><summary>광고 소구점 ${m.appeals.length}개 자세히 보기 (구매 이유 · 소비자 욕구 · 근거)</summary><div class="body">`;
   h += '<ol class="appeals">';
   for (const a of m.appeals) {
     h += `<li><div class="ap-head"><b>${esc(a.name)}</b>${a.type ? `<span class="pill hook">${esc(a.type)}</span>` : ""}<span class="pill ${a.status === "확인됨" ? "ok" : "warn"}">${esc(a.status)}</span></div>`;
@@ -991,6 +992,7 @@ function renderMaterial() {
     h += "</li>";
   }
   h += "</ol>";
+  if (m.appeals.length) h += "</div></details>";
   el.innerHTML = h;
   if (p2.copyError && m.appeals.length) {
     const err = document.createElement("div");
