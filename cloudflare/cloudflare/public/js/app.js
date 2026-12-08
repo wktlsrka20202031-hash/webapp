@@ -781,6 +781,7 @@ async function makeCopies(st) {
   const [copies, meta, dropped, extra] = await E.generateCopies(
     p2.brand, p2.product, material.facts, material.appeals, refStruct || {}, material.material_text, refText, (S.copyRef || {}).brief || "",
     (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`),
+    (note) => st.write(note),
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
