@@ -52,6 +52,7 @@ npx wrangler secret put GEMINI_API_KEY
 - 📋 북마크 버튼은 새 주소로 다시 끌어다 놓아야 합니다 (카피 기획 화면에 있음).
 - 네이버 검색의 하루 3,000회 자체 제한은 없습니다. 한 번 실행에 4회 쓰므로 팀 사용량에서는 무료 한도(25,000회)에 닿기 어렵습니다.
 - Gemini 모델 이름을 바꿀 때는 `public/js/api.js`의 모델 목록을 고칩니다.
+- 무료 한도: Flash 계열 각 하루 20회, Flash-Lite 각 500회, Gemma 4 각 14,400회(2026-12 기준, AI Studio → Rate limit에서 확인). 카피 쓰기는 Flash 4종 → Gemma 4 → Flash-Lite 순서로 넘어가서 사실상 한도에 걸리지 않아요. 대신 Gemma로 넘어가면 1~2분 걸려요.
 
 ## 구조
 - `src/worker.js` — 서버: 비밀 키 보관, Gemini 호출 전달, 상세페이지·네이버 검색 대신 가져오기, 비밀번호

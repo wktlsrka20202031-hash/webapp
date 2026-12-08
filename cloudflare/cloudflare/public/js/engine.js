@@ -528,7 +528,7 @@ export function checkCopy(c, materialText, refText = "") {
   return { status: reasons.length ? "검증 필요" : "확인됨", reasons, flagged, similar };
 }
 
-export async function generateCopies(brand, product, facts, appeals, refStructure, materialText, refText, toneNote, onWait) {
+export async function generateCopies(brand, product, facts, appeals, refStructure, materialText, refText, toneNote, onWait, onNote) {
   const factLines = facts.map((f) => `- ${f.fact} (근거: ${f.quote})`).join("\n");
   const appealLines = appeals
     .map((a, i) => `${i + 1}. ${a.name}${a.type ? ` [${a.type}]` : ""} — 구매 이유: ${a.buying_reason}` + (a.desire ? ` / 소비자 욕구: ${a.desire}` : "") + (a.angle ? ` / 광고 각도: ${a.angle}` : "") + ` (근거: ${a.quote})`)
@@ -541,7 +541,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
         (toneNote ? `\n\n[광고주 요청 — 톤 참고용일 뿐 사실이 아닙니다]\n${toneNote}` : ""),
     },
   ];
-  const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait });
+  const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait, onNote });
   const names = appeals.map((a) => a.name);
   const FIELDS = ["hook", "main_title", "sub_copy", "cta", "label", "evidence"];
   const clean = (raw) => {

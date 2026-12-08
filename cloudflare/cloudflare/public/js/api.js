@@ -31,11 +31,27 @@ export const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 // ------------------------------------------------------------------ 모델 ----
 // 무료 하루 한도 (AI Studio 사용량 화면, 2026-11-03 확인)
 //   Flash-Lite 3.5 / 3.1 : 500회   Gemma 4 : 14,400회(분당 토큰 16K)   Flash 계열 : 각 20회
-export const KEYWORD_CHAIN = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+// 무료 등급 하루 한도(2026-12 AI Studio 기준): Flash 계열 각 20회, Flash-Lite 각 500회, Gemma 4 각 14,400회
+// 앞 모델이 하루·분당 한도에 걸리면 자동으로 다음 모델로 넘어간다. 모델을 여러 개 이어 둘수록 한도에 덜 걸린다.
+export const KEYWORD_CHAIN = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 export const LITE_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it", "gemma-4-26b-a4b-it"];
-export const WRITE_CHAIN = ["gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+// 카피 쓰기: Flash 4종(하루 약 80회) → Gemma 4(하루 28,800회, 1~2분 걸림) → Flash-Lite
+export const WRITE_CHAIN = ["gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 export const SEARCH_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-3.6-flash"];
 const REQUEST_TIMEOUT_MS = 60_000; // 이보다 오래 답이 없으면 기다리지 않고 다음 모델로 넘어간다
+const GEMMA_TIMEOUT_MS = 200_000; // Gemma는 느려서(카피 한 번에 1~2분) 더 기다린다
+
+/** 무료 등급 하루 한도는 미국 서부 자정에 다시 채워진다 → 그 시각(초)을 돌려준다 */
+function nextPacificMidnight() {
+  const nowMs = Date.now();
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour12: false, hour: "numeric", minute: "numeric", second: "numeric" })
+      .formatToParts(new Date(nowMs))
+      .map((x) => [x.type, x.value]),
+  );
+  const passed = ((Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000;
+  return (nowMs - passed + 24 * 3600 * 1000) / 1000 + 60;
+}
 
 export class AllModelsFailed extends Error {
   constructor(tries, lastError = "") {
@@ -118,7 +134,7 @@ async function geminiOnce(model, instruction, parts, tools) {
   }
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), gemma ? GEMMA_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
   const t0 = performance.now();
   let r;
   try {
@@ -130,7 +146,7 @@ async function geminiOnce(model, instruction, parts, tools) {
     });
   } catch (e) {
     if (String(e.message).startsWith("AUTH")) throw e;
-    throw new Error(e.name === "AbortError" ? "TIMEOUT: 60초 넘게 답이 없어요" : "NETWORK: " + e.message);
+    throw new Error(e.name === "AbortError" ? "TIMEOUT: 답이 너무 오래 걸려요" : "NETWORK: " + e.message);
   } finally {
     clearTimeout(timer);
   }
@@ -171,7 +187,7 @@ async function geminiOnce(model, instruction, parts, tools) {
  * tools를 주면(웹 검색 등) Gemini만 쓰고, 결과는 {text, sources, url_failed}.
  * onWait(초): 모든 모델이 잠시 막혀 기다릴 때 화면에 알리기 위한 콜백
  */
-export async function callJson(chain, instruction, parts, { expect = null, tools = null, onWait = null } = {}) {
+export async function callJson(chain, instruction, parts, { expect = null, tools = null, onWait = null, onNote = null } = {}) {
   if (tools) chain = chain.filter((m) => !m.startsWith("gemma"));
   const nImg = parts.filter((p) => p.image).length;
   const estTokens = parts.filter((p) => p.text).reduce((s, p) => s + p.text.length, 0) / 1.5 + nImg * 1100;
@@ -190,6 +206,7 @@ export async function callJson(chain, instruction, parts, { expect = null, tools
         continue;
       }
       attempted = true;
+      if (m.startsWith("gemma") && onNote) onNote("빠른 AI의 오늘 무료 한도를 다 써서, 한도가 넉넉한 다른 AI(Gemma)로 쓰는 중이에요. 1~2분 걸려요.");
       try {
         let [data, meta] = await geminiOnce(m, instruction, parts, tools);
         data = coerce(data, expect);
@@ -206,8 +223,13 @@ export async function callJson(chain, instruction, parts, { expect = null, tools
           .join(" || ");
         if (kind === "minute" && (tools || msg.includes("limit: 0"))) kind = "day"; // 웹 검색 한도·무료 등급에 없는 기능은 기다려도 소용없다
         if (kind === "fatal") throw e;
+        if (msg.includes("HTTP 404")) {
+          EXHAUSTED[slot] = now() + 24 * 3600; // 없어진 모델은 하루 동안 건너뛴다
+          saveExhausted();
+          continue;
+        }
         if (kind === "day") {
-          EXHAUSTED[slot] = now() + 4 * 3600;
+          EXHAUSTED[slot] = nextPacificMidnight(); // 하루 한도는 미국 서부 자정(한국 오후 4~5시)에 다시 채워진다
           saveExhausted();
         } else if (kind === "minute") COOLDOWN[slot] = now() + 25;
         else if (kind === "busy") COOLDOWN[slot] = now() + 8;
@@ -229,13 +251,16 @@ export async function callJson(chain, instruction, parts, { expect = null, tools
 
 export function friendlyError(e) {
   if (e instanceof AllModelsFailed) {
-    const kinds = new Set(e.tries.map(([, k]) => k));
-    if (kinds.has("day") && !kinds.has("busy") && !kinds.has("minute")) {
+    const kinds = e.tries.map(([, k]) => k);
+    const has = (k) => kinds.includes(k);
+    if (kinds.length && kinds.every((k) => k === "day" || k === "too_big")) {
       return "오늘 쓸 수 있는 무료 AI 한도를 다 썼어요. 매일 오후 4시(한국 시간, 11월 초~3월 초에는 오후 5시)에 다시 채워져요.";
     }
-    if (e.lastError.includes("NOT_FOUND") || e.lastError.includes("HTTP 404")) {
+    if (kinds.length && kinds.every((k) => k === "skip") && (e.lastError.includes("NOT_FOUND") || e.lastError.includes("HTTP 404"))) {
       return "설정된 Gemini 모델을 쓸 수 없어요. Google이 모델을 종료했을 수 있어요. public/js/api.js의 모델 목록에 새 모델 이름을 넣어야 합니다.";
     }
+    if (has("minute")) return "무료 AI의 1분 사용 한도에 걸렸어요. 1분쯤 뒤에 다시 눌러 주세요. (오늘 한도는 남아 있어요)";
+    if (has("busy")) return "구글 AI 서버가 지금 붐벼요. 구글 쪽 일시적인 문제라 1~2분 뒤에 다시 누르면 돼요.";
     return "지금 쓸 수 있는 무료 AI가 모두 붐비거나 한도에 걸렸어요. 1~2분 뒤에 다시 눌러주세요.";
   }
   const s = String(e && e.message ? e.message : e);
