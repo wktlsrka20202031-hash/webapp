@@ -414,9 +414,9 @@ function helperCapture(req, st) {
         arm(); // 진행 소식이 오면 기다리는 시간을 다시 센다
         const old = st.box.querySelector(".pick-alert");
         const want = d.needLogin
-          ? "👉 새로 열린 창에서 로그인(또는 보안 확인)을 해 주세요. 끝나면 도우미가 알아서 이어서 캡처해요."
+          ? "👉 새로 열린 창에서 로그인(또는 보안 확인)을 끝낸 뒤, 상품 페이지에서 ‘📸 이 페이지 캡처하기’를 눌러 주세요."
           : d.needPick
-            ? "👉 새로 열린 네이버쇼핑 창에서 광고할 상품을 한 번 눌러 주세요."
+            ? "👉 새로 열린 창에서 광고할 상품 페이지를 연 뒤, 화면 아래 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 누르기 전에는 캡처하지 않아요."
             : "";
         if (old && old.textContent !== want) old.remove();
         if (want && !st.box.querySelector(".pick-alert")) {
