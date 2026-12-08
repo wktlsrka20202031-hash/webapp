@@ -511,8 +511,7 @@ $("cp-helper-open").addEventListener("click", openHelperModal);
 
 $("cp-bm-open").addEventListener("click", () => {
   $("cp-more").open = true;
-  $("cp-bm").open = true;
-  setTimeout(() => window.scrollTo({ top: $("cp-bm").getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" }), 50);
+  setTimeout(() => window.scrollTo({ top: $("cp-more").getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" }), 50);
 });
 
 // 레퍼런스 이미지 (파트 1에서 넘어오지 않았을 때)
@@ -559,6 +558,13 @@ function renderCaptures() {
 // 카피 기획 화면에서 이미지를 붙여넣으면(Ctrl+V) 캡처로 넣는다
 document.addEventListener("paste", (e) => {
   if ($("view-copy").hidden) return;
+  // 📋 북마크가 복사해 둔 상세페이지 글을 붙여넣으면 그대로 진행한다
+  const txt = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+  if (txt && parseClip(txt.slice(0, 200000))) {
+    e.preventDefault();
+    applyClip(txt.slice(0, 200000));
+    return;
+  }
   const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
   if (!files.length) return;
   e.preventDefault();
@@ -624,7 +630,7 @@ function send(w,out){
   var iv=setInterval(function(){
     if(done){clearInterval(iv);return;}
     if(tries++>200||w.closed){clearInterval(iv); window.removeEventListener('message',onMsg);
-      say('앱이 자료를 받지 못했어요. 내용은 복사해 두었으니 카피 기획 화면의 「복사한 텍스트」 칸에 붙여넣어 주세요.'); bye(15000); return;}
+      say('앱이 자료를 받지 못했어요. 내용은 복사해 두었으니 카피 기획 화면을 열고 Ctrl+V로 붙여넣어 주세요.'); bye(15000); return;}
     try{w.postMessage({type:'copyclip-v1',payload:out},'*');}catch(e){}},600);}
 step();
 })();
@@ -798,7 +804,7 @@ async function makeCopies(st) {
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
-  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length) });
+  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null });
 }
 
 async function runCopy() {
@@ -813,7 +819,7 @@ async function runCopy() {
   cpWarn("");
   if (!product || !(brand || clip)) return cpWarn("브랜드명과 제품명을 입력해주세요.");
   if (!useWeb && copyMode() !== "helper" && !(link || captures.length || manual.trim())) {
-    return cpWarn(autoSearch() ? "웹 검색을 끄면 자료가 필요해요. 상세페이지 링크, 캡처 이미지, 복사한 텍스트 중 하나를 넣어주세요." : "상품 페이지 링크를 붙여넣거나, 캡처·복사한 텍스트를 넣어주세요.");
+    return cpWarn(autoSearch() ? "웹 검색을 끄면 자료가 필요해요. 상세페이지 링크나 캡처 이미지를 넣어주세요." : "상품 페이지 링크를 붙여넣거나 상세페이지 캡처를 올려주세요.");
   }
   S.cp.running = true;
   const p2 = S.p2;
@@ -1043,8 +1049,26 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   if (pick) h += '<span class="pill first">먼저 테스트</span>';
   h += `<span class="pill hook">${esc(c.hook)}</span><span class="pill ${c.status === "확인됨" ? "ok" : "warn"}">${esc(c.status)}</span></div>`;
   h += '<div class="ad-preview">';
-  if (c.label) h += `<span class="ad-label">${esc(c.label)}</span>`;
-  h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
+  if (c.slots && c.slots.length) {
+    // 레퍼런스 칸 구성 그대로 위에서부터 그린다 (붙어 있는 라벨은 한 줄에)
+    let i = 0;
+    while (i < c.slots.length) {
+      const x = c.slots[i];
+      if (x.role === "라벨") {
+        let row = "";
+        while (i < c.slots.length && c.slots[i].role === "라벨") row += `<span class="ad-label">${esc(c.slots[i++].text)}</span>`;
+        h += `<div class="ad-labels">${row}</div>`;
+        continue;
+      }
+      const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 기타: "ad-etc" }[x.role] || "ad-etc";
+      h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${esc(x.text)}</div>`;
+      i++;
+    }
+    h += "</div>";
+  } else {
+    if (c.label) h += `<span class="ad-label">${esc(c.label)}</span>`;
+    h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
+  }
   if (pick && pick.reason) h += `<p class="pick-why"><b>먼저 테스트하는 이유</b> ${esc(pick.reason)}</p>`;
   h += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
   for (const r of c.reasons || []) h += `<div class="warn-line">⚠ ${esc(r)}</div>`;
@@ -1070,7 +1094,11 @@ function renderCopies() {
   const picks = p2.picks || [];
   const nWarn = copies.filter((c) => c.status !== "확인됨").length;
   let h = `<div class="gap-48"></div><div class="lt-section"><h2>광고 카피</h2><span class="cap">소구점마다 1개 · 검증 필요 ${nWarn}개</span></div>`;
-  if (p2.refUsed) h += `<div class="ref-used"><b>참고한 레퍼런스 구조</b> ${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}</div>`;
+  if (p2.refUsed) {
+    h += `<div class="ref-used"><b>참고한 레퍼런스 구조</b> ${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}`;
+    if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)}</span>`).join(" → ")}</div>`;
+    h += "</div>";
+  }
   if (picks.length) {
     h += '<div class="picks"><b>먼저 테스트할 2개</b><ol>';
     for (const pk of picks) h += `<li><b>${esc(pk.appeal)}</b> — ${esc(pk.reason)}</li>`;
