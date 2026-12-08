@@ -245,7 +245,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
   "혜택 배지"(할인율·1+1·증정 등)는 제품 사실에 그 혜택이 있을 때만 채웁니다. 없으면 그 칸의 text를 빈 문자열로 둡니다. 할인·증정·체험팩을 지어내면 안 됩니다. 혜택에 조건(첫구매·쿠폰·기간·회원)이 붙어 있으면 조건도 함께 씁니다. (좋음: "첫구매 20%" / 나쁨: 조건을 빼고 "20%"만)
   "말풍선"은 4~12자 안팎의 짧은 구어체 한마디입니다. (예: "이거면 돼요", "벌써 다 먹었어요?") 효능을 말하지 말고 감정·반응만 담습니다. "안 아파요", "안 울어요"처럼 아기의 감각·반응을 단정하지 않습니다(리뷰에 그 반응이 있을 때만 그 정도로). 판매처를 안내하는 말풍선에는 자료에 적힌 판매처 이름만 쓰고, 없으면 "공식몰"이라고만 씁니다. "OO몰"처럼 이름을 지어내지 않습니다.
   "소제목"은 메인 타이틀을 받쳐 주는 짧은 한 줄입니다. 메인 타이틀과 같은 말을 반복하지 않습니다.
-  레퍼런스가 "핵심 명사 하나에 # 강조"라면 메인 타이틀에서 짧은 핵심 명사 하나에만 #을 붙입니다. 자연스러운 위치에 한 번만 씁니다. #은 명사, 또는 "첫"·"찐" 같은 짧은 꾸밈말 앞에만 붙이고 동사·형용사 앞에는 붙이지 않습니다. (좋음: "우리 아이 #첫 칫솔", "엄마들의 #찐 육아템" / 나쁨: "#연약한잇몸 작은 입에도", "굴려도 다 #닦여요", "작은 입에 #딱맞춤")
+  레퍼런스가 "핵심 명사 하나에 # 강조"라면 메인 타이틀에서 짧은 핵심 명사 하나에만 #을 붙입니다. 자연스러운 위치에 한 번만 씁니다. #은 명사, 또는 "첫"·"찐" 같은 짧은 꾸밈말 앞에만 붙이고 동사·형용사 앞에는 붙이지 않습니다. (좋음: "우리 아이 #첫 칫솔", "엄마들의 #찐 육아템" / 나쁨: "#연약한잇몸 작은 입에도", "굴려도 다 #닦여요", "작은 입에 #딱맞춤", "#초미세모 가 정답"). 해시태그로 문장을 시작하지 말고 앞에 짧은 말을 둡니다 ("우리 아이 #첫 ○○"처럼).
   이때도 main_title·sub_copy·cta·label에는 해당 칸의 내용을 함께 적습니다(라벨이 여러 개면 label에는 첫 번째 라벨).
   slots가 없으면 slots 필드는 생략합니다.
 - ref_applied에 어떻게 적용했는지 한 줄로 적습니다. 레퍼런스가 없으면 빈 문자열.
@@ -535,6 +535,17 @@ const CERT_TERMS = ["인증", "특허", "임상", "FDA", "식약처", "KC", "ISO
 const EFFICACY_TERMS = ["치료", "완치", "예방", "개선", "효과", "효능", "증가", "감소", "제거", "방지", "회복", "재생", "강화", "향상", "해결", "즉시", "보호"];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** 혜택 문구의 할인율 옆에 자료 속 조건(첫구매·쿠폰·회원·앱)이 있는데 빠졌으면 앞에 붙인다 */
+export function withPromoCondition(text, mat) {
+  const t = String(text || "").trim();
+  const pct = (t.match(/\d+\s*%/) || [])[0];
+  if (!pct) return t;
+  const near = String(mat || "").split(/\n/).filter((l) => l.replace(/\s/g, "").includes(pct.replace(/\s/g, "")));
+  const cond = ["첫구매", "첫 구매", "쿠폰", "회원", "앱"].find((w) => near.some((l) => l.includes(w)));
+  if (!cond || t.includes(cond) || t.includes(cond.replace(" ", ""))) return t;
+  return `${cond.replace(" ", "")} ${t}`;
+}
+
 /** 카피 한 개를 검사한다. 자료에 없는 숫자·최상급·인증·효능 단어, 근거 인용, 레퍼런스 겹침 */
 export function checkCopy(c, materialText, refText = "") {
   const body = ["main_title", "sub_copy", "cta", "label", "promo", "extra"].map((k) => String(c[k] || "")).join(" ");
@@ -570,6 +581,7 @@ export function checkCopy(c, materialText, refText = "") {
   for (const m of body.matchAll(/#([^\s#]+)/g)) {
     if (/(요|다|해|돼|어|춤|함|임)$/.test(m[1])) reasons.push(`해시태그 '#${m[1]}'이(가) 어색해요. 명사 앞에 붙여 주세요`);
   }
+  if (/#[^\s#]+\s(가|이|는|은|을|를|로|으로|도)(\s|$)/.test(body)) reasons.push("해시태그 뒤에 조사가 떨어져 있어요 (예: '#초미세모 가')");
   // 판매처 이름(OO몰) 지어내기
   for (const m of body.matchAll(/([가-힣A-Za-z]+)\s?몰/g)) {
     const name = m[0].replace(/\s/g, "");
@@ -637,6 +649,11 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
         c.extra = extra.join(" / ");
       }
     }
+    // 혜택 배지에 할인 조건(첫구매·쿠폰 등)이 빠졌으면 자료에 있는 조건을 붙인다 ("20%" → "첫구매 20%")
+    const fix = (t) => withPromoCondition(t, materialText || "");
+    if (c.promo) c.promo = fix(c.promo);
+    if (c.slots) for (const x of c.slots) if (x.role === "혜택 배지") x.text = fix(x.text);
+    if (c.extra) c.extra = c.extra.split(" / ").map((x) => (x.startsWith("혜택 배지:") ? "혜택 배지: " + fix(x.slice(6).trim()) : x)).join(" / ");
     return c;
   };
   let dropped = 0;
