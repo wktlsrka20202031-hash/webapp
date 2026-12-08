@@ -25,6 +25,12 @@ Streamlit 없이 Cloudflare Workers(무료)에서 돌아가는 버전입니다. 
 
 이후 GitHub에 push할 때마다 자동으로 다시 배포됩니다.
 
+## 캡처 도우미 (크롬 확장 프로그램)
+`extension/` 폴더. 설치하면 카피 기획에서 브랜드명·제품명만 넣어도 네이버쇼핑에서 상품을 찾아 상세페이지를 펼치고 전체 캡처해서 카피까지 만들어요. 돈이 들지 않아요.
+- 사용자 안내: 사이트의 `/helper.html`
+- 확장 프로그램을 고치면 `python3 extension/build-zip.py`로 `public/downloads/copy-capture-helper.zip`을 다시 만들어 함께 올리세요.
+- 사이트 주소가 바뀌면 `extension/manifest.json`의 `content_scripts.matches`도 바꿔야 해요.
+
 ## 내 도메인 연결 (선택)
 Worker → **Settings → Domains & Routes → Add → Custom domain** 에서 Cloudflare에 등록된 도메인을 고르면 됩니다.
 

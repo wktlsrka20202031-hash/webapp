@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>캡처 도우미 설치하기 · 레퍼런스 키워드 추출기</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .guide ol.big{ list-style:none; padding:0; margin:0; display:grid; gap:16px; counter-reset:s; }
+  .guide ol.big > li{ counter-increment:s; background:var(--card); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:24px 28px 24px 76px; position:relative; font-size:16px; line-height:1.7; color:var(--ink-2); }
+  .guide ol.big > li::before{ content:counter(s); position:absolute; left:24px; top:22px; width:32px; height:32px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; display:grid; place-items:center; }
+  .guide ol.big b{ color:var(--ink); }
+  .guide code{ background:#F1F1EC; border-radius:6px; padding:2px 8px; font-size:15px; color:var(--ink); }
+  .guide .dl{ display:inline-flex; width:auto; padding:0 28px; margin-top:12px; height:52px; }
+  .guide .check-state{ margin-top:12px; font-weight:700; }
+  .guide ul.notes{ margin:0; padding-left:20px; font-size:15px; line-height:1.8; color:var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="lt-header"><div class="inner">
+  <a class="lt-logo" href="/#home"><span class="mark"></span>레퍼런스 키워드 추출기</a>
+  <a class="lt-tag" href="/#copy" style="text-decoration:none">카피 기획으로 돌아가기</a>
+</div></header>
+
+<main class="container narrow guide">
+  <div class="lt-eyebrow">Capture Helper</div>
+  <h1 class="lt-title">캡처 도우미 설치하기</h1>
+  <p class="lt-lead">설치하면 카피 기획에서 브랜드명·제품명만 적고 버튼을 누르면 돼요.<br>네이버쇼핑에서 상품 찾기 → 상세페이지 펼치기·전체 캡처 → 카피 만들기까지 알아서 해요.</p>
+  <p class="lead-note">처음 한 번만 설치하면 돼요. 크롬(Chrome)에서만 동작해요.</p>
+  <div class="gap-48"></div>
+
+  <ol class="big">
+    <li><b>도우미 파일을 받아요.</b><br>
+      <a class="btn-primary dl" href="/downloads/copy-capture-helper.zip" download>캡처 도우미 받기 (zip)</a></li>
+    <li><b>받은 zip 파일의 압축을 풀어요.</b><br>
+      파일을 마우스 오른쪽 버튼으로 누르고 <b>압축 풀기</b>(Windows는 <b>모두 압축 풀기</b>)를 눌러요.
+      <br>압축을 푼 <b>copy-capture-helper</b> 폴더는 지우지 말고 그대로 두세요. 지우면 도우미가 꺼져요. (예: 문서 폴더로 옮겨 두기)</li>
+    <li><b>크롬 확장 프로그램 화면을 열어요.</b><br>
+      크롬 주소창에 <code>chrome://extensions</code> 를 입력하고 엔터 → 오른쪽 위 <b>개발자 모드</b> 스위치를 켜요.</li>
+    <li><b>도우미를 불러와요.</b><br>
+      왼쪽 위 <b>압축해제된 확장 프로그램을 로드합니다</b>를 누르고, 2번에서 푼 <b>copy-capture-helper</b> 폴더를 골라요.
+      <br>(폴더 안에 <code>manifest.json</code> 파일이 보이는 폴더예요)</li>
+    <li><b>카피 기획 화면을 새로고침해요.</b><br>
+      <a href="/#copy">카피 기획</a> 화면에 <b>“캡처 도우미가 연결됐어요”</b>가 보이면 끝이에요.</li>
+  </ol>
+
+  <div class="gap-48"></div>
+  <div class="lt-section"><h2>알아 두세요</h2></div>
+  <section class="card">
+    <ul class="notes">
+      <li>캡처하는 동안 크롬 창이 하나 열렸다가 저절로 닫혀요. 창 위쪽에 <b>“디버깅을 시작했습니다”</b> 알림이 몇 초 보이는 건 전체 캡처 기능 때문이고 정상이에요.</li>
+      <li>상품을 자동으로 고르기 애매하면 열린 네이버쇼핑 창에서 <b>상품을 한 번 눌러 달라고</b> 해요. 누르면 이어서 진행해요.</li>
+      <li>설치할 때 “모든 웹사이트의 데이터 읽기 및 변경” 권한을 묻는 건, 어느 쇼핑몰이든 상세페이지를 펼치고 캡처하기 위해서예요. 캡처는 요청한 카피 기획 화면으로만 보내고, 다른 곳으로 보내지 않아요.</li>
+      <li>캡처 중에 상품 창에서 개발자 도구(F12)를 열면 캡처가 멈춰요.</li>
+      <li>크롬을 켤 때 개발자 모드 확장 프로그램에 대한 안내가 나오면 그대로 닫으면 돼요.</li>
+      <li><b>업데이트:</b> 새 zip을 받아 같은 폴더에 덮어쓰고, <code>chrome://extensions</code> 에서 도우미의 새로고침(↻) 버튼을 눌러요.</li>
+    </ul>
+  </section>
+
+  <footer class="lt-footer"><p>캡처 도우미는 이 컴퓨터의 크롬 안에서만 동작해요.</p></footer>
+</main>
+
+</body>
+</html>

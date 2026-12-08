@@ -358,6 +358,65 @@ const CP_STEPS = ["자료 입력", "자료 조사·소구점", "카피 완성"];
 
 /** 네이버 키나 유료 구글 검색이 있을 때만 브랜드·제품명으로 자동 조사한다 */
 const autoSearch = () => Boolean(S.status.hasNaver || S.status.hasGoogleSearch);
+/** 캡처 도우미(크롬 확장 프로그램)가 설치돼 있으면 이 페이지에 표시를 남긴다 */
+const hasHelper = () => Boolean(document.documentElement.dataset.cpxHelper);
+/** manual: 링크·캡처를 직접 / auto: 서버가 자동 조사 / helper: 도우미가 상품 찾기·캡처 */
+const copyMode = () => (autoSearch() ? "auto" : hasHelper() ? "helper" : "manual");
+function applyMode() {
+  document.body.dataset.mode = copyMode();
+  cpRefresh();
+}
+window.addEventListener("message", (e) => {
+  if (e.source === window && e.data && e.data.source === "cpx-helper" && e.data.type === "pong") applyMode();
+});
+
+/** 도우미에게 상품 찾기·캡처를 맡기고 결과(글자·캡처 이미지)를 받는다 */
+function helperCapture(req, st) {
+  return new Promise((resolve, reject) => {
+    const id = "c" + Date.now();
+    const fail = (m) => Object.assign(new Error(m), { helper: true });
+    const stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "btn-ghost stop";
+    stop.textContent = "멈추기";
+    stop.onclick = () => window.postMessage({ source: "cp-app", type: "cancel", id }, location.origin);
+    st.box.appendChild(stop);
+    const cleanup = () => {
+      window.removeEventListener("message", onMsg);
+      clearTimeout(to);
+      stop.remove();
+      const a = st.box.querySelector(".pick-alert");
+      if (a) a.remove();
+    };
+    const onMsg = (e) => {
+      if (e.source !== window || e.origin !== location.origin) return;
+      const d = e.data;
+      if (!d || d.source !== "cpx-helper" || d.id !== id) return;
+      if (d.type === "progress") {
+        st.update(d.text);
+        if (!d.text.startsWith("상세페이지를 캡처하는 중")) st.write(d.text);
+        if (d.needPick && !st.box.querySelector(".pick-alert")) {
+          const a = document.createElement("div");
+          a.className = "pick-alert";
+          a.textContent = "👉 새로 열린 네이버쇼핑 창에서 광고할 상품을 한 번 눌러 주세요.";
+          st.box.insertBefore(a, st.box.querySelector("ul"));
+        }
+      } else if (d.type === "result") {
+        cleanup();
+        if (d.ok) resolve(d);
+        else reject(fail(d.error || "캡처하지 못했어요."));
+      }
+    };
+    const to = setTimeout(() => {
+      cleanup();
+      reject(fail("캡처 도우미가 6분 동안 응답하지 않았어요."));
+    }, 6 * 60 * 1000);
+    window.addEventListener("message", onMsg);
+    const msg = { source: "cp-app", type: "capture", id, ...req };
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.__cpxSearchUrl) msg.searchUrl = window.__cpxSearchUrl; // 로컬 시험용
+    window.postMessage(msg, location.origin);
+  });
+}
 
 function cpRefresh() {
   const p2 = S.p2;
@@ -381,7 +440,7 @@ function cpRefresh() {
   find.href = product ? `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${brand} ${product}`.trim())}` : "#";
   const hasMaterial = Boolean($("cp-link").value.trim() || clip || S.cp.captures.length || manual.trim());
   const namesOk = Boolean(product && (brand || clip));
-  const ready = namesOk && (autoSearch() || hasMaterial);
+  const ready = namesOk && (copyMode() !== "manual" || hasMaterial);
   $("cp-run").disabled = S.cp.running || !ready;
   const hint = $("cp-run-hint");
   hint.hidden = S.cp.running || ready;
@@ -691,7 +750,7 @@ async function runCopy() {
   const captures = [...S.cp.captures];
   cpWarn("");
   if (!product || !(brand || clip)) return cpWarn("브랜드명과 제품명을 입력해주세요.");
-  if (!useWeb && !(link || captures.length || manual.trim())) {
+  if (!useWeb && copyMode() !== "helper" && !(link || captures.length || manual.trim())) {
     return cpWarn(autoSearch() ? "웹 검색을 끄면 자료가 필요해요. 상세페이지 링크, 캡처 이미지, 복사한 텍스트 중 하나를 넣어주세요." : "상품 페이지 링크를 붙여넣거나, 캡처·복사한 텍스트를 넣어주세요.");
   }
   S.cp.running = true;
@@ -713,8 +772,37 @@ async function runCopy() {
   const onWait = (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`);
   try {
     // 링크 읽기와 웹 검색을 동시에 진행한다
-    if (link || clip || captures.length) st.write("상세페이지를 읽는 중…");
-    const direct = collectDirect(link, clip, captures);
+    // 캡처 도우미: 링크·캡처·텍스트를 따로 넣지 않았으면 상품 찾기와 캡처를 도우미에게 맡긴다
+    let helperText = "";
+    let caps = captures;
+    let fetchLink = link;
+    if (copyMode() === "helper" && !clip && !captures.length && !manual.trim()) {
+      const key = `${brand}|${product}|${link}`;
+      let h = S.cp.helperCache && S.cp.helperCache.key === key ? S.cp.helperCache.h : null;
+      if (h) st.write("방금 캡처한 상세페이지를 다시 써요");
+      else {
+        st.update("캡처 도우미가 상품을 찾는 중…");
+        h = await helperCapture({ brand, product, url: link }, st);
+        S.cp.helperCache = { key, h };
+      }
+      caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
+      helperText = h.text || "";
+      fetchLink = "";
+      notes.push(`캡처 도우미가 읽은 페이지: ${h.title || h.url}`);
+      if (h.truncated) notes.push("상세페이지가 아주 길어서 위에서부터 일부만 캡처했어요");
+      const strip = document.createElement("div");
+      strip.className = "shots";
+      for (const u of h.shots.slice(0, 10)) {
+        const img = document.createElement("img");
+        img.src = u;
+        img.alt = "캡처한 상세페이지";
+        strip.appendChild(img);
+      }
+      st.box.appendChild(strip);
+      st.write(`상세페이지 캡처 ${h.shots.length}장 완료`);
+    }
+    if (fetchLink || clip || caps.length) st.write("상세페이지를 읽는 중…");
+    const direct = collectDirect(fetchLink, clip, caps);
     let found = {};
     if (useWeb) {
       const texts = [];
@@ -756,6 +844,7 @@ async function runCopy() {
     }
     let [pageText, tiles, dnotes] = await direct;
     notes.push(...dnotes);
+    if (helperText) pageText = (helperText + "\n\n" + pageText).trim();
     if (found.page_text) {
       // 검색으로 찾아 읽은 공식몰·브랜드몰 상품 페이지
       pageText = (pageText + "\n\n" + found.page_text).trim();
@@ -802,7 +891,7 @@ async function runCopy() {
     renderUsage();
   } catch (e) {
     st.update("문제가 생겼어요", "error");
-    cpWarn(friendlyError(e));
+    cpWarn(e.helper ? e.message + "\n상품 페이지 링크나 상세페이지 캡처를 직접 넣어서 다시 해도 돼요." : friendlyError(e));
   } finally {
     S.cp.running = false;
     cpRefresh();
@@ -944,6 +1033,7 @@ function resetCopy() {
   S.copyRef = null;
   S.cp.refUpload = null;
   S.cp.captures = [];
+  S.cp.helperCache = null;
   for (const id of ["cp-brand", "cp-product", "cp-link", "cp-manual"]) $(id).value = "";
   setRefUpload(null);
   renderCaptures();
@@ -1018,8 +1108,7 @@ async function boot() {
   } catch {
     /* 서버에 못 닿아도 화면은 보여 준다 */
   }
-  document.body.classList.toggle("auto-search", autoSearch());
-  cpRefresh();
+  applyMode();
   if (!S.status.hasKey) {
     const msg = "GEMINI_API_KEY가 설정되지 않았어요. Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets에 등록해주세요.";
     showError($("kw-error"), msg);
