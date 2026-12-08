@@ -318,3 +318,8 @@ details.howto-cap{ margin-top:12px; }
   .lt-footer{ flex-direction:column; }
 }
 .drop.need{ border-color:var(--warn); background:var(--warn-bg); }
+
+/* 도우미가 없을 때는 '직접 정하기'를 접는 상자 없이 그대로 보여 준다 */
+body:not([data-mode=helper]) #cp-direct{ border:0; background:none; margin:0; }
+body:not([data-mode=helper]) #cp-direct > summary{ display:none; }
+body:not([data-mode=helper]) #cp-direct > .body{ padding:0; }

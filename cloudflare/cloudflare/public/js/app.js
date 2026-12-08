@@ -363,7 +363,9 @@ const hasHelper = () => Boolean(document.documentElement.dataset.cpxHelper);
 /** manual: 링크·캡처를 직접 / auto: 서버가 자동 조사 / helper: 도우미가 상품 찾기·캡처 */
 const copyMode = () => (autoSearch() ? "auto" : hasHelper() ? "helper" : "manual");
 function applyMode() {
-  document.body.dataset.mode = copyMode();
+  const mode = copyMode();
+  if (document.body.dataset.mode !== mode) $("cp-direct").open = mode !== "helper"; // 도우미가 있으면 직접 넣는 칸은 접어 둔다
+  document.body.dataset.mode = mode;
   cpRefresh();
 }
 window.addEventListener("message", (e) => {
@@ -891,6 +893,7 @@ async function runCopy() {
     renderUsage();
   } catch (e) {
     st.update("문제가 생겼어요", "error");
+    if (e.helper) $("cp-direct").open = true;
     cpWarn(e.helper ? e.message + "\n상품 페이지 링크나 상세페이지 캡처를 직접 넣어서 다시 해도 돼요." : friendlyError(e));
   } finally {
     S.cp.running = false;
