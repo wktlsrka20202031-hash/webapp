@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const S = {
-  status: { needPassword: false, authed: false, hasKey: true, hasNaver: false },
+  status: { needPassword: false, authed: false, hasKey: true, hasNaver: false, hasGoogleSearch: false },
   pendingClip: null,
   kw: { mode: "image", file: null, result: null, history: [], last: null, running: false },
   copyRef: null, // 파트 1 → 파트 2로 넘기는 레퍼런스
@@ -356,6 +356,9 @@ $("kw-go-copy").addEventListener("click", () => {
 // ============================================================ 파트 2 화면 ====
 const CP_STEPS = ["자료 입력", "자료 조사·소구점", "카피 완성"];
 
+/** 네이버 키나 유료 구글 검색이 있을 때만 브랜드·제품명으로 자동 조사한다 */
+const autoSearch = () => Boolean(S.status.hasNaver || S.status.hasGoogleSearch);
+
 function cpRefresh() {
   const p2 = S.p2;
   renderSteps($("cp-steps"), CP_STEPS, p2.copies ? 3 : p2.material ? 2 : 0);
@@ -372,20 +375,27 @@ function cpRefresh() {
   if (clip) $("cp-clip-note").textContent = `✓ 가져오기 버튼으로 복사한 상세페이지예요 (이미지 ${clip[2].length}장). 위 링크 칸은 비워 둬도 돼요.`;
   $("cp-from-clip").hidden = !(p2.fromClip && clip);
   const product = $("cp-product").value.trim();
-  const showShop = !(p2.fromClip && clip) && !S.status.hasNaver && product;
-  $("cp-naver-shop").hidden = !showShop;
-  if (showShop) {
-    const q = encodeURIComponent(`${$("cp-brand").value.trim()} ${product}`.trim());
-    $("cp-naver-link").href = `https://search.shopping.naver.com/search/all?query=${q}`;
-  }
-  const ready = Boolean(product && ($("cp-brand").value.trim() || clip));
+  const brand = $("cp-brand").value.trim();
+  const find = $("cp-find");
+  find.setAttribute("aria-disabled", product ? "false" : "true");
+  find.href = product ? `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${brand} ${product}`.trim())}` : "#";
+  const hasMaterial = Boolean($("cp-link").value.trim() || clip || S.cp.captures.length || manual.trim());
+  const namesOk = Boolean(product && (brand || clip));
+  const ready = namesOk && (autoSearch() || hasMaterial);
   $("cp-run").disabled = S.cp.running || !ready;
   const hint = $("cp-run-hint");
   hint.hidden = S.cp.running || ready;
-  hint.textContent = !$("cp-brand").value.trim() && !product ? "브랜드명과 제품명을 적으면 시작할 수 있어요." : !product ? "제품명을 적으면 시작할 수 있어요." : "브랜드명을 적으면 시작할 수 있어요.";
+  hint.textContent = !namesOk
+    ? !brand && !product ? "브랜드명과 제품명을 적으면 시작할 수 있어요." : !product ? "제품명을 적으면 시작할 수 있어요." : "브랜드명을 적으면 시작할 수 있어요."
+    : "상품 페이지 링크를 붙여넣거나, 아래 '자료 더 넣기'에 캡처·텍스트를 넣으면 시작할 수 있어요.";
   $("cp-reset-wrap").hidden = !p2.material;
 }
-for (const id of ["cp-brand", "cp-product", "cp-manual"]) $(id).addEventListener("input", cpRefresh);
+for (const id of ["cp-brand", "cp-product", "cp-manual", "cp-link"]) $(id).addEventListener("input", cpRefresh);
+$("cp-bm-open").addEventListener("click", () => {
+  $("cp-more").open = true;
+  $("cp-bm").open = true;
+  setTimeout(() => window.scrollTo({ top: $("cp-bm").getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" }), 50);
+});
 
 // 레퍼런스 이미지 (파트 1에서 넘어오지 않았을 때)
 function setRefUpload(file) {
@@ -420,6 +430,7 @@ function renderCaptures() {
     };
     el.appendChild(img);
   });
+  cpRefresh();
 }
 wireDrop($("cp-cap-drop"), $("cp-cap-file"), (files) => {
   S.cp.captures.push(...files);
@@ -653,13 +664,13 @@ async function runCopy() {
   const product = $("cp-product").value.trim();
   const link = $("cp-link").value.trim();
   const manual = $("cp-manual").value;
-  const useWeb = $("cp-web").checked;
+  const useWeb = autoSearch() && $("cp-web").checked;
   const clip = parseClip(manual);
   const captures = [...S.cp.captures];
   cpWarn("");
   if (!product || !(brand || clip)) return cpWarn("브랜드명과 제품명을 입력해주세요.");
   if (!useWeb && !(link || captures.length || manual.trim())) {
-    return cpWarn("웹 검색을 끄면 자료가 필요해요. 상세페이지 링크, 캡처 이미지, 복사한 텍스트 중 하나를 넣어주세요.");
+    return cpWarn(autoSearch() ? "웹 검색을 끄면 자료가 필요해요. 상세페이지 링크, 캡처 이미지, 복사한 텍스트 중 하나를 넣어주세요." : "상품 페이지 링크를 붙여넣거나, 캡처·복사한 텍스트를 넣어주세요.");
   }
   S.cp.running = true;
   const p2 = S.p2;
@@ -701,8 +712,9 @@ async function runCopy() {
           notes.push("네이버 검색을 하지 못했어요: " + String(e.message).slice(0, 120));
         }
       }
-      st.write("구글 검색으로 공식몰·후기를 찾는 중…");
-      try {
+      if (S.status.hasGoogleSearch) {
+        st.write("구글 검색으로 공식몰·후기를 찾는 중…");
+        try {
         const [gw, wmeta] = await E.webResearch(brand, product, link || (clip ? clip[0] : ""), onWait);
         p2.usage.push(["구글 검색", wmeta]);
         texts.push(gw.text);
@@ -712,8 +724,7 @@ async function runCopy() {
         const m = String(e.message);
         if (m.includes("API_KEY_INVALID") || m.includes("API key not valid") || m.includes("NO_KEY") || m.startsWith("AUTH")) throw e;
         p2.webError = (e.lastError || m).slice(0, 300);
-        if (!S.status.hasNaver) {
-          notes.push("구글 검색은 지금 Gemini 무료 키로는 쓸 수 없어요(검색 한도 없음). 네이버 API HUB 검색 키를 넣으면 자동 조사가 돼요.");
+        notes.push("구글 검색을 하지 못했어요. Gemini 유료 등급에서만 쓸 수 있어요.");
         }
       }
       if (texts.length) {
@@ -735,9 +746,10 @@ async function runCopy() {
       p2.linkFailed = true;
       $("cp-more").open = true;
       for (const n of notes) st.write("ℹ️ " + n);
-      if (p2.webError) st.write("구글 검색 오류: " + p2.webError);
-      if (useWeb && !S.status.hasNaver) {
-        cpWarn("자동 조사에 쓸 네이버 검색 키가 아직 없어요. 지금은 위의 '🔎 네이버쇼핑에서 이 제품 찾기'로 상품을 열고 📋 북마크를 누르면 카피까지 자동으로 만들어져요.");
+      if (link && !useWeb) {
+        cpWarn("이 쇼핑몰은 링크로 페이지를 읽지 못하게 막아 두었어요. 상품 페이지에서 📋 보내기 버튼을 누르거나, 아래 '자료 더 넣기'에 캡처를 올려 주세요.");
+      } else if (!useWeb) {
+        cpWarn("넣어 주신 자료에서 글자를 읽지 못했어요. 다른 캡처나 상품 페이지 링크로 다시 시도해 주세요.");
       } else {
         cpWarn("자료를 찾지 못했어요. 브랜드명·제품명을 정확히 적었는지 확인하거나, 아래 '자료를 직접 더 넣고 싶을 때'에 캡처를 올려주세요.");
       }
@@ -982,6 +994,8 @@ async function boot() {
   } catch {
     /* 서버에 못 닿아도 화면은 보여 준다 */
   }
+  document.body.classList.toggle("auto-search", autoSearch());
+  cpRefresh();
   if (!S.status.hasKey) {
     const msg = "GEMINI_API_KEY가 설정되지 않았어요. Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets에 등록해주세요.";
     showError($("kw-error"), msg);

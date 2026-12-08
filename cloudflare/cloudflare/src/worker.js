@@ -43,6 +43,8 @@ export default {
           authed,
           hasKey: Boolean(env.GEMINI_API_KEY),
           hasNaver: Boolean(env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET),
+          // 구글 검색은 Gemini 유료 등급에서만 된다. 유료로 바꾼 경우에만 GOOGLE_SEARCH=on 을 넣는다.
+          hasGoogleSearch: env.GOOGLE_SEARCH === "on",
         });
       }
       if (!authed) return json({ error: "AUTH" }, 401);

@@ -18,6 +18,9 @@ Streamlit 없이 Cloudflare Workers(무료)에서 돌아가는 버전입니다. 
    - `GEMINI_API_KEY` (필수) — Streamlit Secrets에 넣었던 값 그대로
    - `APP_PASSWORD` (선택) — 넣으면 팀 비밀번호 화면이 생겨요
    - `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` (선택) — 네이버 자동 조사
+   - `GOOGLE_SEARCH` = `on` (선택) — Gemini 키를 **유료 등급**으로 바꾼 경우에만. 무료 키는 구글 검색을 쓸 수 없어요.
+
+   네이버 키도 `GOOGLE_SEARCH`도 없으면, 카피 기획은 '네이버쇼핑에서 찾기 → 상품 페이지 링크 붙여넣기(또는 📋 버튼)' 순서로 동작해요. 돈이 들지 않아요.
 6. 다시 배포(Deployments → 최신 배포 → Retry 또는 GitHub에 아무 변경이나 push)하면 끝.
 
 이후 GitHub에 push할 때마다 자동으로 다시 배포됩니다.

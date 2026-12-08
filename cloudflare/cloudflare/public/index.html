@@ -57,7 +57,7 @@
       <h2>광고 카피 만들기</h2>
       <p class="pick-when">메타·인스타그램 이미지 광고 문구가 필요할 때</p>
       <dl class="pick-io">
-        <div><dt>넣는 것</dt><dd>브랜드명 + 제품명</dd></div>
+        <div><dt>넣는 것</dt><dd><span class="only-manual">브랜드명·제품명 + 상품 페이지 <span>(링크 또는 📋 버튼)</span></span><span class="only-auto">브랜드명 + 제품명</span></dd></div>
         <div><dt>받는 것</dt><dd>제품 소구점 3개 + 소구점마다 카피 5개 <span>(메인 타이틀·서브 카피·CTA)</span></dd></div>
       </dl>
       <a class="btn-primary" href="#copy">광고 카피 만들기 →</a>
@@ -153,8 +153,10 @@
 <main id="view-copy" class="container narrow" hidden>
   <nav class="tool-nav"><a href="#keyword">레퍼런스 키워드</a><a href="#copy" class="on">카피 기획</a></nav>
   <div class="lt-eyebrow">Copy Planner</div>
-  <h1 class="lt-title">제품 이름만 넣으면<br>광고 카피까지 한 번에</h1>
-  <p class="lt-lead">공식몰·쇼핑몰·후기에서 자료를 찾아 소구점 3개를 정리하고,<br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <h1 class="lt-title only-manual">상품 페이지만 알려주면<br>광고 카피까지 한 번에</h1>
+  <h1 class="lt-title only-auto">제품 이름만 넣으면<br>광고 카피까지 한 번에</h1>
+  <p class="lt-lead only-manual">상품 페이지에 적힌 내용으로 소구점 3개를 정리하고,<br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <p class="lt-lead only-auto">공식몰·쇼핑몰·후기에서 자료를 찾아 소구점 3개를 정리하고,<br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
   <p class="lead-note">자료에 근거가 없는 수치·효능·인증 표현은 '검증 필요'로 따로 표시해요.</p>
   <ol class="lt-steps" id="cp-steps"></ol>
 
@@ -166,14 +168,33 @@
     </div>
     <p class="caption" id="cp-prefilled" hidden>레퍼런스 이미지에 보이는 이름으로 미리 채웠어요. 광고할 제품과 다르면 고쳐 주세요.</p>
     <div id="cp-ref-in" hidden></div>
+    <div class="gap-24"></div>
+
+    <div class="src">
+      <div class="src-step only-manual">
+        <span class="n">1</span>
+        <div class="src-body">
+          <div class="src-title">상품 찾기</div>
+          <p class="caption" style="margin-top:2px">제품명을 적고 누르면 네이버쇼핑 검색 결과가 새 탭에서 열려요. 광고할 상품을 눌러 페이지를 여세요.</p>
+          <a class="btn-ghost src-find" id="cp-find" target="_blank" rel="noopener" aria-disabled="true">🔎 네이버쇼핑에서 찾기</a>
+        </div>
+      </div>
+      <div class="src-step">
+        <span class="n only-manual">2</span>
+        <div class="src-body">
+          <label class="field"><span class="lab"><span class="only-manual">상품 페이지 넣기</span><span class="only-auto">상세페이지 링크 (선택)</span></span><input type="url" id="cp-link" placeholder="찾은 상품 페이지 주소를 붙여넣으세요 (https://...)"></label>
+          <p class="caption only-manual">쿠팡처럼 링크로는 읽히지 않는 쇼핑몰은 <button class="btn-link inline" type="button" id="cp-bm-open">📋 보내기 버튼</button>을 쓰세요. 상품 페이지에서 한 번 누르면 카피까지 자동으로 만들어져요.</p>
+          <p class="caption only-auto">없어도 돼요. 브랜드명·제품명으로 공식몰·판매처·후기를 자동으로 찾아요.</p>
+        </div>
+      </div>
+    </div>
     <div class="gap-16"></div>
 
     <details class="exp" id="cp-more">
-      <summary>자료 더 넣기 (선택) — 상세페이지 링크 · 캡처 · 참고할 광고 이미지</summary>
+      <summary>자료 더 넣기 (선택) — 캡처 · 복사한 텍스트 · 참고할 광고 이미지 · 📋 보내기 버튼</summary>
       <div class="body">
-        <p class="caption" style="margin-top:0">안 넣어도 공식몰·쇼핑몰·후기를 자동으로 찾아요. 특정 페이지 내용을 꼭 반영하고 싶을 때만 넣으세요.</p>
-        <div class="gap-16"></div>
-        <label class="field"><span class="lab">상세페이지 링크</span><input type="url" id="cp-link" placeholder="https://..."></label>
+        <p class="caption only-manual" style="margin-top:0">링크가 없거나 링크로 안 읽힐 때 써요. 캡처나 복사한 텍스트만 넣어도 카피를 만들 수 있어요.</p>
+        <p class="caption only-auto" style="margin-top:0">안 넣어도 공식몰·쇼핑몰·후기를 자동으로 찾아요. 특정 페이지 내용을 꼭 반영하고 싶을 때만 넣으세요.</p>
         <div class="gap-16"></div>
         <span class="field"><span class="lab">상세페이지 캡처 이미지 (여러 장 가능)</span></span>
         <div class="drop small" id="cp-cap-drop" tabindex="0" role="button"><span class="ico">↑</span><span class="s">캡처 이미지를 끌어다 놓거나 눌러서 선택</span></div>
@@ -191,10 +212,10 @@
           <p class="caption">문구 구성·숫자 강조·후킹 방식만 참고하고, 문장은 따라 쓰지 않아요.</p>
           <div class="gap-16"></div>
         </div>
-        <label class="check"><input type="checkbox" id="cp-web" checked>웹 검색으로 자료 자동 찾기 (공식몰·쇼핑몰·후기·블로그)</label>
+        <label class="check only-auto"><input type="checkbox" id="cp-web" checked>웹 검색으로 자료 자동 찾기 (공식몰·쇼핑몰·후기·블로그)</label>
 
-        <details class="exp sub">
-          <summary>📋 쇼핑몰 상세페이지를 바로 보내는 버튼 (고급)</summary>
+        <details class="exp sub" id="cp-bm">
+          <summary>📋 상품 페이지를 버튼 한 번으로 보내기 (처음 한 번 설치)</summary>
           <div class="body">
             <div class="bm-wrap">
               <a class="bm" id="cp-bookmarklet" href="#">📋 카피 기획으로 보내기</a>
@@ -210,16 +231,11 @@
       </div>
     </details>
     <div class="gap-24"></div>
-    <button class="btn-primary" id="cp-run" disabled>자료 조사부터 카피까지 한 번에 만들기 →</button>
+    <button class="btn-primary" id="cp-run" disabled><span class="only-manual">상품 페이지로 카피 만들기 →</span><span class="only-auto">자료 조사부터 카피까지 한 번에 만들기 →</span></button>
     <p class="run-hint" id="cp-run-hint" hidden></p>
     <p class="demo-line">어떤 결과가 나오는지 궁금하다면? <button class="btn-link inline" type="button" data-demo="copy">예시 결과 먼저 보기</button></p>
     <p class="caption">무료 구글 AI를 쓰기 때문에 입력한 내용이 구글 서비스 개선에 쓰일 수 있어요. 공개된 상세페이지는 괜찮지만, 출시 전 자료나 계약 내용은 넣지 마세요.</p>
     <p class="caption" id="cp-from-clip" hidden>✓ 📋 북마크로 보내온 상세페이지로 진행해요. 브랜드명이 비어 있으면 자료에서 찾아요.</p>
-    <div id="cp-naver-shop" hidden>
-      <div class="gap-8"></div>
-      <a class="btn-ghost btn-wide" id="cp-naver-link" target="_blank" rel="noopener">🔎 네이버쇼핑에서 이 제품 찾기 (새 탭)</a>
-      <p class="caption">열린 탭에서 상품을 누르고 → 북마크바의 📋 카피 기획으로 보내기를 누르면, 상세페이지로 카피까지 자동으로 만들어져요.</p>
-    </div>
     <div class="alert warn" id="cp-warn" hidden></div>
   </section>
   <div id="cp-status"></div>
