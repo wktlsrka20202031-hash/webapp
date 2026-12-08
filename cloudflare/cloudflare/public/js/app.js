@@ -129,6 +129,18 @@ setAuthLostHandler(() => {
   show("gate");
 });
 
+// 비밀번호 보기/숨기기 (눈 아이콘)
+function setPwVisible(show) {
+  $("gate-pw").type = show ? "text" : "password";
+  const b = $("gate-pw-eye");
+  b.setAttribute("aria-pressed", String(show));
+  b.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
+}
+$("gate-pw-eye").addEventListener("click", () => {
+  setPwVisible($("gate-pw").type === "password");
+  $("gate-pw").focus();
+});
+
 $("gate-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("gate-err").hidden = true;
@@ -142,6 +154,7 @@ $("gate-form").addEventListener("submit", async (e) => {
     return;
   }
   $("gate-pw").value = "";
+  setPwVisible(false);
   S.status.authed = true;
   if (S.pendingClip) {
     const c = S.pendingClip;
