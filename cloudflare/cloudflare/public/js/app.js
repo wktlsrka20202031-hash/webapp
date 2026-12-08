@@ -1295,6 +1295,8 @@ async function boot() {
     /* 서버에 못 닿아도 화면은 보여 준다 */
   }
   applyMode();
+  checkHelperVersion(); // 도우미 신호가 화면보다 먼저 와서 놓쳤을 때를 대비해 시작할 때도 확인한다
+  window.postMessage({ source: "cp-app", type: "ping" }, location.origin);
   if (!S.status.hasKey) {
     const msg = "GEMINI_API_KEY가 설정되지 않았어요. Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets에 등록해주세요.";
     showError($("kw-error"), msg);
