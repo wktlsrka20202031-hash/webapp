@@ -114,7 +114,7 @@ function show(view) {
   $("kw-nav").hidden = view !== "keyword";
   $("kw-cta").hidden = view !== "keyword";
   $("copy-tag").hidden = view !== "copy";
-  document.title = view === "copy" ? "카피 기획 · 레퍼런스 키워드 추출기" : "레퍼런스 키워드 추출기";
+  document.title = view === "copy" ? "광고 카피 만들기 · 광고 소재 도우미" : view === "keyword" ? "레퍼런스 키워드 찾기 · 광고 소재 도우미" : "광고 소재 도우미";
 }
 
 window.addEventListener("hashchange", () => {
@@ -158,6 +158,7 @@ function kwHasInput() {
 }
 function kwRefresh() {
   renderSteps($("kw-steps"), KW_STEPS, S.kw.result ? 3 : kwHasInput() ? 1 : 0);
+  $("kw-steps").hidden = !(S.kw.running || S.kw.result); // 시작 전에는 진행 단계를 숨긴다
   $("kw-image-mode").hidden = S.kw.mode !== "image";
   $("kw-text-mode").hidden = S.kw.mode !== "text";
   const ready = kwHasInput();
@@ -423,6 +424,7 @@ function helperCapture(req, st) {
 function cpRefresh() {
   const p2 = S.p2;
   renderSteps($("cp-steps"), CP_STEPS, p2.copies ? 3 : p2.material ? 2 : 0);
+  $("cp-steps").hidden = !(S.cp.running || p2.material);
   $("cp-prefilled").hidden = !p2.prefilled;
   const ref = S.copyRef;
   $("cp-ref-in").hidden = !ref;
@@ -452,6 +454,48 @@ function cpRefresh() {
   $("cp-reset-wrap").hidden = !p2.material;
 }
 for (const id of ["cp-brand", "cp-product", "cp-manual", "cp-link"]) $(id).addEventListener("input", cpRefresh);
+// 링크 붙여넣기 / 캡처 올리기 탭
+function setCpTab(t) {
+  for (const [name, tab, pane] of [["link", "cp-tab-link", "cp-pane-link"], ["cap", "cp-tab-cap", "cp-pane-cap"]]) {
+    $(tab).setAttribute("aria-selected", String(name === t));
+    $(pane).hidden = name !== t;
+  }
+}
+$("cp-tab-link").addEventListener("click", () => setCpTab("link"));
+$("cp-tab-cap").addEventListener("click", () => setCpTab("cap"));
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cp-tab]");
+  if (b) setCpTab(b.dataset.cpTab);
+});
+
+// 캡처 도우미 설치 안내 창 — 도우미 없는 컴퓨터에서 카피 기획에 처음 들어올 때 한 번
+const MODAL_KEY = "cpx-helper-modal-seen";
+const canInstallHelper = () => window.matchMedia("(pointer: fine) and (min-width: 900px)").matches;
+function openHelperModal() {
+  const m = $("helper-modal");
+  if (!m.open) m.showModal();
+}
+function maybeShowHelperModal() {
+  if (copyMode() !== "manual" || !canInstallHelper()) return;
+  let seen = false;
+  try {
+    seen = localStorage.getItem(MODAL_KEY) === "1";
+  } catch {
+    /* 저장소를 못 쓰면 매번 보여 주지 않도록 그냥 넘어간다 */
+    seen = true;
+  }
+  if (!seen) openHelperModal();
+}
+$("helper-modal").addEventListener("close", () => {
+  try {
+    localStorage.setItem(MODAL_KEY, "1");
+  } catch {
+    /* 무시 */
+  }
+});
+$("helper-modal-go").addEventListener("click", () => $("helper-modal").close());
+$("cp-helper-open").addEventListener("click", openHelperModal);
+
 $("cp-bm-open").addEventListener("click", () => {
   $("cp-more").open = true;
   $("cp-bm").open = true;
@@ -495,6 +539,7 @@ function renderCaptures() {
   $("cp-cap-note").hidden = !n;
   $("cp-cap-note").textContent = `✓ 캡처 ${n}장을 올렸어요. 링크 없이 캡처만으로도 만들 수 있어요. (사진을 누르면 빠져요)`;
   $("cp-cap-drop").classList.remove("need");
+  if (n) setCpTab("cap");
   cpRefresh();
 }
 
@@ -652,6 +697,7 @@ function clearCopyOutputs() {
 // 파트 1에서 넘어오면 레퍼런스 구조를 읽고, 비어 있는 칸에 제품명(없으면 이미지에 보이는 이름)을 채워 둔다
 async function enterCopy() {
   cpRefresh();
+  maybeShowHelperModal();
   const ref = S.copyRef;
   const p2 = S.p2;
   if (!ref || p2.handoffDone || p2.handoffRunning) return;
@@ -860,6 +906,7 @@ async function runCopy() {
       for (const n of notes) st.write("ℹ️ " + n);
       if (link && !useWeb) {
         cpWarn("이 쇼핑몰은 링크로 페이지를 읽지 못하게 막아 두었어요. 상세페이지를 캡처해서 '상세페이지 캡처 올리기' 칸에 올려 주세요. 긴 전체 캡처 한 장이어도 돼요.");
+        setCpTab("cap");
         const drop = $("cp-cap-drop");
         drop.classList.add("need");
         setTimeout(() => window.scrollTo({ top: drop.getBoundingClientRect().top + window.scrollY - 140, behavior: "smooth" }), 100);

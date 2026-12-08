@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>레퍼런스 키워드 추출기</title>
+<title>광고 소재 도우미</title>
 <meta name="description" content="광고 레퍼런스 이미지나 요청 문구로 핀터레스트·메타 광고 라이브러리 검색 키워드를 뽑고, 브랜드·제품명으로 소구점과 카피까지 기획합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312997C'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles.css">
@@ -11,7 +11,7 @@
 <body>
 
 <header class="lt-header"><div class="inner">
-  <a class="lt-logo" href="#home"><span class="mark"></span>레퍼런스 키워드 추출기</a>
+  <a class="lt-logo" href="#home"><span class="mark"></span>광고 소재 도우미</a>
   <nav class="lt-nav" id="kw-nav">
     <a href="#kw-analyze">레퍼런스 분석</a><a href="#kw-result">분석 결과</a><a href="#kw-history">분석 기록</a>
   </nav>
@@ -42,7 +42,7 @@
   <div class="gap-48"></div>
   <div class="pick">
     <section class="pick-card">
-      <span class="pick-ico" aria-hidden="true">🔍</span>
+      <span class="pick-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
       <h2>레퍼런스 키워드 찾기</h2>
       <p class="pick-when">비슷한 느낌의 광고를 더 찾아보고 싶을 때</p>
       <dl class="pick-io">
@@ -53,21 +53,21 @@
       <button class="btn-link" type="button" data-demo="kw">예시 결과 먼저 보기</button>
     </section>
     <section class="pick-card">
-      <span class="pick-ico" aria-hidden="true">✍️</span>
+      <span class="pick-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
       <h2>광고 카피 만들기</h2>
       <p class="pick-when">메타·인스타그램 이미지 광고 문구가 필요할 때</p>
       <dl class="pick-io">
-        <div><dt>넣는 것</dt><dd><span class="only-manual">브랜드명·제품명 + 상품 페이지 <span>(링크 또는 📋 버튼)</span></span><span class="only-names">브랜드명 + 제품명</span></dd></div>
+        <div><dt>넣는 것</dt><dd><span class="only-manual">브랜드명·제품명 + 상품 페이지 <span>(링크 또는 캡처)</span></span><span class="only-names">브랜드명 + 제품명</span></dd></div>
         <div><dt>받는 것</dt><dd>제품 소구점 3개 + 소구점마다 카피 5개 <span>(메인 타이틀·서브 카피·CTA)</span></dd></div>
       </dl>
       <a class="btn-primary" href="#copy">광고 카피 만들기 →</a>
       <button class="btn-link" type="button" data-demo="copy">예시 결과 먼저 보기</button>
     </section>
   </div>
-  <p class="pick-tip">💡 두 기능은 이어서 쓸 수 있어요. 레퍼런스를 분석한 뒤 결과 아래의 <b>이 분석으로 카피 기획하기</b>를 누르면, 그 광고의 구성을 참고해 카피를 써요.</p>
+  <p class="pick-tip">두 기능은 이어서 쓸 수 있어요. 레퍼런스를 분석한 뒤 결과 아래의 <b>이 분석으로 카피 기획하기</b>를 누르면, 그 광고의 구성을 참고해 카피를 써요.</p>
 
   <footer class="lt-footer">
-    <p><strong>레퍼런스 키워드 추출기</strong> · 광고 레퍼런스 분석 · 카피 기획</p>
+    <p><strong>광고 소재 도우미</strong> · 레퍼런스 키워드 찾기 · 광고 카피 만들기</p>
     <p>핀터레스트·메타 광고 라이브러리의 자동 크롤링과 이미지 자동 수집은 이용약관상 금지되어 있습니다.<br>분석과 카피 작성에는 Google Gemini가 사용됩니다.</p>
   </footer>
 </main>
@@ -77,16 +77,15 @@
   <nav class="tool-nav"><a href="#keyword" class="on">레퍼런스 키워드</a><a href="#copy">카피 기획</a></nav>
   <div class="lt-anchor" id="kw-analyze"></div>
   <h1 class="lt-title">레퍼런스 한 장으로<br>검색 키워드를 뽑아드립니다</h1>
-  <p class="lt-lead">광고 이미지 한 장을 올리면 색감·무드·레이아웃을 읽어서<br>핀터레스트·메타 광고 라이브러리에서 바로 쓸 검색 키워드를 만들어 드려요.</p>
+  <p class="lt-lead">광고 이미지 한 장을 올리면 색감·무드·레이아웃을 읽어서 <br>핀터레스트·메타 광고 라이브러리에서 바로 쓸 검색 키워드를 만들어 드려요.</p>
   <ol class="lt-steps" id="kw-steps"></ol>
 
   <section class="card">
-    <div class="lt-label">분석 방식</div>
-    <div class="mode">
-      <label><input type="radio" name="kw-mode" value="image" checked><span class="t">이미지 분석</span><span class="c">광고 이미지에서 색감·레이아웃·무드 등 디자인 요소를 분석합니다</span></label>
-      <label><input type="radio" name="kw-mode" value="text"><span class="t">텍스트 분석</span><span class="c">광고주 요청 문구만으로 톤앤매너와 검색 키워드를 뽑습니다</span></label>
+    <div class="seg" role="radiogroup" aria-label="무엇으로 분석할까요">
+      <label><input type="radio" name="kw-mode" value="image" checked><span>광고 이미지로</span></label>
+      <label><input type="radio" name="kw-mode" value="text"><span>요청 문구로</span></label>
     </div>
-    <div class="gap-32"></div>
+    <div class="gap-24"></div>
 
     <div id="kw-image-mode">
       <div class="drop" id="kw-drop" tabindex="0" role="button" aria-label="레퍼런스 이미지 올리기">
@@ -144,7 +143,7 @@
   <section class="card"><div class="history" id="kw-history-list"></div></section>
 
   <footer class="lt-footer">
-    <p><strong>레퍼런스 키워드 추출기</strong> · 광고 레퍼런스 분석</p>
+    <p><strong>광고 소재 도우미</strong> · 레퍼런스 키워드 찾기 · 광고 카피 만들기</p>
     <p>핀터레스트·메타 광고 라이브러리의 자동 크롤링과 이미지 자동 수집은 이용약관상 금지되어 있습니다.<br>검색 결과의 이미지 확인과 저장은 직접 진행해 주세요. 분석에는 Google Gemini가 사용됩니다.</p>
   </footer>
 </main>
@@ -152,17 +151,16 @@
 <!-- ───────────── 파트 2: 카피 기획 ───────────── -->
 <main id="view-copy" class="container narrow" hidden>
   <nav class="tool-nav"><a href="#keyword">레퍼런스 키워드</a><a href="#copy" class="on">카피 기획</a></nav>
-  <div class="lt-eyebrow">Copy Planner</div>
   <h1 class="lt-title only-manual">상품 페이지만 알려주면<br>광고 카피까지 한 번에</h1>
   <h1 class="lt-title only-names">제품 이름만 넣으면<br>광고 카피까지 한 번에</h1>
-  <p class="lt-lead only-manual">상품 페이지에 적힌 내용으로 소구점 3개를 정리하고,<br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
-  <p class="lt-lead only-auto">공식몰·쇼핑몰·후기에서 자료를 찾아 소구점 3개를 정리하고,<br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
-  <p class="lt-lead only-helper">네이버쇼핑에서 상품을 찾아 상세페이지를 전부 캡처해 읽고,<br>소구점 3개와 소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <p class="lt-lead only-manual">상품 페이지에 적힌 내용으로 소구점 3개를 정리하고, <br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <p class="lt-lead only-auto">공식몰·쇼핑몰·후기에서 자료를 찾아 소구점 3개를 정리하고, <br>소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
+  <p class="lt-lead only-helper">네이버쇼핑에서 상품을 찾아 상세페이지를 전부 캡처해 읽고, <br>소구점 3개와 소구점마다 후킹 방식이 다른 카피를 5개씩 써 드려요.</p>
   <p class="lead-note">자료에 근거가 없는 수치·효능·인증 표현은 '검증 필요'로 따로 표시해요.</p>
   <ol class="lt-steps" id="cp-steps"></ol>
 
   <section class="card">
-    <div class="lt-label">입력</div>
+    <div class="helper-bar only-manual" id="cp-helper-bar"><span><b>캡처 도우미</b>를 설치하면 브랜드명·제품명만으로 상품 찾기부터 캡처까지 자동이에요.</span><button class="btn-link inline" type="button" id="cp-helper-open">설치 안내 보기</button></div>
     <div class="row2">
       <label class="field"><span class="lab">브랜드명</span><input type="text" id="cp-brand" placeholder="예: 바이브랩"></label>
       <label class="field"><span class="lab">제품명</span><input type="text" id="cp-product" placeholder="예: 브로우 래시 세럼"></label>
@@ -177,21 +175,23 @@
       <div class="body">
     <div class="src">
       <div class="src-step only-manual">
-        <span class="n">1</span>
-        <div class="src-body">
-          <div class="src-title">상품 찾기</div>
-          <p class="caption" style="margin-top:2px">제품명을 적고 누르면 네이버쇼핑 검색 결과가 새 탭에서 열려요. 광고할 상품을 눌러 페이지를 여세요.</p>
-          <a class="btn-ghost src-find" id="cp-find" target="_blank" rel="noopener" aria-disabled="true">🔎 네이버쇼핑에서 찾기</a>
-        </div>
+        <div class="src-title"><span class="n">1</span>상품 찾기</div>
+        <p class="caption">제품명을 적고 누르면 네이버쇼핑 검색 결과가 새 탭에서 열려요. 광고할 상품을 눌러 페이지를 여세요.</p>
+        <a class="btn-ghost src-find" id="cp-find" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>네이버쇼핑에서 찾기</a>
       </div>
       <div class="src-step">
-        <span class="n only-manual">2</span>
-        <div class="src-body">
-          <label class="field"><span class="lab"><span class="only-manual">상품 페이지 넣기</span><span class="only-names">상품 페이지 링크 (선택)</span></span><input type="url" id="cp-link" placeholder="찾은 상품 페이지 주소를 붙여넣으세요 (https://...)"></label>
+        <div class="src-title only-manual"><span class="n">2</span>상품 페이지 넣기</div>
+        <div class="seg seg-sm" role="tablist" aria-label="상품 페이지 넣는 방법">
+          <button type="button" role="tab" id="cp-tab-link" aria-selected="true" aria-controls="cp-pane-link">링크 붙여넣기</button>
+          <button type="button" role="tab" id="cp-tab-cap" aria-selected="false" aria-controls="cp-pane-cap">캡처 올리기</button>
+        </div>
+        <div id="cp-pane-link" role="tabpanel" aria-labelledby="cp-tab-link">
+          <label class="field"><span class="sr-only">상품 페이지 링크</span><input type="url" id="cp-link" placeholder="상품 페이지 주소 (https://...)"></label>
+          <p class="caption only-manual">링크로 안 읽히는 쇼핑몰(쿠팡 등)은 <button class="btn-link inline" type="button" data-cp-tab="cap">캡처 올리기</button>를 쓰세요.</p>
           <p class="caption only-names">없어도 돼요. 브랜드명·제품명으로 상품을 자동으로 찾아요.</p>
-          <div class="or-line"><span class="only-manual">링크가 안 읽히는 쇼핑몰이라면</span><span class="only-names">직접 캡처한 이미지가 있다면</span></div>
-          <span class="field"><span class="lab">상세페이지 캡처 올리기 <span class="lab-sub">(여러 장 가능 · 긴 전체 캡처도 OK)</span></span></span>
-          <div class="drop small" id="cp-cap-drop" tabindex="0" role="button"><span class="ico">↑</span><span class="s">캡처 이미지를 끌어다 놓거나, 눌러서 선택하거나, 복사해서 붙여넣기(Ctrl+V)</span></div>
+        </div>
+        <div id="cp-pane-cap" role="tabpanel" aria-labelledby="cp-tab-cap" hidden>
+          <div class="drop small" id="cp-cap-drop" tabindex="0" role="button" aria-label="상세페이지 캡처 올리기"><span class="ico">↑</span><span class="s">상세페이지 캡처를 끌어다 놓거나 눌러서 선택 · Ctrl+V로 붙여넣기<br>여러 장이나 긴 전체 캡처도 돼요</span></div>
           <input type="file" id="cp-cap-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
           <div class="thumbs" id="cp-cap-thumbs"></div>
           <p class="caption" id="cp-cap-note" hidden></p>
@@ -206,9 +206,8 @@
               </ol>
             </div>
           </details>
-          <div class="helper-promo only-manual"><b>찾기·캡처도 번거롭다면?</b> 크롬에 <b>캡처 도우미</b>를 설치하면 브랜드명·제품명만 넣어도 상품 찾기부터 캡처·카피까지 자동으로 해요. <a class="btn-link inline" href="/helper.html" target="_blank" rel="noopener">설치 방법 보기 (1분)</a></div>
-          <p class="caption only-manual" style="display:none"><button class="btn-link inline" type="button" id="cp-bm-open">📋 보내기 버튼</button></p>
         </div>
+        <button class="btn-link inline" type="button" id="cp-bm-open" hidden>📋 보내기 버튼</button>
       </div>
     </div>
       </div>
@@ -265,6 +264,21 @@
 
   <footer class="lt-footer"><p>핀터레스트·메타 라이브러리의 이미지 자동 수집 기능은 없습니다 (이용약관). 분석과 카피 작성에는 Google Gemini가 사용됩니다.</p></footer>
 </main>
+
+<dialog class="modal" id="helper-modal" aria-labelledby="helper-modal-title">
+  <form method="dialog">
+    <h2 id="helper-modal-title">캡처 도우미를 설치하면<br>제품 이름만으로 끝나요</h2>
+    <p class="modal-lead">카피 기획을 자동으로 쓰려면 크롬에 <b>캡처 도우미</b>를 한 번 설치해야 해요. 1분이면 돼요.</p>
+    <ol class="modal-steps">
+      <li><b>브랜드명·제품명</b>을 적고 버튼을 누르면</li>
+      <li>도우미가 네이버쇼핑에서 상품을 찾아 <b>상세페이지를 전부 캡처</b>하고</li>
+      <li>소구점 3개와 <b>카피 15개</b>를 만들어요</li>
+    </ol>
+    <a class="btn-primary" href="/helper.html" target="_blank" rel="noopener" id="helper-modal-go">설치 방법 보기 →</a>
+    <button class="btn-link" value="skip" id="helper-modal-skip">설치하지 않고 링크·캡처로 직접 넣기</button>
+    <p class="modal-note">설치한 뒤 이 화면을 새로고침하면 바로 연결돼요. 컴퓨터의 크롬에서만 쓸 수 있어요.</p>
+  </form>
+</dialog>
 
 <script type="module" src="/js/app.js"></script>
 </body>
