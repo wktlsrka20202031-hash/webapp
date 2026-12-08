@@ -411,10 +411,18 @@ function helperCapture(req, st) {
       if (d.type === "progress") {
         st.update(d.text);
         if (!d.text.startsWith("상세페이지를 캡처하는 중")) st.write(d.text);
-        if (d.needPick && !st.box.querySelector(".pick-alert")) {
+        arm(); // 진행 소식이 오면 기다리는 시간을 다시 센다
+        const old = st.box.querySelector(".pick-alert");
+        const want = d.needLogin
+          ? "👉 새로 열린 창에서 로그인(또는 보안 확인)을 해 주세요. 끝나면 도우미가 알아서 이어서 캡처해요."
+          : d.needPick
+            ? "👉 새로 열린 네이버쇼핑 창에서 광고할 상품을 한 번 눌러 주세요."
+            : "";
+        if (old && old.textContent !== want) old.remove();
+        if (want && !st.box.querySelector(".pick-alert")) {
           const a = document.createElement("div");
           a.className = "pick-alert";
-          a.textContent = "👉 새로 열린 네이버쇼핑 창에서 광고할 상품을 한 번 눌러 주세요.";
+          a.textContent = want;
           st.box.insertBefore(a, st.box.querySelector("ul"));
         }
       } else if (d.type === "result") {
@@ -423,10 +431,15 @@ function helperCapture(req, st) {
         else reject(fail(d.error || "캡처하지 못했어요."));
       }
     };
-    const to = setTimeout(() => {
-      cleanup();
-      reject(fail("캡처 도우미가 6분 동안 응답하지 않았어요."));
-    }, 6 * 60 * 1000);
+    let to = 0;
+    const arm = () => {
+      clearTimeout(to);
+      to = setTimeout(() => {
+        cleanup();
+        reject(fail("캡처 도우미가 6분 동안 응답하지 않았어요."));
+      }, 6 * 60 * 1000);
+    };
+    arm();
     window.addEventListener("message", onMsg);
     const msg = { source: "cp-app", type: "capture", id, ...req };
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.__cpxSearchUrl) msg.searchUrl = window.__cpxSearchUrl; // 로컬 시험용

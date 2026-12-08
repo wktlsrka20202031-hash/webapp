@@ -5,6 +5,7 @@ const CHUNK = 3000; // 캡처 한 장의 세로 길이(px)
 const MAX_HEIGHT = 40000; // 너무 긴 페이지는 위에서부터 여기까지만
 const MAX_WIDTH = 1400;
 const PICK_TIMEOUT = 3 * 60 * 1000; // 사람이 상품을 고를 때 기다리는 시간
+const LOGIN_TIMEOUT = 5 * 60 * 1000; // 사람이 로그인·보안 확인을 할 때 기다리는 시간
 
 let job = null;
 
@@ -56,6 +57,7 @@ async function runJob(msg) {
       const searchUrl = local && msg.searchUrl ? msg.searchUrl : `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${brand} ${product}`.trim())}`;
       progress("네이버쇼핑에서 상품을 찾는 중…");
       const searchTabId = await openWindow(searchUrl);
+      await waitHuman(searchTabId);
       await sleep(1500); // 검색 결과가 그려질 시간
       checkCancel();
       const [{ result: list = [] } = {}] = await chrome.scripting.executeScript({ target: { tabId: searchTabId }, func: findCandidates });
@@ -83,6 +85,8 @@ async function runJob(msg) {
         await waitLoaded(productTabId);
       }
     }
+    checkCancel();
+    await waitHuman(productTabId); // 로그인·보안 확인 화면이면 사람이 끝낼 때까지 기다린다 (그 화면을 캡처하지 않게)
     checkCancel();
 
     progress("상세정보를 펼치고 끝까지 스크롤하는 중…");
@@ -133,6 +137,7 @@ async function runJob(msg) {
     const m = String((e && e.message) || e);
     let error = "캡처하지 못했어요: " + m.slice(0, 160);
     if (m === "CANCELLED") error = "캡처를 멈췄어요.";
+    else if (m.startsWith("LOGIN_TIMEOUT")) error = "5분 동안 로그인(보안 확인)이 끝나지 않아서 멈췄어요. 로그인한 뒤 다시 눌러 주세요.";
     else if (m.startsWith("PICK_TIMEOUT")) error = "3분 동안 상품을 고르지 않아서 멈췄어요. 다시 눌러 주세요.";
     else if (m.includes("Another debugger")) error = "개발자 도구(F12)가 열려 있으면 캡처할 수 없어요. 상품 창의 개발자 도구를 닫고 다시 눌러 주세요.";
     else if (m.includes("Cannot access") || m.includes("cannot be scripted")) error = "이 페이지는 크롬이 확장 프로그램 접근을 막아 두었어요. 캡처를 직접 올려 주세요.";
@@ -171,6 +176,61 @@ async function waitLoaded(tabId, timeout = 30000) {
     await sleep(400);
   }
   await sleep(800);
+}
+
+/** 지금 탭이 로그인·보안 확인 화면인지 (주소 + 화면 내용으로 판단) */
+const LOGIN_HOST = /^(nid\.naver\.com|accounts\.google\.com|accounts\.kakao\.com|login\.coupang\.com)$/i;
+const LOGIN_PATH = /\/(login|signin|sign-in|member\/login|nidlogin[^/]*)(\/|\?|$|\.)|captcha|\/sorry\//i;
+const isLoginUrl = (u) => {
+  try {
+    const x = new URL(u);
+    return LOGIN_HOST.test(x.hostname) || LOGIN_PATH.test(x.pathname);
+  } catch {
+    return false;
+  }
+};
+async function isBlocked(tabId) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) return false;
+  if (isLoginUrl(tab.url || "")) return true;
+  const [{ result } = {}] = await chrome.scripting
+    .executeScript({
+      target: { tabId },
+      func: () => {
+        const txt = (document.body ? document.body.innerText : "").slice(0, 3000);
+        const pw = [...document.querySelectorAll('input[type="password"]')].some((i) => i.offsetParent !== null);
+        const short = txt.replace(/\s+/g, "").length < 1500; // 로그인·보안 화면은 글자가 적다
+        return (pw && short) || /보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|captcha|접속이\s?일시적으로\s?제한/i.test(txt) && short;
+      },
+    })
+    .catch(() => [{}]);
+  return Boolean(result);
+}
+
+/** 로그인·보안 확인 화면이면 안내하고, 사람이 끝내서 화면이 바뀔 때까지 기다린다 */
+async function waitHuman(tabId) {
+  if (!(await isBlocked(tabId))) return;
+  progress("로그인(또는 보안 확인)이 필요해요. 열린 창에서 직접 해 주세요 — 끝나면 이어서 캡처해요.", { needLogin: true });
+  await chrome.windows.update(job.winId, { focused: true }).catch(() => {});
+  await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+  await chrome.scripting.executeScript({ target: { tabId }, func: showBanner, args: ["로그인(보안 확인)을 끝내 주세요 — 끝나면 카피 기획 도우미가 이어서 캡처해요"] }).catch(() => {});
+  const t0 = Date.now();
+  let lastPing = t0;
+  while (true) {
+    checkCancel();
+    if (Date.now() - t0 > LOGIN_TIMEOUT) throw new Error("LOGIN_TIMEOUT");
+    await sleep(1500);
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tab) throw new Error("창이 닫혔어요. 다시 눌러 주세요.");
+    if (tab.status !== "complete") continue;
+    if (!(await isBlocked(tabId))) break;
+    if (Date.now() - lastPing > 60000) {
+      lastPing = Date.now();
+      progress("아직 로그인(보안 확인) 화면이에요. 끝나면 이어서 캡처해요.", { needLogin: true });
+    }
+  }
+  progress("로그인이 끝났어요. 이어서 진행할게요…");
+  await waitLoaded(tabId);
 }
 
 /** 사람이 검색 결과에서 상품을 누를 때까지 기다린다 (새 탭으로 열리거나, 같은 탭에서 이동) */
