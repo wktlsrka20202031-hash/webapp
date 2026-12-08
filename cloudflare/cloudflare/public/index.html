@@ -183,24 +183,35 @@
         <span class="n only-manual">2</span>
         <div class="src-body">
           <label class="field"><span class="lab"><span class="only-manual">상품 페이지 넣기</span><span class="only-auto">상세페이지 링크 (선택)</span></span><input type="url" id="cp-link" placeholder="찾은 상품 페이지 주소를 붙여넣으세요 (https://...)"></label>
-          <p class="caption only-manual">쿠팡처럼 링크로는 읽히지 않는 쇼핑몰은 <button class="btn-link inline" type="button" id="cp-bm-open">📋 보내기 버튼</button>을 쓰세요. 상품 페이지에서 한 번 누르면 카피까지 자동으로 만들어져요.</p>
           <p class="caption only-auto">없어도 돼요. 브랜드명·제품명으로 공식몰·판매처·후기를 자동으로 찾아요.</p>
+          <div class="or-line"><span class="only-manual">링크가 안 읽히는 쇼핑몰이라면</span><span class="only-auto">상세페이지 이미지 속 글자까지 반영하려면</span></div>
+          <span class="field"><span class="lab">상세페이지 캡처 올리기 <span class="lab-sub">(여러 장 가능 · 긴 전체 캡처도 OK)</span></span></span>
+          <div class="drop small" id="cp-cap-drop" tabindex="0" role="button"><span class="ico">↑</span><span class="s">캡처 이미지를 끌어다 놓거나, 눌러서 선택하거나, 복사해서 붙여넣기(Ctrl+V)</span></div>
+          <input type="file" id="cp-cap-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <div class="thumbs" id="cp-cap-thumbs"></div>
+          <p class="caption" id="cp-cap-note" hidden></p>
+          <details class="exp sub howto-cap">
+            <summary>상세페이지를 한 장으로 전부 캡처하는 법 (크롬)</summary>
+            <div class="body">
+              <ol class="howto">
+                <li>상품 페이지에서 <b>상세정보 펼쳐보기</b>를 누르고, 페이지 맨 아래까지 한 번 스크롤해요. (그래야 아래쪽 이미지까지 다 불러와져요)</li>
+                <li><b>F12</b>를 눌러 개발자 도구를 열고 <b>Ctrl+Shift+P</b>를 눌러요. (Mac: <b>Cmd+Option+I</b> → <b>Cmd+Shift+P</b>)</li>
+                <li>입력창에 <b>full</b>이라고 쓰고 <b>Capture full size screenshot</b>을 누르면 페이지 전체가 이미지 한 장으로 저장돼요.</li>
+                <li>저장된 이미지를 위 칸에 끌어다 놓으세요. 길어도 알아서 잘라서 읽어요.</li>
+              </ol>
+            </div>
+          </details>
+          <p class="caption only-manual">캡처도 번거롭다면 <button class="btn-link inline" type="button" id="cp-bm-open">📋 보내기 버튼</button>을 설치해 두세요. 상품 페이지에서 한 번 누르면 카피까지 자동으로 만들어져요.</p>
         </div>
       </div>
     </div>
     <div class="gap-16"></div>
 
     <details class="exp" id="cp-more">
-      <summary>자료 더 넣기 (선택) — 캡처 · 복사한 텍스트 · 참고할 광고 이미지 · 📋 보내기 버튼</summary>
+      <summary>자료 더 넣기 (선택) — 복사한 텍스트 · 참고할 광고 이미지 · 📋 보내기 버튼</summary>
       <div class="body">
-        <p class="caption only-manual" style="margin-top:0">링크가 없거나 링크로 안 읽힐 때 써요. 캡처나 복사한 텍스트만 넣어도 카피를 만들 수 있어요.</p>
+        <p class="caption only-manual" style="margin-top:0">링크·캡처 말고 다른 자료를 더 넣고 싶을 때 써요.</p>
         <p class="caption only-auto" style="margin-top:0">안 넣어도 공식몰·쇼핑몰·후기를 자동으로 찾아요. 특정 페이지 내용을 꼭 반영하고 싶을 때만 넣으세요.</p>
-        <div class="gap-16"></div>
-        <span class="field"><span class="lab">상세페이지 캡처 이미지 (여러 장 가능)</span></span>
-        <div class="drop small" id="cp-cap-drop" tabindex="0" role="button"><span class="ico">↑</span><span class="s">캡처 이미지를 끌어다 놓거나 눌러서 선택</span></div>
-        <input type="file" id="cp-cap-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-        <div class="thumbs" id="cp-cap-thumbs"></div>
-        <p class="caption">상세페이지 이미지 속 글자는 자동 조사로 못 읽을 때가 있어요. 캡처를 올리면 그 내용까지 반영해요.</p>
         <div class="gap-16"></div>
         <label class="field"><span class="lab">복사한 상세페이지 텍스트</span><textarea id="cp-manual" rows="4"></textarea></label>
         <p class="caption" id="cp-clip-note" hidden></p>

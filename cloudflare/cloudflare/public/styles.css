@@ -273,6 +273,11 @@ body.auto-search .only-manual{ display:none !important; }
 .src-find{ margin-top:12px; }
 .src-find[aria-disabled="true"]{ opacity:.45; pointer-events:none; }
 body.auto-search .src-step{ display:block; }
+.or-line{ display:flex; align-items:center; gap:12px; margin:20px 0 14px; font-size:14px; font-weight:600; color:var(--ink-3); }
+.or-line::before, .or-line::after{ content:""; flex:1; height:1px; background:var(--line); }
+.lab-sub{ font-weight:500; color:var(--ink-3); font-size:14px; }
+details.howto-cap{ margin-top:12px; }
+.thumbs img{ object-position:top; }
 
 /* ── Responsive ── */
 @media (max-width:1024px){
@@ -300,3 +305,4 @@ body.auto-search .src-step{ display:block; }
   .lt-kw-card{ padding:24px; }
   .lt-footer{ flex-direction:column; }
 }
+.drop.need{ border-color:var(--warn); background:var(--warn-bg); }

@@ -387,7 +387,7 @@ function cpRefresh() {
   hint.hidden = S.cp.running || ready;
   hint.textContent = !namesOk
     ? !brand && !product ? "브랜드명과 제품명을 적으면 시작할 수 있어요." : !product ? "제품명을 적으면 시작할 수 있어요." : "브랜드명을 적으면 시작할 수 있어요."
-    : "상품 페이지 링크를 붙여넣거나, 아래 '자료 더 넣기'에 캡처·텍스트를 넣으면 시작할 수 있어요.";
+    : "상품 페이지 링크를 붙여넣거나 상세페이지 캡처를 올리면 시작할 수 있어요.";
   $("cp-reset-wrap").hidden = !p2.material;
 }
 for (const id of ["cp-brand", "cp-product", "cp-manual", "cp-link"]) $(id).addEventListener("input", cpRefresh);
@@ -430,8 +430,23 @@ function renderCaptures() {
     };
     el.appendChild(img);
   });
+  const n = S.cp.captures.length;
+  $("cp-cap-note").hidden = !n;
+  $("cp-cap-note").textContent = `✓ 캡처 ${n}장을 올렸어요. 링크 없이 캡처만으로도 만들 수 있어요. (사진을 누르면 빠져요)`;
+  $("cp-cap-drop").classList.remove("need");
   cpRefresh();
 }
+
+// 카피 기획 화면에서 이미지를 붙여넣으면(Ctrl+V) 캡처로 넣는다
+document.addEventListener("paste", (e) => {
+  if ($("view-copy").hidden) return;
+  const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  e.preventDefault();
+  S.cp.captures.push(...files);
+  renderCaptures();
+  toast(`캡처 ${files.length}장을 붙여넣었어요`);
+});
 wireDrop($("cp-cap-drop"), $("cp-cap-file"), (files) => {
   S.cp.captures.push(...files);
   renderCaptures();
@@ -610,6 +625,8 @@ function cpWarn(msg) {
   showError($("cp-warn"), msg);
 }
 
+const MAX_CAPTURE_TILES = 30; // 캡처 조각 하나 ≈ 세로 1,500px (가로 1,000px 기준)
+
 /** 링크·북마크 복사본·캡처에서 글자와 이미지 조각을 모은다 (AI를 쓰지 않음) */
 async function collectDirect(linkUrl, clip, captures) {
   let pageText = "";
@@ -631,8 +648,13 @@ async function collectDirect(linkUrl, clip, captures) {
       tiles = [...pg.images];
     }
   }
-  for (const f of captures) tiles.push(...(await tilesFromBlob(f)));
-  return [pageText, tiles.slice(0, MAX_TILES), notes];
+  // 직접 올린 캡처를 먼저 읽는다. 긴 전체 캡처도 들어오도록 조각 수를 넉넉히 둔다.
+  const capTiles = [];
+  for (const f of captures) capTiles.push(...(await tilesFromBlob(f)));
+  const limit = capTiles.length ? MAX_CAPTURE_TILES : MAX_TILES;
+  const all = [...capTiles, ...tiles];
+  if (capTiles.length > limit) notes.push(`캡처가 아주 길어서 위에서부터 약 ${Math.round((limit / capTiles.length) * 100)}%까지만 읽었어요. 중요한 부분만 잘라서 올리면 끝까지 반영돼요.`);
+  return [pageText, all.slice(0, limit), notes];
 }
 
 async function makeCopies(st) {
@@ -744,10 +766,12 @@ async function runCopy() {
     if (!pageText && !tiles.length && !manualText && !webText) {
       st.update("자료를 모으지 못했어요", "error");
       p2.linkFailed = true;
-      $("cp-more").open = true;
       for (const n of notes) st.write("ℹ️ " + n);
       if (link && !useWeb) {
-        cpWarn("이 쇼핑몰은 링크로 페이지를 읽지 못하게 막아 두었어요. 상품 페이지에서 📋 보내기 버튼을 누르거나, 아래 '자료 더 넣기'에 캡처를 올려 주세요.");
+        cpWarn("이 쇼핑몰은 링크로 페이지를 읽지 못하게 막아 두었어요. 상세페이지를 캡처해서 '상세페이지 캡처 올리기' 칸에 올려 주세요. 긴 전체 캡처 한 장이어도 돼요.");
+        const drop = $("cp-cap-drop");
+        drop.classList.add("need");
+        setTimeout(() => window.scrollTo({ top: drop.getBoundingClientRect().top + window.scrollY - 140, behavior: "smooth" }), 100);
       } else if (!useWeb) {
         cpWarn("넣어 주신 자료에서 글자를 읽지 못했어요. 다른 캡처나 상품 페이지 링크로 다시 시도해 주세요.");
       } else {
