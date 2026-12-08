@@ -382,8 +382,34 @@ function applyMode() {
   document.body.dataset.mode = mode;
   cpRefresh();
 }
+/** 설치된 도우미가 예전 버전이면 '새 버전 있어요' 안내를 띄운다 */
+const verNum = (v) => String(v || "0").split(".").map((x) => parseInt(x, 10) || 0);
+const verLess = (a, b) => {
+  const x = verNum(a), y = verNum(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  return false;
+};
+let latestHelper = null;
+async function checkHelperVersion() {
+  const have = document.documentElement.dataset.cpxHelper;
+  if (!have) return;
+  if (!latestHelper) {
+    try {
+      const r = await fetch("/downloads/helper-version.json", { cache: "no-store" });
+      latestHelper = (await r.json()).version;
+    } catch {
+      return;
+    }
+  }
+  const old = verLess(have, latestHelper);
+  $("cp-helper-update").hidden = !old;
+  if (old) $("cp-helper-ver").textContent = `(지금 ${have} → 새 버전 ${latestHelper})`;
+}
 window.addEventListener("message", (e) => {
-  if (e.source === window && e.data && e.data.source === "cpx-helper" && e.data.type === "pong") applyMode();
+  if (e.source === window && e.data && e.data.source === "cpx-helper" && e.data.type === "pong") {
+    applyMode();
+    checkHelperVersion();
+  }
 });
 
 /** 도우미에게 상품 찾기·캡처를 맡기고 결과(글자·캡처 이미지)를 받는다 */
