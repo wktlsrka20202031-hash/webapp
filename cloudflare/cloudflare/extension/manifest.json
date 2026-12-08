@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "카피 기획 캡처 도우미",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "광고 소재 도우미의 카피 만들기에서 브랜드명·제품명만 넣으면, 네이버쇼핑에서 상품을 찾아 상세페이지를 전부 캡처해 보내 줍니다.",
   "permissions": [
     "debugger",
