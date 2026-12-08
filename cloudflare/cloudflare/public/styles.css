@@ -419,3 +419,5 @@ p.lt-lead{ max-width:36em; }
 .ad-etc{ margin-top:8px; font-size:14px; color:var(--ink-3); word-break:keep-all; }
 .ref-slots{ margin-top:6px; font-size:14px; color:var(--ink-3); }
 .ref-slots span{ display:inline-block; background:#fff; border:1px solid var(--line); border-radius:var(--radius-pill); padding:1px 10px; color:var(--ink-2); }
+.ad-bubble{ display:inline-block; margin:8px 0; padding:6px 14px; background:#fff; border:1.5px solid var(--ink); border-radius:18px; font-size:15px; font-weight:600; color:var(--ink); }
+.ad-promo{ display:inline-block; margin:8px 0; padding:4px 12px; border:2px solid var(--accent); border-radius:10px; font-size:16px; font-weight:800; color:var(--accent-hover); }

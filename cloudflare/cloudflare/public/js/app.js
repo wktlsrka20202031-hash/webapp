@@ -1060,7 +1060,7 @@ function copyCard(c, { pick = null, alt = false } = {}) {
         h += `<div class="ad-labels">${row}</div>`;
         continue;
       }
-      const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 기타: "ad-etc" }[x.role] || "ad-etc";
+      const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 말풍선: "ad-bubble", "혜택 배지": "ad-promo", 기타: "ad-etc" }[x.role] || "ad-etc";
       h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${esc(x.text)}</div>`;
       i++;
     }
