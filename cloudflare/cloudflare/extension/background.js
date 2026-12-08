@@ -52,6 +52,7 @@ async function runJob(msg) {
       const searchUrl = local && msg.searchUrl ? msg.searchUrl : `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${brand} ${product}`.trim())}`;
       progress("네이버쇼핑에서 상품을 찾는 중…");
       firstTab = await openWindow(searchUrl);
+      await chrome.scripting.executeScript({ target: { tabId: firstTab }, func: hideCoupang }).catch(() => {});
       await sleep(1500); // 검색 결과가 그려질 시간
       checkCancel();
       const [{ result: list = [] } = {}] = await chrome.scripting.executeScript({ target: { tabId: firstTab }, func: findCandidates }).catch(() => [{}]);
@@ -67,7 +68,7 @@ async function runJob(msg) {
     const productTabId = await waitCaptureClick();
     checkCancel();
 
-    await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: () => document.getElementById("__cpx_bar")?.remove() }).catch(() => {});
+    await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: () => ["__cpx_bar", "__cpx_cp_note"].forEach((i) => document.getElementById(i)?.remove()) }).catch(() => {});
     progress("상세정보를 펼치고 끝까지 스크롤하는 중…");
     const [{ result: info } = {}] = await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: preparePage });
     checkCancel();
@@ -191,7 +192,10 @@ function waitCaptureClick() {
   const ask = "광고할 상품의 상세페이지를 연 뒤, 화면 아래 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 다른 상품을 둘러봐도 누르기 전에는 캡처하지 않아요.";
   progress(ask, { needPick: true });
   chrome.windows.update(winId, { focused: true }).catch(() => {});
-  const put = (tabId) => chrome.scripting.executeScript({ target: { tabId }, func: showCaptureBar }).catch(() => {});
+  const put = (tabId) => {
+    chrome.scripting.executeScript({ target: { tabId }, func: showCaptureBar }).catch(() => {});
+    chrome.scripting.executeScript({ target: { tabId }, func: hideCoupang }).catch(() => {});
+  };
   chrome.tabs.query({ windowId: winId }).then((tabs) => tabs.forEach((t) => put(t.id)));
   return new Promise((resolve, reject) => {
     const done = (fn, v) => {
@@ -207,6 +211,10 @@ function waitCaptureClick() {
     const onMsg = (m, sender) => {
       if (!m || m.source !== "cpx-bar" || !sender.tab || sender.tab.windowId !== winId) return;
       const tabId = sender.tab.id;
+      if (/(^|\.)coupang\.com$/i.test(new URL(sender.tab.url || "about:blank").hostname)) {
+        chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["쿠팡은 자동 캡처를 막아 두었어요. 다른 판매처의 상품 페이지에서 눌러 주세요."] }).catch(() => {});
+        return;
+      }
       isBlocked(tabId).then((blocked) => {
         if (blocked) {
           chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["로그인·보안 확인 화면이에요. 먼저 끝낸 뒤 상품 페이지에서 다시 눌러 주세요."] }).catch(() => {});
@@ -226,6 +234,45 @@ function waitCaptureClick() {
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.runtime.onMessage.addListener(onMsg);
   });
+}
+
+/** 네이버쇼핑 검색·가격비교 화면에서 쿠팡 상품을 숨긴다 (쿠팡은 자동 캡처를 막아 두어서) */
+function hideCoupang() {
+  if (!/(^|\.)shopping\.naver\.com$/.test(location.hostname) && !/localhost|127\.0\.0\.1/.test(location.hostname)) return;
+  if (window.__cpxHideCoupang) return;
+  window.__cpxHideCoupang = true;
+  let hidden = 0;
+  const isMark = (x) => {
+    if (x.tagName === "IMG") return (x.getAttribute("alt") || "").trim() === "쿠팡";
+    if (x.tagName === "A" && /coupang\.com/.test(x.href)) return true;
+    return !x.children.length && x.textContent.trim() === "쿠팡";
+  };
+  const sweep = () => {
+    for (const x of document.querySelectorAll('img[alt="쿠팡"], a[href*="coupang.com"], span, em, a, div, td')) {
+      if (!isMark(x)) continue;
+      const card = x.closest("li") || x.closest("tr") || x.closest('[class*="item"]');
+      if (!card || card.dataset.cpxHidden || card === document.body) continue;
+      card.dataset.cpxHidden = "1";
+      card.style.display = "none";
+      hidden++;
+    }
+    if (hidden) {
+      let n = document.getElementById("__cpx_cp_note");
+      if (!n) {
+        n = document.createElement("div");
+        n.id = "__cpx_cp_note";
+        n.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483646;background:#fff;color:#333;border:1px solid #ddd;padding:8px 12px;border-radius:10px;font:500 13px/1.4 sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.12);";
+        document.documentElement.appendChild(n);
+      }
+      n.textContent = `쿠팡 상품 ${hidden}개는 캡처가 막혀 있어서 숨겼어요`;
+    }
+  };
+  sweep();
+  let t = 0;
+  new MutationObserver(() => {
+    clearTimeout(t);
+    t = setTimeout(sweep, 200);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
 function showCaptureBar() {
@@ -268,7 +315,7 @@ function choose(list, brand, product) {
       const store = /smartstore\.naver\.com|brand\.naver\.com/.test(c.url) ? 1 : 0;
       return { ...c, score: hit / words.length, brandOk: !b || t.includes(b), store };
     })
-    .filter((c) => c.score === 1 && c.brandOk)
+    .filter((c) => c.score === 1 && c.brandOk && !c.coupang)
     .sort((x, y) => Number(x.ad) - Number(y.ad) || y.store - x.store);
   return scored[0] || null;
 }
@@ -278,12 +325,17 @@ function choose(list, brand, product) {
 
 function findCandidates() {
   const out = [];
+  const isCoupangCard = (el) => {
+    const card = el && (el.closest("li") || el.closest('[class*="item"]'));
+    if (!card) return false;
+    return /coupang\.com/.test(card.innerHTML) || [...card.querySelectorAll("img[alt], span, a, em, div")].some((x) => (x.getAttribute("alt") || (x.children.length ? "" : x.textContent) || "").trim() === "쿠팡");
+  };
   const seen = new Set();
-  const add = (title, url, ad) => {
+  const add = (title, url, ad, coupang = false) => {
     title = String(title || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     if (title.length < 4 || !/^https?:/.test(url) || seen.has(url)) return;
     seen.add(url);
-    out.push({ title: title.slice(0, 120), url, ad: Boolean(ad) });
+    out.push({ title: title.slice(0, 120), url, ad: Boolean(ad), coupang: Boolean(coupang) || /coupang\.com/.test(url) });
   };
   // 1) 페이지에 들어 있는 데이터(JSON)에서 상품 찾기 — 화면 모양이 바뀌어도 잘 버틴다
   const walk = (o, depth) => {
@@ -291,7 +343,8 @@ function findCandidates() {
     if (Array.isArray(o)) return o.forEach((x) => walk(x, depth + 1));
     const title = o.productTitle || o.productName;
     const url = o.crUrl || o.mallProductUrl || o.productUrl || o.mallPcUrl;
-    if (typeof title === "string" && typeof url === "string") add(title, url, o.adId || o.isAd);
+    const mall = String(o.mallName || o.mallNm || "") + " " + String(o.mallProductUrl || o.mallPcUrl || "");
+    if (typeof title === "string" && typeof url === "string") add(title, url, o.adId || o.isAd, /쿠팡|coupang/i.test(mall));
     for (const k in o) walk(o[k], depth + 1);
   };
   for (const s of document.querySelectorAll('script#__NEXT_DATA__, script[type="application/json"]')) {
@@ -307,7 +360,7 @@ function findCandidates() {
     if (!GOOD.test(a.href)) continue;
     const img = a.querySelector("img");
     const t = a.getAttribute("title") || (a.innerText || "").split("\n")[0] || (img && img.alt) || "";
-    add(t, a.href, /adcr\.naver\.com/.test(a.href));
+    add(t, a.href, /adcr\.naver\.com/.test(a.href), isCoupangCard(a));
   }
   return out.slice(0, 100);
 }
