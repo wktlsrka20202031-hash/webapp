@@ -68,7 +68,7 @@ async function runJob(msg) {
     const productTabId = await waitCaptureClick();
     checkCancel();
 
-    await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: () => ["__cpx_bar", "__cpx_cp_note"].forEach((i) => document.getElementById(i)?.remove()) }).catch(() => {});
+    await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: () => ["__cpx_bar"].forEach((i) => document.getElementById(i)?.remove()) }).catch(() => {});
     progress("상세정보를 펼치고 끝까지 스크롤하는 중…");
     const [{ result: info } = {}] = await chrome.scripting.executeScript({ target: { tabId: productTabId }, func: preparePage });
     checkCancel();
@@ -189,7 +189,7 @@ async function isBlocked(tabId) {
 /** 캡처용 창의 모든 탭 아래에 '이 페이지 캡처하기' 버튼을 띄우고, 누른 탭을 돌려준다 */
 function waitCaptureClick() {
   const winId = job.winId;
-  const ask = "광고할 상품의 상세페이지를 연 뒤, 화면 아래 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 다른 상품을 둘러봐도 누르기 전에는 캡처하지 않아요.";
+  const ask = "열린 창 오른쪽 위 안내를 따라 광고할 상품 페이지로 들어간 뒤 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 누르기 전에는 캡처하지 않아요.";
   progress(ask, { needPick: true });
   chrome.windows.update(winId, { focused: true }).catch(() => {});
   const put = (tabId) => {
@@ -215,9 +215,13 @@ function waitCaptureClick() {
         chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["쿠팡은 자동 캡처를 막아 두었어요. 다른 판매처의 상품 페이지에서 눌러 주세요."] }).catch(() => {});
         return;
       }
+      if (/\/catalog\//.test(new URL(sender.tab.url || "about:blank").pathname)) {
+        chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["가격비교 페이지예요. 판매처를 하나 눌러 상품 페이지에서 다시 눌러 주세요."] }).catch(() => {});
+        return;
+      }
       isBlocked(tabId).then((blocked) => {
         if (blocked) {
-          chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["로그인·보안 확인 화면이에요. 먼저 끝낸 뒤 상품 페이지에서 다시 눌러 주세요."] }).catch(() => {});
+          chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["로그인·보안 확인 화면이에요. 로그인을 마친 뒤 다시 눌러 주세요."] }).catch(() => {});
           progress("로그인(또는 보안 확인)이 필요해요. 열린 창에서 직접 끝낸 뒤 상품 페이지에서 캡처 버튼을 눌러 주세요.", { needLogin: true });
         } else done(resolve, tabId);
       });
@@ -257,14 +261,11 @@ function hideCoupang() {
       hidden++;
     }
     if (hidden) {
-      let n = document.getElementById("__cpx_cp_note");
-      if (!n) {
-        n = document.createElement("div");
-        n.id = "__cpx_cp_note";
-        n.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483646;background:#fff;color:#333;border:1px solid #ddd;padding:8px 12px;border-radius:10px;font:500 13px/1.4 sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.12);";
-        document.documentElement.appendChild(n);
+      const f = document.getElementById("__cpx_bar")?.shadowRoot?.querySelector(".foot");
+      if (f) {
+        f.hidden = false;
+        f.textContent = `쿠팡 상품 ${hidden}개는 캡처가 막혀 있어서 숨겼어요.`;
       }
-      n.textContent = `쿠팡 상품 ${hidden}개는 캡처가 막혀 있어서 숨겼어요`;
     }
   };
   sweep();
@@ -275,31 +276,101 @@ function hideCoupang() {
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
+/** 캡처용 창 오른쪽 위에 안내 카드를 띄운다. 페이지 종류(검색·가격비교·쿠팡·상품)에 따라 안내와 버튼이 바뀐다 */
 function showCaptureBar() {
-  const id = "__cpx_bar";
-  document.getElementById(id)?.remove();
+  const ID = "__cpx_bar";
+  document.getElementById(ID)?.remove();
   document.getElementById("__cpx_banner")?.remove();
-  const d = document.createElement("div");
-  d.id = id;
-  d.style.cssText =
-    "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;background:#111;color:#fff;padding:10px 10px 10px 18px;border-radius:999px;font:600 14px/1.4 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);";
-  const t = document.createElement("span");
-  t.className = "__cpx_msg";
-  t.textContent = "광고할 상품 페이지에서 눌러 주세요";
-  const b = document.createElement("button");
-  b.textContent = "📸 이 페이지 캡처하기";
-  b.style.cssText = "border:0;border-radius:999px;background:#0E8069;color:#fff;font:700 15px/1 sans-serif;padding:12px 18px;cursor:pointer;";
-  b.onclick = () => {
-    t.textContent = "확인하는 중…";
+  const host = document.createElement("div");
+  host.id = ID;
+  host.style.cssText = "position:fixed;top:16px;right:16px;z-index:2147483647;all:initial;";
+  host.style.setProperty("position", "fixed");
+  host.style.setProperty("top", "16px");
+  host.style.setProperty("right", "16px");
+  host.style.setProperty("z-index", "2147483647");
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = `<style>
+    :host{ all:initial; }
+    .card{ box-sizing:border-box; width:320px; background:#fff; color:#1F1E1B; border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06);
+      font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif; overflow:hidden; }
+    .head{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#F4F3EE; font-size:13px; font-weight:700; color:#55534C; }
+    .head .min{ border:0; background:none; font:inherit; color:#77756D; cursor:pointer; padding:2px 4px; border-radius:6px; }
+    .head .min:hover{ background:#E6E4DC; }
+    .body{ padding:16px 18px 18px; }
+    .tag{ display:inline-block; font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; margin-bottom:8px; background:#E3F4EE; color:#0B6E59; }
+    .title{ font-size:17px; font-weight:800; line-height:1.4; margin:0 0 6px; word-break:keep-all; }
+    .desc{ font-size:14px; line-height:1.6; color:#4A4842; margin:0; word-break:keep-all; }
+    .go{ display:block; width:100%; margin-top:14px; border:0; border-radius:12px; background:#0E8069; color:#fff; font:inherit; font-size:16px; font-weight:800; padding:14px 0; cursor:pointer; }
+    .go:hover{ background:#0B6E59; }
+    .go:focus-visible, .min:focus-visible{ outline:3px solid #8FD3BF; outline-offset:2px; }
+    .msg{ margin:12px 0 0; font-size:13px; line-height:1.5; font-weight:600; color:#8A5A00; background:#FFF6E0; border-radius:10px; padding:9px 11px; }
+    .foot{ margin:12px 0 0; font-size:12px; line-height:1.5; color:#77756D; }
+    .warn .tag{ background:#FFF0D6; color:#8A5A00; }
+    .stop .tag{ background:#FCE4E2; color:#A3261B; }
+    .card.small .body{ display:none; }
+    [hidden]{ display:none !important; }
+  </style>
+  <div class="card" role="dialog" aria-label="광고 소재 도우미 안내">
+    <div class="head"><span>📋 광고 소재 도우미</span><button class="min" type="button" aria-expanded="true">접기</button></div>
+    <div class="body">
+      <span class="tag"></span>
+      <p class="title"></p>
+      <p class="desc"></p>
+      <button class="go" type="button">📸 이 페이지 캡처하기</button>
+      <p class="msg" hidden></p>
+      <p class="foot" hidden></p>
+    </div>
+  </div>`;
+  const $ = (s) => root.querySelector(s);
+  const kind = () => {
+    const h = location.hostname, path = location.pathname;
+    const naverish = /(^|\.)shopping\.naver\.com$/.test(h) || /^(localhost|127\.0\.0\.1)$/.test(h);
+    if (/(^|\.)coupang\.com$/.test(h)) return "coupang";
+    if (naverish && /\/catalog\//.test(path)) return "catalog";
+    if (naverish && /\/(search|ns\/search)/.test(path)) return "search";
+    return "product";
+  };
+  const STATES = {
+    search: { cls: "", tag: "1단계 · 상품 고르기", title: "광고할 상품을 눌러 주세요", desc: "스마트스토어나 브랜드 공식몰 상품을 고르면 상세페이지가 가장 잘 나와요.", go: false },
+    catalog: { cls: "warn", tag: "가격비교 페이지", title: "판매처를 하나 골라 주세요", desc: "여기는 여러 판매처를 모은 가격비교 페이지라 상세페이지가 다 나오지 않아요. 아래 판매처 목록에서 브랜드 공식몰이나 스마트스토어를 눌러 주세요.", go: false },
+    coupang: { cls: "stop", tag: "캡처할 수 없는 곳", title: "쿠팡은 캡처가 막혀 있어요", desc: "뒤로 가서 다른 판매처의 상품 페이지를 골라 주세요.", go: false },
+    product: { cls: "", tag: "2단계 · 캡처하기", title: "이 상품이 맞나요?", desc: "광고할 상품의 상세페이지가 맞으면 아래 버튼을 눌러 주세요. 누르기 전에는 다른 페이지를 둘러봐도 캡처하지 않아요.", go: true },
+  };
+  let shown = "";
+  const render = () => {
+    const k = kind();
+    if (k === shown) return;
+    shown = k;
+    const st = STATES[k];
+    $(".card").className = "card " + st.cls + ($(".card").classList.contains("small") ? " small" : "");
+    $(".tag").textContent = st.tag;
+    $(".title").textContent = st.title;
+    $(".desc").textContent = st.desc;
+    $(".go").hidden = !st.go;
+    $(".msg").hidden = true;
+  };
+  $(".go").onclick = () => {
+    $(".msg").hidden = false;
+    $(".msg").textContent = "확인하는 중…";
     chrome.runtime.sendMessage({ source: "cpx-bar", type: "go" });
   };
-  d.append(t, b);
-  document.documentElement.appendChild(d);
+  $(".min").onclick = () => {
+    const small = $(".card").classList.toggle("small");
+    $(".min").textContent = small ? "펼치기" : "접기";
+    $(".min").setAttribute("aria-expanded", String(!small));
+  };
+  render();
+  setInterval(render, 700); // 스마트스토어처럼 새로고침 없이 주소가 바뀌는 사이트 대비
+  document.documentElement.appendChild(host);
 }
 
+/** 안내 카드에 짧은 알림을 띄운다 (예: 로그인 화면이에요) */
 function barMessage(text) {
-  const t = document.querySelector("#__cpx_bar .__cpx_msg");
-  if (t) t.textContent = text;
+  const r = document.getElementById("__cpx_bar")?.shadowRoot;
+  if (!r) return;
+  const m = r.querySelector(".msg");
+  m.hidden = false;
+  m.textContent = text;
 }
 
 /** 브랜드명·제품명 단어가 모두 들어간 상품만 자동으로 고른다. 애매하면 null → 사람에게 묻는다 */
@@ -315,7 +386,7 @@ function choose(list, brand, product) {
       const store = /smartstore\.naver\.com|brand\.naver\.com/.test(c.url) ? 1 : 0;
       return { ...c, score: hit / words.length, brandOk: !b || t.includes(b), store };
     })
-    .filter((c) => c.score === 1 && c.brandOk && !c.coupang)
+    .filter((c) => c.score === 1 && c.brandOk && !c.coupang && !/\/catalog\//.test(c.url))
     .sort((x, y) => Number(x.ad) - Number(y.ad) || y.store - x.store);
   return scored[0] || null;
 }
@@ -363,17 +434,6 @@ function findCandidates() {
     add(t, a.href, /adcr\.naver\.com/.test(a.href), isCoupangCard(a));
   }
   return out.slice(0, 100);
-}
-
-function showBanner(text) {
-  const id = "__cpx_banner";
-  if (document.getElementById(id)) return;
-  const d = document.createElement("div");
-  d.id = id;
-  d.textContent = "📋 " + text;
-  d.style.cssText =
-    "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#12997C;color:#fff;padding:14px 22px;border-radius:999px;font:700 15px/1.4 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);";
-  document.body.appendChild(d);
 }
 
 async function preparePage() {
