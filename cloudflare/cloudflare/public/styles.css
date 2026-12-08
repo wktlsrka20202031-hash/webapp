@@ -424,3 +424,11 @@ p.lt-lead{ max-width:36em; }
 .ref-slots span{ display:inline-block; background:#fff; border:1px solid var(--line); border-radius:var(--radius-pill); padding:1px 10px; color:var(--ink-2); }
 .ad-bubble{ display:inline-block; margin:8px 0; padding:6px 14px; background:#fff; border:1.5px solid var(--ink); border-radius:18px; font-size:15px; font-weight:600; color:var(--ink); }
 .ad-promo{ display:inline-block; margin:8px 0; padding:4px 12px; border:2px solid var(--accent); border-radius:10px; font-size:16px; font-weight:800; color:var(--accent-hover); }
+
+/* 레퍼런스 칸 글자 수 비교 */
+.len-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:12px 0 4px; font-size:13px; }
+.len-k{ color:var(--ink-3); margin-right:4px; }
+.len-off{ color:var(--warn); font-weight:700; }
+.len-chip{ display:inline-flex; align-items:baseline; gap:1px; padding:3px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-weight:600; }
+.len-chip small{ font-size:12px; font-weight:500; opacity:.75; }
+.len-chip.off{ background:var(--warn-bg); color:var(--warn); }

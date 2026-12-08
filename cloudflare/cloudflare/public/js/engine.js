@@ -181,9 +181,10 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
   "라벨"(제품 특징을 짧게 적은 배지·태그), "혜택 배지"(할인율·1+1·증정·무료배송처럼 가격·프로모션을 강조한 글자),
   "말풍선"(말풍선 안의 짧은 구어체 한마디), "소제목"(메인 타이틀 위나 아래의 작은 문구), "메인 타이틀"(가장 큰 문구),
   "서브 카피"(설명 문구), "CTA"(버튼 문구), "기타".
-  chars는 그 칸의 대략 글자 수, lines는 줄 수, style은 일반적인 설명입니다. (예: "핵심 명사 하나에 # 강조", "숫자를 크게 강조", "질문형", "감탄형 구어체")
+  text에는 그 칸에 보이는 글자를 그대로 적습니다(글자 수를 정확히 세는 데만 쓰고, 카피 작성에는 전달되지 않습니다). 줄이 바뀌면 \n을 넣습니다.
+  chars는 그 칸의 글자 수(공백 제외), lines는 줄 수, style은 일반적인 설명입니다. (예: "핵심 명사 하나에 # 강조", "숫자를 크게 강조", "질문형", "감탄형 구어체")
   style에도 레퍼런스 문구를 옮겨 적지 마세요.
-JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","chars":6,"lines":1,"style":""}]},"reference_text":"...","visible_brand":"","visible_product":""}`;
+JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":""}]},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
 function normRole(r) {
@@ -240,7 +241,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 [레퍼런스 구조]
 - 레퍼런스 구조가 주어지면 최종 카피 5개 모두에 적용합니다: 구성(제목·서브·배지·CTA 배치), 숫자 강조 방식, 후킹 유형, 톤. 예) "질문형 제목 + 숫자 배지" 구조면 타이틀을 질문형으로 쓰고, 제품 사실 속 숫자를 라벨로 씁니다. 숫자가 사실에 없으면 숫자를 지어내지 말고 다른 강조로 대신합니다.
 - 레퍼런스의 문구는 주어지지 않았습니다. 레퍼런스 문장을 흉내 내지 마세요.
-- 레퍼런스 구조에 slots(글자 칸 구성)가 있으면, 최종 카피와 대안 모두 그 칸 구성을 그대로 따라 slots 배열로 냅니다. 칸의 순서·개수·역할을 똑같이 하고, 칸마다 글자 수를 chars 안팎으로 맞춥니다.
+- 레퍼런스 구조에 slots(글자 칸 구성)가 있으면, 최종 카피와 대안 모두 그 칸 구성을 그대로 따라 slots 배열로 냅니다. 칸의 순서·개수·역할을 똑같이 하고, 칸마다 글자 수(공백 제외)를 chars에 최대한 똑같이 맞춥니다. 디자인 칸에 그대로 들어가야 하므로 차이는 1~2자 이내여야 합니다. 줄 수(lines)도 맞춥니다.
   예) 레퍼런스가 [라벨, 라벨, 소제목, 메인 타이틀, 서브 카피, CTA]면 6칸을 모두 채웁니다. 라벨이 2개면 서로 다른 제품 사실로 채웁니다.
   "혜택 배지"(할인율·1+1·증정 등)는 제품 사실에 그 혜택이 있을 때만 채웁니다. 없으면 그 칸의 text를 빈 문자열로 둡니다. 할인·증정·체험팩을 지어내면 안 됩니다. 혜택에 조건(첫구매·쿠폰·기간·회원)이 붙어 있으면 조건도 함께 씁니다. (좋음: "첫구매 20%" / 나쁨: 조건을 빼고 "20%"만)
   "말풍선"은 4~12자 안팎의 짧은 구어체 한마디입니다. (예: "이거면 돼요", "벌써 다 먹었어요?") 효능을 말하지 말고 감정·반응만 담습니다. "안 아파요", "안 울어요"처럼 아기의 감각·반응을 단정하지 않습니다(리뷰에 그 반응이 있을 때만 그 정도로). 판매처를 안내하는 말풍선에는 자료에 적힌 판매처 이름만 쓰고, 없으면 "공식몰"이라고만 씁니다. "OO몰"처럼 이름을 지어내지 않습니다.
@@ -499,12 +500,17 @@ export async function referenceStructure(image, attrsText, onWait) {
   if (Array.isArray(s.slots)) {
     const slots = s.slots
       .filter((x) => x && typeof x === "object")
-      .map((x) => ({
+      .map((x) => {
+        // 칸 글자를 받았으면 직접 센다 (AI가 어림한 숫자보다 정확). 글자 자체는 카피 작성에 넘기지 않는다
+        const t = String(x.text || "").replace(/\\n/g, "\n");
+        const counted = charCount(t);
+        return {
         role: normRole(x.role),
-        chars: Math.min(40, Math.max(2, Math.round(Number(x.chars) || 10))),
-        lines: Math.min(3, Math.max(1, Math.round(Number(x.lines) || 1))),
+        chars: Math.min(40, Math.max(1, counted || Math.round(Number(x.chars) || 10))),
+        lines: Math.min(3, Math.max(1, t ? t.split("\n").filter((l) => l.trim()).length : Math.round(Number(x.lines) || 1))),
         style: String(x.style || "").slice(0, 60),
-      }))
+        };
+      })
       .slice(0, 8);
     if (slots.some((x) => x.role === "메인 타이틀")) structure.slots = slots; // 메인 타이틀 칸을 못 찾았으면 칸 구성은 쓰지 않는다
   }
@@ -534,6 +540,11 @@ const SUPERLATIVES = ["1위", "일등", "최고", "최초", "최대", "최상", 
 const CERT_TERMS = ["인증", "특허", "임상", "FDA", "식약처", "KC", "ISO", "GMP", "HACCP", "수상", "어워드", "테스트 완료", "검증", "입증", "피부과", "전문의", "논문", "무독성", "무해"];
 const EFFICACY_TERMS = ["치료", "완치", "예방", "개선", "효과", "효능", "증가", "감소", "제거", "방지", "회복", "재생", "강화", "향상", "해결", "즉시", "보호"];
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 디자인용 글자 수: 공백·줄바꿈을 뺀 글자 수 */
+export const charCount = (t) => String(t || "").replace(/\s/g, "").length;
+/** 레퍼런스 칸 글자 수와 이 정도 차이까지는 맞는 것으로 본다 */
+export const charTolerance = (target) => Math.max(1, Math.round(target * 0.15));
 
 /** 혜택 문구의 할인율 옆에 자료 속 조건(첫구매·쿠폰·회원·앱)이 있는데 빠졌으면 앞에 붙인다 */
 export function withPromoCondition(text, mat) {
@@ -631,29 +642,21 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     for (const k of FIELDS) c[k] = String(raw[k] || "").replace(/\\n/g, "\n").trim();
     if (wantSlots && Array.isArray(raw.slots)) {
       const slots = raw.slots
-        .filter((x) => x && String(x.text || "").trim())
-        .map((x) => ({ role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim() }))
+        .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
+        .filter(Boolean)
         .slice(0, 8);
       if (slots.length) {
         c.slots = slots;
-        // 칸 구성을 기본 필드에도 맞춰 둔다 (복사·CSV·검수용)
-        const first = {};
-        const extra = [];
-        for (const x of slots) {
-          const key = { "메인 타이틀": "main_title", "서브 카피": "sub_copy", CTA: "cta", 라벨: "label", "혜택 배지": "promo" }[x.role];
-          if (key && !first[key]) {
-            first[key] = true;
-            c[key] = x.text;
-          } else extra.push(`${x.role}: ${x.text}`);
-        }
-        c.extra = extra.join(" / ");
+        syncSlotFields(c);
       }
     }
     // 혜택 배지에 할인 조건(첫구매·쿠폰 등)이 빠졌으면 자료에 있는 조건을 붙인다 ("20%" → "첫구매 20%")
     const fix = (t) => withPromoCondition(t, materialText || "");
     if (c.promo) c.promo = fix(c.promo);
-    if (c.slots) for (const x of c.slots) if (x.role === "혜택 배지") x.text = fix(x.text);
-    if (c.extra) c.extra = c.extra.split(" / ").map((x) => (x.startsWith("혜택 배지:") ? "혜택 배지: " + fix(x.slice(6).trim()) : x)).join(" / ");
+    if (c.slots) {
+      for (const x of c.slots) if (x.role === "혜택 배지") x.text = fix(x.text);
+      syncSlotFields(c);
+    }
     return c;
   };
   let dropped = 0;
@@ -666,12 +669,19 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     }
     return Object.assign(c, { status: chk.status, reasons: chk.reasons, flagged: chk.flagged });
   };
+  const rows = (data.copies || [])
+    .filter((raw) => raw && typeof raw === "object")
+    .map((raw) => ({ raw, c: raw.main_title ? clean(raw) : null, alts: (Array.isArray(raw.alts) ? raw.alts : []).filter((x) => x && x.main_title).map(clean) }));
+  // 레퍼런스 칸 글자 수와 많이 다른 칸은 한 번 더 글자 수를 맞춰 다시 쓴다
+  if (wantSlots) {
+    const all = rows.flatMap((r) => [r.c, ...r.alts]).filter(Boolean);
+    meta.fit = await fitSlotLengths(all, refStructure.slots, factLines, onWait);
+    for (const c of all) c.lenInfo = slotLengthInfo(c, refStructure.slots);
+  }
   const copies = [];
-  for (const raw of data.copies || []) {
-    if (!raw || typeof raw !== "object") continue;
-    let c = raw.main_title ? clean(raw) : null;
-    c = c && checked(c);
-    const alts = (Array.isArray(raw.alts) ? raw.alts : []).filter((x) => x && x.main_title).map(clean).map(checked).filter(Boolean).slice(0, 2);
+  for (const { raw, c: c0, alts: alts0 } of rows) {
+    let c = c0 && checked(c0);
+    const alts = alts0.map(checked).filter(Boolean).slice(0, 2);
     if (!c) c = alts.shift(); // 최종 카피가 빠졌으면 대안을 올린다
     if (!c) continue;
     c.appeal = String(raw.appeal || "").replace(/\s*\[[^\]]*\]\s*$/, "").trim();
@@ -692,6 +702,68 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
 }
 
 /** AI가 카피 전체를 한 번 더 검수해 근거 없는 주장을 찾는다 (실패해도 규칙 검사 결과는 그대로 유지) */
+/** slots(칸 구성)를 기본 필드(main_title 등)와 추가 칸(extra)에 맞춰 둔다 (복사·CSV·검수용) */
+function syncSlotFields(c) {
+  const first = {};
+  const extra = [];
+  for (const x of c.slots) {
+    const key = { "메인 타이틀": "main_title", "서브 카피": "sub_copy", CTA: "cta", 라벨: "label", "혜택 배지": "promo" }[x.role];
+    if (key && !first[key]) {
+      first[key] = true;
+      c[key] = x.text;
+    } else extra.push(`${x.role}: ${x.text}`);
+  }
+  c.extra = extra.join(" / ");
+}
+
+/** 칸마다 [역할, 지금 글자 수, 레퍼런스 글자 수] */
+export function slotLengthInfo(c, refSlots) {
+  return (c.slots || []).map((x) => {
+    const ref = refSlots[x.ri];
+    const target = ref && ref.role === x.role ? ref.chars : null;
+    return { role: x.role, len: charCount(x.text), target, ok: target == null || Math.abs(charCount(x.text) - target) <= charTolerance(target) };
+  });
+}
+
+const FIT_SYSTEM = `당신은 광고 카피 편집자입니다. 디자인 칸에 들어갈 문구의 글자 수를 맞춥니다.
+각 항목의 text를 target 글자 수(공백 제외)에 맞게 고쳐 쓰세요. target과 1자 이내로 맞추는 것이 목표입니다.
+- 뜻과 말투는 그대로 두고, 낱말을 바꾸거나 줄이거나 덧붙여서 맞춥니다. 단어를 중간에 자르지 않습니다.
+- 덧붙일 때는 [제품 사실]에 있는 내용만 씁니다. 숫자·혜택·효능을 새로 지어내지 않습니다.
+- 브랜드명·제품명·숫자·할인 조건은 그대로 둡니다. #이 있으면 같은 낱말에 그대로 둡니다.
+JSON으로만: {"items":[{"id":"","text":""}]}`;
+
+/** 글자 수가 레퍼런스 칸과 많이 다른 칸만 모아 한 번에 고쳐 쓴다. 더 가까워진 경우에만 바꾼다 */
+async function fitSlotLengths(copies, refSlots, factLines, onWait) {
+  const todo = [];
+  copies.forEach((c, ci) =>
+    (c.slots || []).forEach((x, si) => {
+      const ref = refSlots[x.ri];
+      if (!ref || ref.role !== x.role || x.role === "혜택 배지") return;
+      if (Math.abs(charCount(x.text) - ref.chars) > charTolerance(ref.chars)) todo.push({ id: `${ci}-${si}`, role: x.role, text: x.text, target: ref.chars, now: charCount(x.text) });
+    }),
+  );
+  if (!todo.length) return { asked: 0, fixed: 0 };
+  let data;
+  try {
+    [data] = await callJson(LITE_CHAIN, FIT_SYSTEM, [{ text: `[제품 사실]\n${factLines}\n\n[고칠 문구]\n${JSON.stringify(todo.map(({ id, role, text, target, now }) => ({ id, role, text, now, target })))}` }], { expect: "items", onWait });
+  } catch {
+    return { asked: todo.length, fixed: 0, error: true }; // 실패해도 원래 카피는 그대로 쓴다
+  }
+  let fixed = 0;
+  for (const it of data.items || []) {
+    const t = todo.find((x) => x.id === it.id);
+    const nt = String((it && it.text) || "").replace(/\\n/g, "\n").trim();
+    if (!t || !nt) continue;
+    if (Math.abs(charCount(nt) - t.target) >= Math.abs(t.now - t.target)) continue; // 더 가까워지지 않으면 그대로
+    const [ci, si] = t.id.split("-").map(Number);
+    const c = copies[ci];
+    c.slots[si].text = nt;
+    syncSlotFields(c);
+    fixed++;
+  }
+  return { asked: todo.length, fixed };
+}
+
 async function auditCopies(factLines, copies, brand, product, onWait) {
   if (!copies.length) return null;
   const listing = copies.map((c, i) => `${i}. ${c.main_title} / ${c.sub_copy} / CTA: ${c.cta} / 라벨: ${c.label}` + (c.promo ? ` / 혜택 배지: ${c.promo}` : "") + (c.extra ? ` / ${c.extra}` : "")).join("\n");
