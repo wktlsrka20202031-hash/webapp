@@ -672,12 +672,8 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
   const rows = (data.copies || [])
     .filter((raw) => raw && typeof raw === "object")
     .map((raw) => ({ raw, c: raw.main_title ? clean(raw) : null, alts: (Array.isArray(raw.alts) ? raw.alts : []).filter((x) => x && x.main_title).map(clean) }));
-  // 레퍼런스 칸 글자 수와 많이 다른 칸은 한 번 더 글자 수를 맞춰 다시 쓴다
-  if (wantSlots) {
-    const all = rows.flatMap((r) => [r.c, ...r.alts]).filter(Boolean);
-    meta.fit = await fitSlotLengths(all, refStructure.slots, factLines, onWait);
-    for (const c of all) c.lenInfo = slotLengthInfo(c, refStructure.slots);
-  }
+  // 칸마다 레퍼런스 글자 수와 비교해 둔다 (결과 카드에 표시). 글자 수만 맞추려고 다시 쓰면 카피 품질이 떨어져서 고쳐 쓰지는 않는다
+  if (wantSlots) for (const c of rows.flatMap((r) => [r.c, ...r.alts]).filter(Boolean)) c.lenInfo = slotLengthInfo(c, refStructure.slots);
   const copies = [];
   for (const { raw, c: c0, alts: alts0 } of rows) {
     let c = c0 && checked(c0);
@@ -723,45 +719,6 @@ export function slotLengthInfo(c, refSlots) {
     const target = ref && ref.role === x.role ? ref.chars : null;
     return { role: x.role, len: charCount(x.text), target, ok: target == null || Math.abs(charCount(x.text) - target) <= charTolerance(target) };
   });
-}
-
-const FIT_SYSTEM = `당신은 광고 카피 편집자입니다. 디자인 칸에 들어갈 문구의 글자 수를 맞춥니다.
-각 항목의 text를 target 글자 수(공백 제외)에 맞게 고쳐 쓰세요. target과 1자 이내로 맞추는 것이 목표입니다.
-- 뜻과 말투는 그대로 두고, 낱말을 바꾸거나 줄이거나 덧붙여서 맞춥니다. 단어를 중간에 자르지 않습니다.
-- 덧붙일 때는 [제품 사실]에 있는 내용만 씁니다. 숫자·혜택·효능을 새로 지어내지 않습니다.
-- 브랜드명·제품명·숫자·할인 조건은 그대로 둡니다. #이 있으면 같은 낱말에 그대로 둡니다.
-JSON으로만: {"items":[{"id":"","text":""}]}`;
-
-/** 글자 수가 레퍼런스 칸과 많이 다른 칸만 모아 한 번에 고쳐 쓴다. 더 가까워진 경우에만 바꾼다 */
-async function fitSlotLengths(copies, refSlots, factLines, onWait) {
-  const todo = [];
-  copies.forEach((c, ci) =>
-    (c.slots || []).forEach((x, si) => {
-      const ref = refSlots[x.ri];
-      if (!ref || ref.role !== x.role || x.role === "혜택 배지") return;
-      if (Math.abs(charCount(x.text) - ref.chars) > charTolerance(ref.chars)) todo.push({ id: `${ci}-${si}`, role: x.role, text: x.text, target: ref.chars, now: charCount(x.text) });
-    }),
-  );
-  if (!todo.length) return { asked: 0, fixed: 0 };
-  let data;
-  try {
-    [data] = await callJson(LITE_CHAIN, FIT_SYSTEM, [{ text: `[제품 사실]\n${factLines}\n\n[고칠 문구]\n${JSON.stringify(todo.map(({ id, role, text, target, now }) => ({ id, role, text, now, target })))}` }], { expect: "items", onWait });
-  } catch {
-    return { asked: todo.length, fixed: 0, error: true }; // 실패해도 원래 카피는 그대로 쓴다
-  }
-  let fixed = 0;
-  for (const it of data.items || []) {
-    const t = todo.find((x) => x.id === it.id);
-    const nt = String((it && it.text) || "").replace(/\\n/g, "\n").trim();
-    if (!t || !nt) continue;
-    if (Math.abs(charCount(nt) - t.target) >= Math.abs(t.now - t.target)) continue; // 더 가까워지지 않으면 그대로
-    const [ci, si] = t.id.split("-").map(Number);
-    const c = copies[ci];
-    c.slots[si].text = nt;
-    syncSlotFields(c);
-    fixed++;
-  }
-  return { asked: todo.length, fixed };
 }
 
 async function auditCopies(factLines, copies, brand, product, onWait) {
