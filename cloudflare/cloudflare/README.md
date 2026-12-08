@@ -4,7 +4,7 @@ Streamlit 없이 Cloudflare Workers(무료)에서 돌아가는 버전입니다. 
 - 파트 1: 레퍼런스 이미지·요청 문구 → 핀터레스트·메타 광고 라이브러리 검색 키워드
 - 파트 2: 브랜드·제품명 → 자료 조사 → 소구점 → 카피 (검증 필요 표시, CSV 받기, 📋 북마크 가져오기)
 
-배포하면 `https://reference-keyword.<내계정>.workers.dev` 주소가 생깁니다.
+배포하면 `https://ad-creative-helper.<내계정>.workers.dev` 주소가 생깁니다.
 
 ## 배포 (GitHub 연결, 명령어 없이)
 
