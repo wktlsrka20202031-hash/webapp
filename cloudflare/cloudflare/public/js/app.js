@@ -2,6 +2,7 @@
 import { apiJson, setAuthLostHandler, friendlyError } from "./api.js";
 import { fetchPage, downloadTiles, tilesFromBlob, imageForAI, parseClip, titleFromClip, MAX_TILES } from "./page.js";
 import * as E from "./engine.js";
+import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES } from "./samples.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -96,9 +97,11 @@ function wireDrop(drop, input, onFiles) {
 
 // ================================================================ 라우팅 ====
 function route() {
-  const h = location.hash || "#keyword";
+  const h = location.hash || "#home";
   if (S.status.needPassword && !S.status.authed) return show("gate");
-  if (h === "#copy") {
+  if (h === "#home") {
+    show("home");
+  } else if (h === "#copy") {
     show("copy");
     enterCopy();
   } else {
@@ -107,7 +110,7 @@ function route() {
 }
 
 function show(view) {
-  for (const v of ["gate", "keyword", "copy"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["gate", "home", "keyword", "copy"]) $(`view-${v}`).hidden = v !== view;
   $("kw-nav").hidden = view !== "keyword";
   $("kw-cta").hidden = view !== "keyword";
   $("copy-tag").hidden = view !== "copy";
@@ -116,7 +119,7 @@ function show(view) {
 
 window.addEventListener("hashchange", () => {
   const h = location.hash;
-  if (h === "#copy" || h === "#keyword") window.scrollTo(0, 0);
+  if (h === "#copy" || h === "#keyword" || h === "#home") window.scrollTo(0, 0);
   route();
 });
 
@@ -157,7 +160,11 @@ function kwRefresh() {
   renderSteps($("kw-steps"), KW_STEPS, S.kw.result ? 3 : kwHasInput() ? 1 : 0);
   $("kw-image-mode").hidden = S.kw.mode !== "image";
   $("kw-text-mode").hidden = S.kw.mode !== "text";
-  $("kw-run").disabled = S.kw.running || (S.kw.mode === "image" && !S.kw.file);
+  const ready = kwHasInput();
+  $("kw-run").disabled = S.kw.running || !ready;
+  const hint = $("kw-run-hint");
+  hint.hidden = S.kw.running || ready;
+  hint.textContent = S.kw.mode === "image" ? "레퍼런스 이미지를 올리면 분석할 수 있어요." : "광고주 요청 문구나 제품을 적으면 분석할 수 있어요.";
 }
 
 for (const r of document.querySelectorAll('input[name="kw-mode"]')) {
@@ -228,7 +235,7 @@ $("kw-run").addEventListener("click", async () => {
     S.kw.result = data;
     S.kw.last = { image, product, brief };
     data._ref = { image, product, brief };
-    S.kw.history = [data, ...S.kw.history].slice(0, 5);
+    S.kw.history = [data, ...S.kw.history].slice(0, 5); // 예시 결과는 기록에 넣지 않는다
     renderKwResult();
     setTimeout(() => $("kw-result").scrollIntoView({ behavior: "smooth" }), 50);
   } catch (e) {
@@ -276,6 +283,14 @@ function renderKwResult() {
   renderKwHistory();
   kwRefresh();
   if (!r) return;
+  const note = $("kw-sample-note");
+  note.innerHTML = "";
+  if (r._sample) note.appendChild(sampleNote("예시 결과예요. 아기 낮잠이불 배너를 레퍼런스로 넣었을 때 이렇게 나와요. 키워드를 누르면 실제 검색 결과가 열려요.", () => {
+    S.kw.result = null;
+    renderKwResult();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+  $("kw-go-copy-wrap").hidden = Boolean(r._sample);
   const a = r.attributes || {};
   const cards = [resultCard("업종", a.industry || ""), resultCard("무드", a.mood || ""), resultCard("컬러", a.colorPalette || ""), resultCard("레이아웃", a.layout || "")];
   if (a.copyStyle) cards.push(resultCard("카피 · 타이포", a.copyStyle, true));
@@ -363,7 +378,11 @@ function cpRefresh() {
     const q = encodeURIComponent(`${$("cp-brand").value.trim()} ${product}`.trim());
     $("cp-naver-link").href = `https://search.shopping.naver.com/search/all?query=${q}`;
   }
-  $("cp-run").disabled = S.cp.running;
+  const ready = Boolean(product && ($("cp-brand").value.trim() || clip));
+  $("cp-run").disabled = S.cp.running || !ready;
+  const hint = $("cp-run-hint");
+  hint.hidden = S.cp.running || ready;
+  hint.textContent = !$("cp-brand").value.trim() && !product ? "브랜드명과 제품명을 적으면 시작할 수 있어요." : !product ? "제품명을 적으면 시작할 수 있어요." : "브랜드명을 적으면 시작할 수 있어요.";
   $("cp-reset-wrap").hidden = !p2.material;
 }
 for (const id of ["cp-brand", "cp-product", "cp-manual"]) $(id).addEventListener("input", cpRefresh);
@@ -651,7 +670,7 @@ async function runCopy() {
   } catch {
     refUpload = null;
   }
-  Object.assign(p2, { material: null, copies: null, copyError: null, web: null, webError: null, brand, product, refUpload, linkFailed: false });
+  Object.assign(p2, { material: null, copies: null, copyError: null, web: null, webError: null, brand, product, refUpload, linkFailed: false, sample: false });
   p2.usage = (p2.usage || []).filter((u) => u[0] === "레퍼런스 구조");
   clearCopyOutputs();
   cpRefresh();
@@ -884,7 +903,7 @@ function renderUsage() {
   el.innerHTML = h + "</ul></div></details>";
 }
 
-$("cp-reset").addEventListener("click", () => {
+function resetCopy() {
   S.p2 = { handoffDone: true };
   S.copyRef = null;
   S.cp.refUpload = null;
@@ -895,6 +914,62 @@ $("cp-reset").addEventListener("click", () => {
   clearCopyOutputs();
   cpRefresh();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("cp-reset").addEventListener("click", resetCopy);
+
+// ============================================================ 예시 결과 ====
+function sampleNote(text, onTry) {
+  const box = document.createElement("div");
+  box.className = "alert info sample-note";
+  const t = document.createElement("span");
+  t.textContent = text;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn-ghost";
+  b.textContent = "직접 해보기 →";
+  b.onclick = onTry;
+  box.append(t, b);
+  return box;
+}
+
+function goView(hash, el) {
+  if (location.hash !== hash) location.hash = hash;
+  else route();
+  // 위에 고정된 머리글에 가리지 않게 96px 위에서 멈춘다
+  setTimeout(() => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" }), 150);
+}
+
+function loadKwSample() {
+  if (S.kw.running) return;
+  S.kw.result = { ...structuredClone(SAMPLE_KW), _sample: true };
+  renderKwResult();
+  goView("#keyword", $("kw-result"));
+}
+
+function loadCopySample() {
+  if (S.cp.running) return;
+  S.p2 = {
+    handoffDone: true, sample: true, ...SAMPLE_COPY_INFO,
+    material: structuredClone(SAMPLE_MATERIAL), copies: structuredClone(SAMPLE_COPIES), dropped: 0, notes: [], usage: [],
+  };
+  clearCopyOutputs();
+  $("cp-status").appendChild(
+    sampleNote(`예시 결과예요. 가상의 브랜드 '${SAMPLE_COPY_INFO.brand}'의 '${SAMPLE_COPY_INFO.product}'로 만들면 이렇게 나와요.`, () => {
+      resetCopy();
+      setTimeout(() => $("cp-brand").focus(), 300);
+    }),
+  );
+  renderMaterial();
+  renderCopies();
+  cpRefresh();
+  goView("#copy", $("cp-status"));
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-demo]");
+  if (!b) return;
+  if (b.dataset.demo === "kw") loadKwSample();
+  else loadCopySample();
 });
 
 // ================================================================ 시작 ====
@@ -913,6 +988,6 @@ async function boot() {
     cpWarn(msg);
   }
   route();
-  if (!location.hash) history.replaceState(null, "", "#keyword");
+  if (!location.hash) history.replaceState(null, "", "#home");
 }
 boot();
