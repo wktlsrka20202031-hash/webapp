@@ -411,3 +411,13 @@ p.lt-lead{ max-width:36em; }
 .pw-eye .ic-hide{ display:none; }
 .pw-eye[aria-pressed="true"] .ic-show{ display:none; }
 .pw-eye[aria-pressed="true"] .ic-hide{ display:block; }
+
+/* 레퍼런스 칸 구성 그대로 그린 카피 */
+.ad-labels{ display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.ad-labels .ad-label, .ad-labels .ad-promo{ margin:0; }
+.ad-eyebrow{ font-size:15px; font-weight:600; color:var(--accent-hover); margin-bottom:6px; word-break:keep-all; }
+.ad-etc{ margin-top:8px; font-size:14px; color:var(--ink-3); word-break:keep-all; }
+.ref-slots{ margin-top:6px; font-size:14px; color:var(--ink-3); }
+.ref-slots span{ display:inline-block; background:#fff; border:1px solid var(--line); border-radius:var(--radius-pill); padding:1px 10px; color:var(--ink-2); }
+.ad-bubble{ display:inline-block; margin:8px 0; padding:6px 14px; background:#fff; border:1.5px solid var(--ink); border-radius:18px; font-size:15px; font-weight:600; color:var(--ink); }
+.ad-promo{ display:inline-block; margin:8px 0; padding:4px 12px; border:2px solid var(--accent); border-radius:10px; font-size:16px; font-weight:800; color:var(--accent-hover); }
