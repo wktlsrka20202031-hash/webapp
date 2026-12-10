@@ -1108,6 +1108,13 @@ function copyCard(c, { pick = null, alt = false } = {}) {
     if (c.label || c.promo) h += `<div class="ad-labels">${c.promo ? `<span class="ad-promo">${esc(c.promo)}</span>` : ""}${c.label ? `<span class="ad-label">${esc(c.label)}</span>` : ""}</div>`;
     h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
   }
+  const li = (c.lenInfo || []).filter((x) => x.target != null);
+  if (li.length) {
+    const off = li.filter((x) => !x.ok).length;
+    h += `<div class="len-row" title="공백을 뺀 글자 수예요. 레퍼런스 칸과 비슷할수록 디자인에 그대로 들어가요."><span class="len-k">글자 수 ${off ? `<b class="len-off">${off}칸 차이 있음</b>` : "레퍼런스와 비슷해요"}</span>${li
+      .map((x) => `<span class="len-chip${x.ok ? "" : " off"}">${esc(x.role)} ${x.len}<small>/${x.target}자</small></span>`)
+      .join("")}</div>`;
+  }
   if (pick && pick.reason) h += `<p class="pick-why"><b>먼저 테스트하는 이유</b> ${esc(pick.reason)}</p>`;
   h += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
   for (const r of c.reasons || []) h += `<div class="warn-line">⚠ ${esc(r)}</div>`;
