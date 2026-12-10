@@ -482,12 +482,7 @@ function cpRefresh() {
   renderSteps($("cp-steps"), CP_STEPS, p2.copies ? 3 : p2.material ? 2 : 0);
   $("cp-steps").hidden = !(S.cp.running || p2.material);
   $("cp-prefilled").hidden = !p2.prefilled;
-  const ref = S.copyRef;
-  $("cp-ref-in").hidden = !ref;
-  $("cp-ref-up-wrap").hidden = Boolean(ref);
-  if (ref) {
-    $("cp-ref-in").innerHTML = `<span class="pill ok">레퍼런스 가져옴</span><span class="reason">${esc(ref.summary)}</span>`;
-  }
+  renderRefSlot();
   const manual = $("cp-manual").value;
   const clip = parseClip(manual);
   $("cp-clip-note").hidden = !clip;
@@ -549,22 +544,40 @@ $("cp-bm-open").addEventListener("click", () => {
   setTimeout(() => window.scrollTo({ top: $("cp-more").getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" }), 50);
 });
 
-// 레퍼런스 이미지 (파트 1에서 넘어오지 않았을 때)
+// 참고할 광고 이미지: 키워드 찾기에서 가져온 것 또는 직접 올린 것. 바꾸기·빼기 가능
+let refThumbUrl = "";
 function setRefUpload(file) {
+  if (refThumbUrl) URL.revokeObjectURL(refThumbUrl);
+  refThumbUrl = file ? URL.createObjectURL(file) : "";
   S.cp.refUpload = file;
-  const drop = $("cp-ref-drop");
-  if (file) {
-    drop.className = "drop small done";
-    drop.innerHTML = `<span class="ico">✓</span><span class="t">${esc(file.name)}</span><button class="x" type="button">빼기</button>`;
-    drop.querySelector(".x").onclick = (e) => {
-      e.stopPropagation();
-      setRefUpload(null);
-    };
-  } else {
-    drop.className = "drop small";
-    drop.innerHTML = '<span class="ico">↑</span><span class="s">이미지를 끌어다 놓거나 눌러서 선택</span>';
+  if (S.copyRef) {
+    // 키워드 찾기에서 가져온 레퍼런스를 다른 이미지로 바꾸거나 뺀다
+    S.copyRef = null;
+    S.p2.ref = null;
+    S.p2.handoffDone = true;
+    S.p2.handoffRunning = false;
+    $("cp-status").innerHTML = "";
   }
+  cpRefresh();
 }
+function renderRefSlot() {
+  const ref = S.copyRef;
+  const file = S.cp.refUpload;
+  const has = Boolean(ref || file);
+  $("cp-ref-drop").hidden = has;
+  $("cp-ref-in").hidden = !has;
+  if (!has) return;
+  const img = ref ? (ref.image && ref.image.image ? `data:${ref.image.mime || "image/jpeg"};base64,${ref.image.image}` : "") : refThumbUrl;
+  const title = ref ? "키워드 찾기에서 가져온 이미지" : file.name;
+  const reading = ref && S.p2.handoffRunning ? " · 칸 구성을 읽는 중…" : "";
+  $("cp-ref-in").innerHTML = `<div class="ref-card">${img ? `<img src="${img}" alt="참고할 광고 이미지">` : ""}<div class="ref-card-body"><b>${esc(title)}</b><span>이 이미지의 칸 구성(제목·배지·말풍선)과 글자 수를 따라 카피를 써요${reading}</span><div class="ref-card-act"><button class="btn-ghost sm-btn" type="button" data-ref="change">다른 이미지로 바꾸기</button><button class="btn-link inline" type="button" data-ref="remove">빼기</button></div></div></div>`;
+}
+$("cp-ref-in").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ref]");
+  if (!b) return;
+  if (b.dataset.ref === "change") $("cp-ref-file").click();
+  else setRefUpload(null);
+});
 wireDrop($("cp-ref-drop"), $("cp-ref-file"), (f) => setRefUpload(f[0]));
 
 // 캡처 이미지 (여러 장)
@@ -590,7 +603,9 @@ function renderCaptures() {
   cpRefresh();
 }
 
-// 카피 기획 화면에서 이미지를 붙여넣으면(Ctrl+V) 캡처로 넣는다
+// 카피 기획 화면에서 이미지를 붙여넣으면(Ctrl+V): 캡처 칸 위나 안에 있을 때는 상세페이지 캡처로, 그 밖에서는 참고할 광고 이미지로 넣는다
+let cpPointer = null;
+document.addEventListener("pointermove", (e) => (cpPointer = e.target), { passive: true });
 document.addEventListener("paste", (e) => {
   if ($("view-copy").hidden) return;
   // 📋 북마크가 복사해 둔 상세페이지 글을 붙여넣으면 그대로 진행한다
@@ -603,6 +618,13 @@ document.addEventListener("paste", (e) => {
   const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
   if (!files.length) return;
   e.preventDefault();
+  const dir = $("cp-direct");
+  const inCap = dir.open && ((cpPointer && dir.contains(cpPointer)) || dir.contains(document.activeElement));
+  if (!inCap) {
+    setRefUpload(files[0]);
+    toast("참고할 광고 이미지를 붙여넣었어요");
+    return;
+  }
   S.cp.captures.push(...files);
   renderCaptures();
   toast(`캡처 ${files.length}장을 붙여넣었어요`);
@@ -762,6 +784,7 @@ async function enterCopy() {
   const st = makeStatus($("cp-status"), "파트 1에서 가져온 레퍼런스를 읽는 중…");
   try {
     const [res, meta] = await E.referenceStructure(ref.image, attrsText);
+    if (S.copyRef !== ref) return; // 읽는 동안 다른 이미지로 바꿨으면 버린다
     p2.ref = res;
     (p2.usage = p2.usage || []).push(["레퍼런스 구조", meta]);
     // 레퍼런스는 대개 다른 브랜드 광고라, 이미지에 보이는 브랜드·제품명으로 칸을 채우지 않는다
@@ -832,7 +855,7 @@ async function makeCopies(st) {
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
-  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null });
+  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null, refShown: refStruct && Object.keys(refStruct).length ? refShownInfo(p2) : null });
 }
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
@@ -843,6 +866,13 @@ function namesFromTitle(title) {
   const words = t.split(" ");
   if (words.length < 2) return { brand: t, product: "" };
   return { brand: words[0], product: words.slice(1).join(" ") };
+}
+
+/** 결과에 보여 줄 레퍼런스 이미지와 출처 */
+function refShownInfo(p2) {
+  const part = (S.copyRef && S.copyRef.image) || p2.refUpload;
+  const img = part && part.image ? `data:${part.mime || "image/jpeg"};base64,${part.image}` : "";
+  return { img, from: S.copyRef ? "레퍼런스 키워드에서 분석한 이미지" : "직접 올린 이미지" };
 }
 
 async function runCopy() {
@@ -1139,6 +1169,14 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   return card;
 }
 
+// 참고한 레퍼런스 이미지: 눌러서 크게/작게
+$("cp-copies").addEventListener("click", (e) => {
+  const t = e.target.closest(".ref-thumb");
+  if (!t) return;
+  const big = t.classList.toggle("big");
+  t.setAttribute("aria-label", big ? "레퍼런스 이미지 작게 보기" : "참고한 레퍼런스 이미지 크게 보기");
+});
+
 function renderCopies() {
   const p2 = S.p2;
   const copies = p2.copies;
@@ -1149,9 +1187,12 @@ function renderCopies() {
   const nWarn = copies.filter((c) => c.status !== "확인됨").length;
   let h = `<div class="gap-48"></div><div class="lt-section"><h2>광고 카피</h2><span class="cap">소구점마다 1개 · 검증 필요 ${nWarn}개</span></div>`;
   if (p2.refUsed) {
-    h += `<div class="ref-used"><b>참고한 레퍼런스 구조</b> ${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}`;
-    if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)}</span>`).join(" → ")}</div>`;
-    h += "</div>";
+    const rs = p2.refShown || {};
+    h += `<div class="ref-used${rs.img ? " has-img" : ""}">`;
+    if (rs.img) h += `<button class="ref-thumb" type="button" aria-label="참고한 레퍼런스 이미지 크게 보기"><img src="${rs.img}" alt="참고한 레퍼런스 이미지"></button>`;
+    h += `<div class="ref-body"><b>참고한 레퍼런스</b>${rs.from ? `<span class="ref-from">${esc(rs.from)}</span>` : ""}<p>${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}</p>`;
+    if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)} ${x.chars}자</span>`).join(" → ")}</div>`;
+    h += "</div></div>";
   }
   if (picks.length) {
     h += '<div class="picks"><b>먼저 테스트할 2개</b><ol>';
