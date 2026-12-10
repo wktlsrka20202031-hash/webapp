@@ -5,6 +5,8 @@ import * as E from "./engine.js";
 import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES, SAMPLE_PICKS } from "./samples.js";
 
 const $ = (id) => document.getElementById(id);
+// 시험 기능(디자인 시안)은 주소에 ?beta=1 이 있을 때만 보인다
+const BETA = new URLSearchParams(location.search).has("beta");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const S = {
@@ -1168,6 +1170,19 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   cp.textContent = "복사";
   cp.onclick = () => copyText(E.formatCopy(c));
   tools.appendChild(cp);
+  if (BETA) {
+    // 시험 기능: ?beta=1 주소에서만 보인다
+    const ds = document.createElement("button");
+    ds.type = "button";
+    ds.className = "btn-ghost sm design-btn";
+    ds.textContent = "🎨 디자인 시안 만들기";
+    ds.onclick = async () => {
+      const D = await import("./design.js");
+      const p2 = S.p2;
+      D.openStudio({ copy: c, layout: p2.refLayout || null, brand: p2.brand, product: p2.product, tiles: p2.tiles || [] });
+    };
+    tools.appendChild(ds);
+  }
   card.appendChild(tools);
   return card;
 }
