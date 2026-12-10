@@ -179,7 +179,8 @@ async function isBlocked(tabId) {
         const txt = (document.body ? document.body.innerText : "").slice(0, 3000);
         const pw = [...document.querySelectorAll('input[type="password"]')].some((i) => i.offsetParent !== null);
         const short = txt.replace(/\s+/g, "").length < 1500; // 로그인·보안 화면은 글자가 적다
-        return (pw && short) || /보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|captcha|접속이\s?일시적으로\s?제한/i.test(txt) && short;
+        const capFrame = [...document.querySelectorAll("iframe")].some((f) => /captcha|turnstile|challenges\.cloudflare|hcaptcha|recaptcha/i.test(f.src || ""));
+        return capFrame || (pw && short) || (/보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|사람입니다|사람인지\s?확인|not\s?a\s?robot|verify\s?you\s?are\s?human|captcha|접속이\s?일시적으로\s?제한/i.test(txt) && short);
       },
     })
     .catch(() => [{}]);
@@ -322,8 +323,14 @@ function showCaptureBar() {
     </div>
   </div>`;
   const $ = (s) => root.querySelector(s);
+  const isVerify = () => {
+    if ([...document.querySelectorAll("iframe")].some((f) => /captcha|turnstile|challenges\.cloudflare|hcaptcha|recaptcha/i.test(f.src || ""))) return true;
+    const txt = (document.body ? document.body.innerText : "").slice(0, 3000);
+    return txt.replace(/\s+/g, "").length < 1500 && /보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|사람입니다|사람인지\s?확인|not\s?a\s?robot|verify\s?you\s?are\s?human|captcha/i.test(txt);
+  };
   const kind = () => {
     const h = location.hostname, path = location.pathname;
+    if (isVerify()) return "verify";
     const naverish = /(^|\.)shopping\.naver\.com$/.test(h) || /^(localhost|127\.0\.0\.1)$/.test(h);
     if (/(^|\.)coupang\.com$/.test(h)) return "coupang";
     if (naverish && /\/catalog\//.test(path)) return "catalog";
@@ -334,6 +341,7 @@ function showCaptureBar() {
     search: { cls: "", tag: "1단계 · 상품 고르기", title: "광고할 상품을 눌러 주세요", desc: "스마트스토어나 브랜드 공식몰 상품을 고르면 상세페이지가 가장 잘 나와요.", go: false },
     catalog: { cls: "warn", tag: "가격비교 페이지", title: "판매처를 하나 골라 주세요", desc: "여기는 여러 판매처를 모은 가격비교 페이지라 상세페이지가 다 나오지 않아요. 아래 판매처 목록에서 브랜드 공식몰이나 스마트스토어를 눌러 주세요.", go: false },
     coupang: { cls: "stop", tag: "캡처할 수 없는 곳", title: "쿠팡은 캡처가 막혀 있어요", desc: "뒤로 가서 다른 판매처의 상품 페이지를 골라 주세요.", go: false },
+    verify: { cls: "warn", tag: "보안 확인", title: "‘사람입니다’를 직접 눌러 주세요", desc: "보안 확인은 도우미가 대신 누를 수 없어요. 확인을 마치면 이 안내가 저절로 바뀌고, 이어서 상품을 고르면 돼요. 창을 닫지 마세요.", go: false },
     product: { cls: "", tag: "2단계 · 캡처하기", title: "이 상품이 맞나요?", desc: "광고할 상품의 상세페이지가 맞으면 아래 버튼을 눌러 주세요. 누르기 전에는 다른 페이지를 둘러봐도 캡처하지 않아요.", go: true },
   };
   let shown = "";
