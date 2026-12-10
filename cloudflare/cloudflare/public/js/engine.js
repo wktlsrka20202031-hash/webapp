@@ -185,12 +185,12 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
   chars는 그 칸의 글자 수(공백 제외), lines는 줄 수, style은 일반적인 설명입니다. (예: "핵심 명사 하나에 # 강조", "숫자를 크게 강조", "질문형", "감탄형 구어체")
   style에도 레퍼런스 문구를 옮겨 적지 마세요.
   디자인 시안을 만들 수 있게 칸마다 위치와 색도 적습니다(이미지가 없으면 생략):
-  box는 [x, y, w, h]로, 이미지 왼쪽 위를 0, 오른쪽 아래를 100으로 본 그 칸 글자 영역의 위치와 크기(%)입니다.
+  box_2d는 그 칸(배지·말풍선·버튼이면 그 모양 전체)의 위치를 [ymin, xmin, ymax, xmax]로 적고, 이미지 크기를 0~1000으로 본 값입니다. 글자 크기를 그대로 살릴 수 있게 정확히 적으세요.
   color는 글자색, bg는 글자 뒤 배지·말풍선·버튼의 배경색(없으면 ""), 모두 "#RRGGBB". align은 "left"/"center"/"right", bold는 굵은 글씨면 true.
 - layout: 이미지 전체 배치입니다(이미지가 없으면 null).
   ratio는 가로÷세로 비율(예: 1, 0.8). bg_color는 배경의 대표 색. bg_prompt는 글자·로고·제품을 뺀 배경만 묘사한 영어 문장(예: "soft pastel yellow studio backdrop with gentle shadows, minimal, clean"). 
-  product_box는 제품(또는 주인공 사진)이 차지하는 위치 [x, y, w, h](%), 없으면 null. product_desc는 제품이 놓인 방식을 영어로 짧게(예: "product bottles grouped at bottom right on a table").
-JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box":[5,5,30,6],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box":[50,55,45,40],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
+  product_box_2d는 제품(패키지·본품)이 차지하는 위치 [ymin, xmin, ymax, xmax](0~1000), 없으면 null. product_desc는 제품이 놓인 방식을 영어로 짧게(예: "product bottles grouped at bottom right on a table").
+JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box_2d":[50,50,110,350],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box_2d":[550,500,950,950],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
 function normRole(r) {
@@ -554,6 +554,13 @@ export async function referenceStructure(image, attrsText, onWait) {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/** Gemini 위치 형식 [ymin, xmin, ymax, xmax](0~1000)을 [x, y, w, h](%)로 */
+function fromBox2d(b) {
+  if (!Array.isArray(b) || b.length !== 4) return null;
+  const [y0, x0, y1, x1] = b.map(Number);
+  if (![y0, x0, y1, x1].every(Number.isFinite) || y1 <= y0 || x1 <= x0) return null;
+  return cleanBox([x0 / 10, y0 / 10, (x1 - x0) / 10, (y1 - y0) / 10]);
+}
 function cleanBox(b) {
   if (!Array.isArray(b) || b.length !== 4) return null;
   const [x, y, w, h] = b.map(Number);
@@ -562,7 +569,7 @@ function cleanBox(b) {
 }
 function designOfSlot(x) {
   return {
-    box: cleanBox(x.box),
+    box: fromBox2d(x.box_2d) || cleanBox(x.box),
     color: HEX.test(String(x.color || "")) ? x.color : "",
     bg: HEX.test(String(x.bg || "")) ? x.bg : "",
     align: ["left", "center", "right"].includes(x.align) ? x.align : "",
@@ -578,16 +585,18 @@ function cleanLayout(l, slotDesigns) {
     ratio: Number.isFinite(ratio) && ratio > 0.4 && ratio < 2.5 ? ratio : 1,
     bg_color: HEX.test(String(l.bg_color || "")) ? l.bg_color : "",
     bg_prompt: String(l.bg_prompt || "").slice(0, 400),
-    product_box: cleanBox(l.product_box),
+    product_box: fromBox2d(l.product_box_2d) || cleanBox(l.product_box),
     product_desc: String(l.product_desc || "").slice(0, 200),
     slots: slotDesigns,
   };
 }
 
-const PRODUCT_FIND_SYSTEM = `상세페이지 이미지 조각들에서 광고에 쓸 제품 사진을 찾습니다.
-제품(패키지·본품)이 크고 선명하게 나온 사진 영역 하나를 고르세요. 글자 설명이 많은 영역, 사람 얼굴만 있는 영역, 표·아이콘은 피합니다.
-JSON으로만: {"index":0,"box":[x,y,w,h],"reason":""}
-index는 조각 번호(0부터), box는 그 조각에서 제품 사진 영역의 위치(왼쪽 위 0, 오른쪽 아래 100, %). 마땅한 사진이 없으면 index를 -1로.`;
+const PRODUCT_FIND_SYSTEM = `상세페이지 이미지 조각들을 보고 두 가지를 합니다.
+1) 광고에 쓸 제품 컷 하나를 고릅니다. 제품(패키지·본품)이 크고 선명하게, 되도록 단색 배경 위에 나온 컷을 고르세요. 사람·손·표·아이콘·설명 글이 많은 컷은 피합니다.
+   box_2d는 그 조각 안에서 '제품 자체'만 꼭 맞게 감싼 위치 [ymin, xmin, ymax, xmax](조각 크기를 0~1000으로 본 값)입니다. 주변 글자·배경·장식은 넣지 마세요.
+2) 상세페이지 전체의 톤앤매너를 정리합니다. palette는 상세페이지에서 많이 쓰인 대표 색 3개(배경색, 포인트색, 글자색 순서, "#RRGGBB"), mood는 분위기를 영어로 짧게(예: "bright, soft pastel, friendly baby care").
+JSON으로만: {"index":0,"box_2d":[0,0,1000,1000],"palette":["#FFFFFF","#FF8A00","#222222"],"mood":""}
+마땅한 제품 컷이 없으면 index를 -1로.`;
 
 /** 상세페이지 조각에서 제품 사진 영역을 찾는다 (무료 가벼운 모델) */
 export async function findProductShot(tiles, onWait) {
@@ -597,9 +606,11 @@ export async function findProductShot(tiles, onWait) {
   list.forEach((t, i) => parts.push({ text: `[조각 ${i}]` }, t));
   const [data] = await callJson(LITE_CHAIN, PRODUCT_FIND_SYSTEM, parts, { expect: "index", onWait });
   const i = Number(data.index);
-  const box = cleanBox(data.box);
-  if (!Number.isInteger(i) || i < 0 || i >= list.length || !box) return null;
-  return { index: i, box };
+  const box = fromBox2d(data.box_2d) || cleanBox(data.box);
+  const palette = (Array.isArray(data.palette) ? data.palette : []).filter((c) => HEX.test(String(c))).slice(0, 3);
+  const mood = String(data.mood || "").slice(0, 160);
+  if (!Number.isInteger(i) || i < 0 || i >= list.length || !box) return { index: -1, palette, mood };
+  return { index: i, box, palette, mood };
 }
 
 // ------------------------------------------------------------- 규칙 검사 ----

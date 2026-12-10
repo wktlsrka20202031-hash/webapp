@@ -3,6 +3,11 @@
 import { api, apiJson } from "./api.js";
 
 const SIZES = { "1:1": [1080, 1080], "4:5": [1080, 1350] };
+/** 지금 시안 크기. "ref"면 레퍼런스 비율 그대로 (가로 1080) */
+function dims() {
+  if (st.size === "ref") return [1080, Math.round(Math.min(1920, Math.max(540, 1080 / (st.ratio || 1))) / 2) * 2];
+  return SIZES[st.size];
+}
 const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const FONT_CSS = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
 const PILL_ROLES = new Set(["라벨", "혜택 배지", "CTA", "말풍선"]);
@@ -167,7 +172,7 @@ function styleFor(role, pal, d) {
   return S;
 }
 
-function buildState({ copy, layout, brand, product, tiles }) {
+function buildState({ copy, layout, brand, product, tiles, refImg }) {
   const L = layout || null;
   const hasRef = Boolean(L);
   const pal = paletteFrom((L && L.bg_color) || "#E6EEF5");
@@ -196,7 +201,10 @@ function buildState({ copy, layout, brand, product, tiles }) {
   });
   const ratio = L && L.ratio ? L.ratio : 1;
   return {
-    size: ratio < 0.9 ? "4:5" : "1:1",
+    size: L ? "ref" : "1:1",
+    ratio,
+    refImg: refImg || null,
+    tone: null,
     brand,
     product,
     pal,
@@ -321,24 +329,11 @@ function drawProduct(ctx, W, H) {
   const s2 = Math.min(bw / p.img.width, bh / p.img.height);
   const iw = p.img.width * s2, ih = p.img.height * s2;
   const ix = bx + (bw - iw) / 2, iy = by + (bh - ih);
-  const melt = !p.card && p.blend && p.lightBg && luminance(st.bg.color) > 0.5;
-  // 바닥 그림자
-  ctx.save();
-  const sh = ctx.createRadialGradient(ix + iw / 2, iy + ih, 0, ix + iw / 2, iy + ih, iw * 0.55);
-  sh.addColorStop(0, "rgba(0,0,0,.22)");
-  sh.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = sh;
-  ctx.translate(0, 0);
-  ctx.scale(1, 0.16);
-  ctx.beginPath();
-  ctx.arc(ix + iw / 2, (iy + ih) / 0.16, iw * 0.55, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  if (p.card || !melt) {
-    // 흰 배경이 아닌 사진(연출컷)은 둥근 사진으로
+  if (p.card) {
+    // 누끼를 못 딴 연출컷은 둥근 사진으로
     const r = Math.min(iw, ih) * 0.06;
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.16)";
+    ctx.shadowColor = "rgba(0,0,0,.18)";
     ctx.shadowBlur = 36;
     ctx.shadowOffsetY = 18;
     roundRect(ctx, ix, iy, iw, ih, r);
@@ -350,13 +345,28 @@ function drawProduct(ctx, W, H) {
     ctx.clip();
     ctx.drawImage(p.img, ix, iy, iw, ih);
     ctx.restore();
-  } else {
-    // 흰 배경 제품 컷은 '곱하기'로 배경에 녹인다 (흰 네모가 뜨지 않게)
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(p.img, ix, iy, iw, ih);
-    ctx.restore();
+    return;
   }
+  // 누끼: 바닥에 닿는 짙은 그림자 + 모양을 따라가는 옅은 그림자
+  ctx.save();
+  const cy = iy + ih;
+  const rx = iw * 0.48, ry = Math.max(6, ih * 0.035);
+  const g = ctx.createRadialGradient(ix + iw / 2, cy, 0, ix + iw / 2, cy, rx);
+  g.addColorStop(0, "rgba(0,0,0,.28)");
+  g.addColorStop(0.6, "rgba(0,0,0,.10)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(ix + iw / 2, cy - ry * 0.2, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.20)";
+  ctx.shadowBlur = Math.max(18, iw * 0.06);
+  ctx.shadowOffsetX = iw * 0.02;
+  ctx.shadowOffsetY = ih * 0.025;
+  ctx.drawImage(p.img, ix, iy, iw, ih);
+  ctx.restore();
 }
 
 /** 한 줄을 그리면서 #단어 뒤에 형광펜 띠를 깐다 */
@@ -468,7 +478,7 @@ function drawLayer(ctx, L, W, H) {
 
 /** 시안 전체를 canvas에 그린다. guides=true면 고른 칸 테두리도 (내려받기에는 안 그림) */
 function render(canvas, guides = true) {
-  const [W, H] = SIZES[st.size];
+  const [W, H] = dims();
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -526,6 +536,73 @@ function bitmapToBlob(bmp, maxSide = 1024) {
   return new Promise((r) => c.toBlob(r, "image/png"));
 }
 
+/** 단색(밝은) 배경 제품 컷에서 배경을 지운다: 가장자리에서 시작해 배경색과 비슷한 픽셀만 투명하게 (무료, 브라우저 안에서) */
+async function cutout(bmp) {
+  const s2 = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * s2), h = Math.round(bmp.height * s2);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0, w, h);
+  const img = x.getImageData(0, 0, w, h);
+  const d = img.data;
+  // 배경색 = 가장자리 픽셀의 평균
+  let br = 0, bg2 = 0, bb = 0, n = 0;
+  const edge = (i) => ((br += d[i]), (bg2 += d[i + 1]), (bb += d[i + 2]), n++);
+  for (let i = 0; i < w; i++) edge(i * 4), edge(((h - 1) * w + i) * 4);
+  for (let j = 0; j < h; j++) edge(j * w * 4), edge((j * w + w - 1) * 4);
+  br /= n; bg2 /= n; bb /= n;
+  // 가장자리 색이 고르지 않으면(연출컷) 오리지 않는다
+  let spread = 0;
+  for (let i = 0; i < w; i += 4) spread += Math.abs(d[i * 4] - br) + Math.abs(d[i * 4 + 1] - bg2) + Math.abs(d[i * 4 + 2] - bb);
+  if (spread / (w / 4) > 45) return null;
+  const tol = 38;
+  const near = (p) => Math.abs(d[p] - br) + Math.abs(d[p + 1] - bg2) + Math.abs(d[p + 2] - bb) < tol * 2.2;
+  const seen = new Uint8Array(w * h);
+  const stack = [];
+  for (let i = 0; i < w; i++) stack.push(i, (h - 1) * w + i);
+  for (let j = 0; j < h; j++) stack.push(j * w, j * w + w - 1);
+  while (stack.length) {
+    const k = stack.pop();
+    if (seen[k]) continue;
+    seen[k] = 1;
+    if (!near(k * 4)) continue;
+    d[k * 4 + 3] = 0;
+    const px = k % w, py = (k / w) | 0;
+    if (px > 0) stack.push(k - 1);
+    if (px < w - 1) stack.push(k + 1);
+    if (py > 0) stack.push(k - w);
+    if (py < h - 1) stack.push(k + w);
+  }
+  // 경계 부드럽게: 투명 픽셀 옆 픽셀은 반투명
+  for (let k = 0; k < w * h; k++) {
+    if (d[k * 4 + 3] === 0) continue;
+    const px = k % w, py = (k / w) | 0;
+    let t = 0;
+    if (px > 0 && d[(k - 1) * 4 + 3] === 0) t++;
+    if (px < w - 1 && d[(k + 1) * 4 + 3] === 0) t++;
+    if (py > 0 && d[(k - w) * 4 + 3] === 0) t++;
+    if (py < h - 1 && d[(k + w) * 4 + 3] === 0) t++;
+    if (t) d[k * 4 + 3] = 255 - t * 50;
+  }
+  // 남은 제품 영역만 꼭 맞게 자른다
+  let x0 = w, y0 = h, x1 = 0, y1 = 0, kept = 0;
+  for (let k = 0; k < w * h; k++) {
+    if (d[k * 4 + 3] > 40) {
+      const px = k % w, py = (k / w) | 0;
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (py < y0) y0 = py;
+      if (py > y1) y1 = py;
+      kept++;
+    }
+  }
+  if (kept < w * h * 0.04 || kept > w * h * 0.97) return null; // 거의 다 지워졌거나 하나도 못 지웠으면 실패
+  x.putImageData(img, 0, 0);
+  return createImageBitmap(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
+
 /** 무료 이미지 AI 호출. images가 있으면 합성(편집), 없으면 새로 그린다 */
 async function aiImage(prompt, { w = 1024, h = 1024, images = [] } = {}) {
   const fd = new FormData();
@@ -545,8 +622,11 @@ async function aiImage(prompt, { w = 1024, h = 1024, images = [] } = {}) {
   return b64ToBitmap(r.data.image);
 }
 
+/** AI 이미지 크기: 시안 비율에 맞춘 약 1메가픽셀 (16의 배수) */
 function aiDims() {
-  return st.size === "4:5" ? [896, 1120] : [1024, 1024];
+  const [W, H] = dims();
+  const k = Math.sqrt((1024 * 1024) / (W * H));
+  return [Math.round((W * k) / 16) * 16, Math.round((H * k) / 16) * 16];
 }
 
 // ------------------------------------------------------------------ 편집기 화면 ----
@@ -593,8 +673,10 @@ function note(msg, bad = false) {
 
 function panelHtml() {
   const L = st.layers.find((l) => l.id === st.sel);
-  let h = `<section class="st-sec"><h4>크기</h4><div class="st-seg">${Object.keys(SIZES)
-    .map((k) => `<button type="button" data-size="${k}" aria-pressed="${st.size === k}">${k === "1:1" ? "1080×1080" : "1080×1350"}</button>`)
+  const sizeKeys = (st.refImg || st.hasRef ? ["ref"] : []).concat(Object.keys(SIZES));
+  const sizeLabel = (k) => (k === "ref" ? "레퍼런스 비율" : k === "1:1" ? "1080×1080" : "1080×1350");
+  let h = `<section class="st-sec"><h4>크기</h4><div class="st-seg">${sizeKeys
+    .map((k) => `<button type="button" data-size="${k}" aria-pressed="${st.size === k}">${sizeLabel(k)}</button>`)
     .join("")}</div></section>`;
   if (L) {
     h += `<section class="st-sec st-edit"><h4>${esc(L.role)} <button type="button" class="btn-link inline" data-act="desel">닫기</button></h4>
@@ -609,7 +691,7 @@ function panelHtml() {
     ${p.img ? `<p class="st-cap">${esc(p.from || "제품 사진")}${p.hidden ? " · 배경에 합성됨" : ""}</p>` : `<p class="st-cap">제품 사진이 없어요. 올리거나 붙여넣어 주세요.</p>`}
     <div class="st-btns"><button type="button" class="btn-ghost sm-btn" data-act="prod-up">사진 올리기</button>${st.tiles.length ? `<button type="button" class="btn-ghost sm-btn" data-act="prod-find" data-ai>상세페이지에서 찾기</button>` : ""}</div>
     ${p.img ? `<label class="st-row"><span>크기</span><input type="range" id="st-pscale" min="0.4" max="1.6" step="0.05" value="1"></label>
-    <label class="st-chk"><input type="checkbox" id="st-card" ${p.card ? "checked" : ""}>사진 그대로 카드로 넣기</label>${p.lightBg ? `<p class="st-cap">흰 배경 사진이라 배경에 자연스럽게 녹여 넣었어요.</p>` : ""}
+    <label class="st-chk"><input type="checkbox" id="st-card" ${p.card ? "checked" : ""}>사진 그대로 카드로 넣기</label>${p.card && !p.cut ? `<p class="st-cap">배경이 복잡한 사진이라 누끼를 따지 못했어요. 흰 배경 제품 사진을 넣으면 깔끔하게 오려져요.</p>` : ""}
     <div class="st-btns"><button type="button" class="btn-ghost sm-btn" data-act="blend" data-ai>AI로 배경에 자연스럽게 합성</button>${p.hidden ? `<button type="button" class="btn-link inline" data-act="unblend">합성 되돌리기</button>` : ""}</div>
     <p class="st-cap">합성은 AI가 다시 그려서 제품 글씨가 조금 바뀔 수 있어요. 꼭 확인하세요.</p>` : ""}
   </section>`;
@@ -714,19 +796,22 @@ function pickFile(cb) {
 async function setProductFromBlob(blob, from) {
   const bmp = await blobToBitmap(blob);
   if (!bmp) return note("이미지를 읽지 못했어요", true);
-  setProductImage(bmp, from);
+  await setProductImage(bmp, from);
   st.sel = "prod";
   renderPanel();
   redraw();
 }
 
 /** 제품 사진을 넣고, 흰 배경 컷인지 보고, 레퍼런스 색이 없으면 제품 색으로 배경을 맞춘다 */
-function setProductImage(bmp, from) {
-  st.prod.img = bmp;
-  st.prod.from = from;
+async function setProductImage(bmp, from) {
+  const cut = await cutout(bmp).catch(() => null);
+  st.prod.img = cut || bmp;
+  st.prod.cut = Boolean(cut);
+  st.prod.card = !cut; // 누끼를 못 땄으면(연출컷) 둥근 사진으로
+  st.prod.from = from + (cut ? " · 배경을 지웠어요" : "");
   st.prod.hidden = false;
-  st.prod.lightBg = lightCorners(bmp);
-  if (!st.bg.userColor && !st.bg.img) {
+  st.prod.lightBg = false;
+  if (!st.bg.userColor && !st.bg.img && !(st.tone && st.tone.palette && st.tone.palette.length)) {
     const tint = tintFromImage(bmp);
     if (tint) applyPalette(tint);
   }
@@ -749,9 +834,10 @@ async function findProduct() {
   try {
     const E = await import("./engine.js");
     const hit = await E.findProductShot(st.tiles);
-    if (!hit) throw new Error("마땅한 제품 사진을 찾지 못했어요. 사진을 올리거나 붙여넣어 주세요.");
+    if (hit && (hit.palette.length || hit.mood)) applyTone(hit);
+    if (!hit || hit.index < 0) throw new Error("마땅한 제품 사진을 찾지 못했어요. 사진을 올리거나 붙여넣어 주세요.");
     const bmp = await partToBitmap(st.tiles[hit.index]);
-    setProductImage(await cropBitmap(bmp, hit.box), "상세페이지에서 찾은 사진");
+    await setProductImage(await cropBitmap(bmp, hit.box), "상세페이지에서 찾은 사진");
     setBusy("");
     renderPanel();
     redraw();
@@ -761,13 +847,50 @@ async function findProduct() {
   }
 }
 
+/** 상세페이지 톤앤매너(대표 색·분위기)를 시안에 반영한다. 레퍼런스가 색을 정했으면 배경색은 레퍼런스를 따른다 */
+function applyTone(t) {
+  st.tone = t;
+  const pal = (t.palette || []).filter(Boolean);
+  if (!st.bg.userColor && pal.length) {
+    // 상세페이지 대표 배경색이 흰색에 가까우면 포인트색을 아주 연하게
+    let base = pal[0];
+    if (luminance(base) > 0.88 && pal[1]) {
+      const [h2, s3] = rgbToHsl(hexToRgb(pal[1]));
+      base = hsl(h2, Math.min(0.55, Math.max(0.3, s3)), 0.92);
+    }
+    applyPalette(base);
+  }
+  if (pal[1]) {
+    // CTA·강조는 상세페이지 포인트색
+    const old = st.pal.accent;
+    st.pal.accent = pal[1];
+    for (const L of st.layers) if (L.role === "CTA" && L.bg === old) ((L.bg = pal[1]), (L.color = readableOn(pal[1])));
+  }
+  renderPanel();
+  redraw();
+}
+
+/** 배경 설명: 레퍼런스 분위기 + 상세페이지 톤앤매너 */
+function bgPrompt() {
+  const own = (st.bg.prompt || "").trim();
+  const tone = st.tone ? `Color palette from the product's detail page: ${(st.tone.palette || []).join(", ")}. Mood: ${st.tone.mood || ""}.` : "";
+  return [own || "clean advertising backdrop with soft natural light", tone].filter(Boolean).join(" ");
+}
+
 async function makeBackground() {
-  const prompt = (st.bg.prompt || "").trim() || "soft clean studio backdrop with gentle light, minimal, pastel tone";
   setBusy("AI가 배경을 그리는 중… (10~30초)");
   try {
     const [w, h] = aiDims();
-    const full = `${prompt}. Background only for an advertisement, leave clean empty space for text. No text, no letters, no logo, no watermark, no product, no packaging.`;
-    st.bg.img = await aiImage(full, { w, h });
+    const rules = "Background only for an advertisement. Leave clean empty space for text and the product. No text, no letters, no numbers, no logo, no watermark, no product, no packaging, no people, no stickers.";
+    let images = [];
+    let full;
+    if (st.refImg && st.refImg.image) {
+      // 레퍼런스 이미지를 분위기 참고용으로 같이 넘긴다 (문구·제품은 지우고 색감·조명·재질만)
+      const b = await (await fetch(`data:${st.refImg.mime || "image/jpeg"};base64,${st.refImg.image}`)).blob();
+      images = [await bitmapToBlob(await blobToBitmap(b), 1024)];
+      full = `Use the first image only as a mood reference. Create a new, empty advertising background with a similar color mood, lighting, materials and depth as the first image. ${bgPrompt()} ${rules}`;
+    } else full = `${bgPrompt()}. ${rules}`;
+    st.bg.img = await aiImage(full, { w, h, images });
     st.prod.hidden = false;
     st.bg.prev = null;
     setBusy("");
@@ -817,7 +940,7 @@ async function download() {
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  const name = `광고시안 ${st.brand || ""} ${st.product || ""} ${st.size === "1:1" ? "1080x1080" : "1080x1350"}`.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim();
+  const name = `광고시안 ${st.brand || ""} ${st.product || ""} ${dims().join("x")}`.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim();
   a.download = name + ".png";
   document.body.appendChild(a);
   a.click();
@@ -872,9 +995,10 @@ export async function openStudio(opts) {
   dlg.showModal();
   await loadFont();
   redraw();
-  // 상세페이지 조각이 있으면 제품 사진을 자동으로 찾아 둔다
-  if (!st.prod.img && st.tiles.length) findProduct();
+  // 상세페이지에서 제품 누끼와 톤앤매너를 찾고, 그다음 레퍼런스 분위기의 배경을 한 번 자동으로 그린다
+  if (!st.prod.img && st.tiles.length) await findProduct();
+  if (!st.bg.img && (st.refImg || st.tone)) makeBackground();
 }
 
 // 시험용
-export const _test = { buildState, render, get state() { return st; } };
+export const _test = { buildState, render, cutout, get state() { return st; } };
