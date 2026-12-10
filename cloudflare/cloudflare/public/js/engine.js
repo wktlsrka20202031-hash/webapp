@@ -184,7 +184,13 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
   text에는 그 칸에 보이는 글자를 그대로 적습니다(글자 수를 정확히 세는 데만 쓰고, 카피 작성에는 전달되지 않습니다). 줄이 바뀌면 \n을 넣습니다.
   chars는 그 칸의 글자 수(공백 제외), lines는 줄 수, style은 일반적인 설명입니다. (예: "핵심 명사 하나에 # 강조", "숫자를 크게 강조", "질문형", "감탄형 구어체")
   style에도 레퍼런스 문구를 옮겨 적지 마세요.
-JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":""}]},"reference_text":"...","visible_brand":"","visible_product":""}`;
+  디자인 시안을 만들 수 있게 칸마다 위치와 색도 적습니다(이미지가 없으면 생략):
+  box는 [x, y, w, h]로, 이미지 왼쪽 위를 0, 오른쪽 아래를 100으로 본 그 칸 글자 영역의 위치와 크기(%)입니다.
+  color는 글자색, bg는 글자 뒤 배지·말풍선·버튼의 배경색(없으면 ""), 모두 "#RRGGBB". align은 "left"/"center"/"right", bold는 굵은 글씨면 true.
+- layout: 이미지 전체 배치입니다(이미지가 없으면 null).
+  ratio는 가로÷세로 비율(예: 1, 0.8). bg_color는 배경의 대표 색. bg_prompt는 글자·로고·제품을 뺀 배경만 묘사한 영어 문장(예: "soft pastel yellow studio backdrop with gentle shadows, minimal, clean"). 
+  product_box는 제품(또는 주인공 사진)이 차지하는 위치 [x, y, w, h](%), 없으면 null. product_desc는 제품이 놓인 방식을 영어로 짧게(예: "product bottles grouped at bottom right on a table").
+JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box":[5,5,30,6],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box":[50,55,45,40],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
 function normRole(r) {
@@ -509,6 +515,8 @@ export async function referenceStructure(image, attrsText, onWait) {
         chars: Math.min(40, Math.max(1, counted || Math.round(Number(x.chars) || 10))),
         lines: Math.min(3, Math.max(1, t ? t.split("\n").filter((l) => l.trim()).length : Math.round(Number(x.lines) || 1))),
         style: String(x.style || "").slice(0, 60),
+        // 디자인 시안용 위치·색 (카피 작성에는 넘기지 않는다)
+        design: designOfSlot(x),
         };
       })
       .slice(0, 8);
@@ -529,10 +537,69 @@ export async function referenceStructure(image, attrsText, onWait) {
       }
     }
   }
+  // 디자인 정보는 카피 작성 프롬프트로 가지 않게 structure 밖으로 뺀다
+  const slotDesigns = (structure.slots || []).map((x) => x.design);
+  if (structure.slots) structure.slots = structure.slots.map(({ design, ...rest }) => rest);
   return [
-    { structure, reference_text: refText, visible_brand: String(data.visible_brand || "").trim(), visible_product: String(data.visible_product || "").trim() },
+    {
+      structure,
+      reference_text: refText,
+      visible_brand: String(data.visible_brand || "").trim(),
+      visible_product: String(data.visible_product || "").trim(),
+      layout: cleanLayout(data.layout, slotDesigns),
+    },
     meta,
   ];
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function cleanBox(b) {
+  if (!Array.isArray(b) || b.length !== 4) return null;
+  const [x, y, w, h] = b.map(Number);
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  return [clamp(x, 0, 98), clamp(y, 0, 98), clamp(w, 2, 100), clamp(h, 1.5, 100)];
+}
+function designOfSlot(x) {
+  return {
+    box: cleanBox(x.box),
+    color: HEX.test(String(x.color || "")) ? x.color : "",
+    bg: HEX.test(String(x.bg || "")) ? x.bg : "",
+    align: ["left", "center", "right"].includes(x.align) ? x.align : "",
+    bold: x.bold === true || x.bold === "true",
+  };
+}
+/** 레퍼런스의 배치·색 (디자인 시안용). 칸 위치를 못 읽었으면 null */
+function cleanLayout(l, slotDesigns) {
+  if (!l || typeof l !== "object") return null;
+  if (!slotDesigns.some((d) => d && d.box)) return null;
+  const ratio = Number(l.ratio);
+  return {
+    ratio: Number.isFinite(ratio) && ratio > 0.4 && ratio < 2.5 ? ratio : 1,
+    bg_color: HEX.test(String(l.bg_color || "")) ? l.bg_color : "",
+    bg_prompt: String(l.bg_prompt || "").slice(0, 400),
+    product_box: cleanBox(l.product_box),
+    product_desc: String(l.product_desc || "").slice(0, 200),
+    slots: slotDesigns,
+  };
+}
+
+const PRODUCT_FIND_SYSTEM = `상세페이지 이미지 조각들에서 광고에 쓸 제품 사진을 찾습니다.
+제품(패키지·본품)이 크고 선명하게 나온 사진 영역 하나를 고르세요. 글자 설명이 많은 영역, 사람 얼굴만 있는 영역, 표·아이콘은 피합니다.
+JSON으로만: {"index":0,"box":[x,y,w,h],"reason":""}
+index는 조각 번호(0부터), box는 그 조각에서 제품 사진 영역의 위치(왼쪽 위 0, 오른쪽 아래 100, %). 마땅한 사진이 없으면 index를 -1로.`;
+
+/** 상세페이지 조각에서 제품 사진 영역을 찾는다 (무료 가벼운 모델) */
+export async function findProductShot(tiles, onWait) {
+  const list = (tiles || []).slice(0, 8);
+  if (!list.length) return null;
+  const parts = [];
+  list.forEach((t, i) => parts.push({ text: `[조각 ${i}]` }, t));
+  const [data] = await callJson(LITE_CHAIN, PRODUCT_FIND_SYSTEM, parts, { expect: "index", onWait });
+  const i = Number(data.index);
+  const box = cleanBox(data.box);
+  if (!Number.isInteger(i) || i < 0 || i >= list.length || !box) return null;
+  return { index: i, box };
 }
 
 // ------------------------------------------------------------- 규칙 검사 ----

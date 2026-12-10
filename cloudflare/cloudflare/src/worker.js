@@ -11,6 +11,7 @@
  *   POST /api/gemini?model=…   Gemini generateContent 호출 (요청 본문을 그대로 전달)
  *   GET  /api/fetch?url=…      상세페이지 HTML·이미지 가져오기
  *   GET  /api/naver?kind=…     네이버 검색 (API HUB → 예전 개발자센터 순서로 시도)
+ *   POST /api/image?model=…    디자인 시안용 이미지 만들기 (Workers AI 무료 사용량 안에서)
  */
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -51,6 +52,7 @@ export default {
       if (url.pathname === "/api/gemini" && request.method === "POST") return await gemini(request, env, url);
       if (url.pathname === "/api/fetch") return await proxyFetch(url, env);
       if (url.pathname === "/api/naver") return await naver(url, env);
+      if (url.pathname === "/api/image" && request.method === "POST") return await image(request, env, url);
       return json({ error: "NOT_FOUND" }, 404);
     } catch (e) {
       return json({ error: "SERVER", message: String(e && e.message ? e.message : e).slice(0, 300) }, 500);
@@ -131,6 +133,39 @@ async function gemini(request, env, url) {
     status: r.status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+// ------------------------------------------------------------ 이미지 만들기 ----
+// 무료 Workers AI. 본문은 읽지 않고 그대로 넘겨서 Worker CPU를 거의 쓰지 않는다
+//   model=klein  : FLUX.2 klein 4B. 브라우저가 만든 multipart(prompt, width, height, input_image_0…)를 그대로 전달 (제품 사진을 넣어 합성 가능)
+//   model=schnell: FLUX.1 schnell. JSON {prompt, steps} (정사각형만, 더 저렴) — klein이 안 될 때 대신 쓴다
+const IMAGE_MODELS = { klein: "@cf/black-forest-labs/flux-2-klein-4b", schnell: "@cf/black-forest-labs/flux-1-schnell" };
+async function image(request, env, url) {
+  if (!env.AI) return json({ error: "NO_AI", message: "Workers AI가 연결되지 않았어요" }, 500);
+  const key = url.searchParams.get("model") || "klein";
+  const model = IMAGE_MODELS[key];
+  if (!model) return json({ error: "BAD_MODEL" }, 400);
+  const len = Number(request.headers.get("content-length") || 0);
+  if (len > 10_000_000) return json({ error: "TOO_BIG", message: "이미지가 너무 커요" }, 413);
+  try {
+    let out;
+    if (key === "klein") {
+      const contentType = request.headers.get("content-type") || "";
+      if (!contentType.startsWith("multipart/form-data")) return json({ error: "BAD_BODY" }, 400);
+      out = await env.AI.run(model, { multipart: { body: request.body, contentType } });
+    } else {
+      const body = await request.json();
+      out = await env.AI.run(model, { prompt: String(body.prompt || "").slice(0, 2000), steps: Math.min(8, Math.max(1, Number(body.steps) || 4)) });
+    }
+    const b64 = out && typeof out.image === "string" ? out.image : "";
+    if (!b64) return json({ error: "NO_IMAGE", message: "이미지를 받지 못했어요" }, 502);
+    // 큰 문자열을 JSON.stringify 하지 않고 이어 붙여서 CPU를 아낀다 (base64에는 따옴표가 없다)
+    return new Response('{"image":"' + b64 + '"}', { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  } catch (e) {
+    const msg = String(e && e.message ? e.message : e);
+    const limit = /neuron|quota|limit|429|exceed|daily/i.test(msg);
+    return json({ error: limit ? "LIMIT" : "AI_ERROR", message: msg.slice(0, 300) }, limit ? 429 : 502);
+  }
 }
 
 // ------------------------------------------------------------- 상세페이지 ----
