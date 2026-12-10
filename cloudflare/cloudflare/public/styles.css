@@ -444,3 +444,12 @@ p.lt-lead{ max-width:36em; }
 .ref-body p{ margin:4px 0 0; }
 .ref-from{ display:inline-block; margin-left:8px; font-size:13px; color:var(--ink-3); word-break:keep-all; }
 @media (max-width:560px){ .ref-used.has-img{ flex-direction:column; } .ref-thumb{ width:160px; } }
+
+/* 참고할 광고 이미지 카드 (가져온 것·올린 것 공통) */
+.ref-card{ display:flex; gap:14px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:var(--radius-md); background:#fff; }
+.ref-card img{ flex:0 0 auto; width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+.ref-card-body{ min-width:0; display:flex; flex-direction:column; gap:3px; }
+.ref-card-body b{ font-size:15px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ref-card-body span{ font-size:14px; color:var(--ink-3); line-height:1.5; word-break:keep-all; }
+.ref-card-act{ display:flex; gap:12px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+.sm-btn{ padding:7px 12px; font-size:14px; min-height:36px; }
