@@ -7,19 +7,23 @@ const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun 
 const FONT_CSS = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
 const PILL_ROLES = new Set(["라벨", "혜택 배지", "CTA", "말풍선"]);
 
-// 레퍼런스 배치를 못 읽었을 때 쓰는 기본 배치 (%, 위에서 아래로)
+// 레퍼런스 배치를 못 읽었을 때 쓰는 기본 배치 (%) — 왼쪽 정렬 큰 제목 + 오른쪽 아래 큰 제품
+//  [라벨][라벨]
+//  메인 타이틀 (2줄, 크게)
+//  서브 카피
+//                 ( 할인 스티커 )
+//  [CTA]         [   제품   ]
 const DEFAULT_BOX = {
-  라벨: [7, 6, 30, 6],
-  "혜택 배지": [70, 6, 23, 8],
-  소제목: [10, 15, 80, 5],
-  "메인 타이틀": [8, 21, 84, 15],
-  "서브 카피": [10, 37, 80, 5],
-  말풍선: [62, 46, 30, 6],
-  CTA: [28, 88, 44, 7],
-  기타: [10, 82, 80, 4],
+  라벨: [7, 6.5, 40, 5.2],
+  소제목: [7, 12.5, 70, 4.6],
+  "메인 타이틀": [7, 17.5, 86, 20],
+  "서브 카피": [7, 39, 60, 4.8],
+  "혜택 배지": [67, 41, 22, 15],
+  말풍선: [8, 58, 30, 6.5],
+  CTA: [7, 87, 38, 6.4],
+  기타: [7, 80, 50, 4],
 };
-const DEFAULT_PRODUCT_BOX = [18, 45, 64, 40];
-
+const DEFAULT_PRODUCT_BOX = [36, 44, 60, 52];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -49,6 +53,29 @@ function hexToRgb(h) {
   const n = parseInt(m[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+const rgbToHex = (r, g, b) => "#" + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+function rgbToHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let h = 0, s2 = 0;
+  const l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+  }
+  return [h * 360, s2, l];
+}
+function hsl(h, s2, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  const f = (n) => {
+    const k = (n + h * 12) % 12;
+    const a = s2 * Math.min(l, 1 - l);
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return rgbToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+}
 function luminance(h) {
   const c = hexToRgb(h);
   if (!c) return 1;
@@ -58,7 +85,54 @@ function luminance(h) {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-const readableOn = (bg) => (luminance(bg) > 0.45 ? "#111111" : "#FFFFFF");
+function shade(hex, dl) {
+  const [h, s2, l] = rgbToHsl(hexToRgb(hex) || [240, 240, 240]);
+  return hsl(h, s2, Math.max(0, Math.min(1, l + dl)));
+}
+
+/** 배경색 하나에서 시안 전체 색을 만든다: 글자색은 같은 색 계열의 아주 진한 색(그냥 검정보다 덜 딱딱하게), 강조는 같은 계열의 진한 색 */
+function paletteFrom(base) {
+  const [h, s2, l] = rgbToHsl(hexToRgb(base) || [232, 238, 246]);
+  const dark = l < 0.45;
+  return {
+    base,
+    ink: dark ? "#FFFFFF" : hsl(h, Math.min(0.45, s2 + 0.1), 0.13),
+    soft: dark ? "rgba(255,255,255,.82)" : hsl(h, Math.min(0.3, s2), 0.3),
+    accent: hsl(h, Math.max(0.55, Math.min(0.85, s2 + 0.35)), dark ? 0.62 : 0.4),
+    marker: hsl((h + 40) % 360, 0.95, dark ? 0.55 : 0.68),
+    sticker: "#FFE14A",
+  };
+}
+const readableOn = (bg, ink = "#161616") => (luminance(bg) > 0.42 ? ink : "#FFFFFF");
+
+/** 제품 사진의 대표 색(흰 배경은 빼고)으로 은은한 배경색을 만든다 */
+function tintFromImage(bmp) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 32;
+  const x = c.getContext("2d");
+  x.drawImage(bmp, 0, 0, 32, 32);
+  const d = x.getImageData(0, 0, 32, 32).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    if (mx > 235 && mn > 225) continue; // 흰 배경
+    if (mx < 25) continue; // 검정
+    const w = 1 + (mx - mn) / 40; // 색이 있는 픽셀에 무게
+    r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; n += w;
+  }
+  if (!n) return null;
+  const [h, s2] = rgbToHsl([r / n, g / n, b / n]);
+  return hsl(h, Math.min(0.6, Math.max(0.38, s2)), 0.91);
+}
+/** 사진 네 귀퉁이가 밝은 단색이면(상세페이지의 흰 배경 컷) true */
+function lightCorners(bmp) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 24;
+  const x = c.getContext("2d");
+  x.drawImage(bmp, 0, 0, 24, 24);
+  const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([a, b2]) => x.getImageData(a, b2, 1, 1).data);
+  return px.every((p) => Math.min(p[0], p[1], p[2]) > 225);
+}
 
 // --------------------------------------------------------------- 시안 만들기 ----
 function slotsOf(copy) {
@@ -72,32 +146,51 @@ function slotsOf(copy) {
   return out;
 }
 
+/** 역할별 기본 모양: 글자색·배경은 팔레트에서. 레퍼런스에 색이 있으면 그 색 */
+function styleFor(role, pal, d) {
+  const S = {
+    라벨: { bg: pal.ink, color: pal.base, bold: true },
+    "혜택 배지": { bg: pal.sticker, color: "#1A1A1A", bold: true },
+    말풍선: { bg: "#FFFFFF", color: "#1A1A1A", bold: false },
+    CTA: { bg: pal.accent, color: readableOn(pal.accent), bold: true },
+    소제목: { bg: "", color: pal.soft, bold: false },
+    "메인 타이틀": { bg: "", color: pal.ink, bold: true },
+    "서브 카피": { bg: "", color: pal.soft, bold: false },
+    기타: { bg: "", color: pal.soft, bold: false },
+  }[role] || { bg: "", color: pal.ink, bold: false };
+  if (d) {
+    if (d.bg) S.bg = d.bg;
+    if (d.color) S.color = d.color;
+    else if (S.bg) S.color = readableOn(S.bg);
+    if (d.bold) S.bold = true;
+  }
+  return S;
+}
+
 function buildState({ copy, layout, brand, product, tiles }) {
   const L = layout || null;
-  const bgColor = (L && L.bg_color) || "#F4F1EA";
-  const accent = "#0E8069";
+  const hasRef = Boolean(L);
+  const pal = paletteFrom((L && L.bg_color) || "#E6EEF5");
   const used = {};
   const layers = slotsOf(copy).map((x, i) => {
     const d = L && Number.isInteger(x.ri) && L.slots && L.slots[x.ri] ? L.slots[x.ri] : null;
     let box = d && d.box ? [...d.box] : null;
     if (!box) {
-      // 같은 역할이 여러 번 나오면 조금씩 아래로
+      // 같은 역할이 여러 번 나오면 옆이나 아래로
       const base = DEFAULT_BOX[x.role] || DEFAULT_BOX.기타;
       const k = (used[x.role] = (used[x.role] || 0) + 1) - 1;
-      box = [base[0], Math.min(92, base[1] + k * (base[3] + 2)), base[2], base[3]];
+      box = x.role === "라벨" ? [base[0] + k * 24, base[1], 22, base[3]] : [base[0], Math.min(92, base[1] + k * (base[3] + 3)), base[2], base[3]];
     }
-    const pill = PILL_ROLES.has(x.role);
-    const bg = d && d.bg ? d.bg : pill ? (x.role === "혜택 배지" ? "#FFD84D" : x.role === "말풍선" ? "#FFFFFF" : x.role === "CTA" ? accent : "#111111") : "";
-    const color = d && d.color ? d.color : bg ? readableOn(bg) : readableOn(bgColor);
+    const sty = styleFor(x.role, pal, d);
     return {
       id: "t" + i,
       role: x.role,
       text: x.text,
       box,
-      color,
-      bg,
-      align: (d && d.align) || (x.role === "라벨" ? "left" : "center"),
-      bold: d ? d.bold || x.role === "메인 타이틀" : ["메인 타이틀", "혜택 배지", "CTA", "라벨"].includes(x.role),
+      color: sty.color,
+      bg: sty.bg,
+      align: (d && d.align) || (hasRef ? "center" : "left"),
+      bold: sty.bold,
       scale: 1,
     };
   });
@@ -106,8 +199,10 @@ function buildState({ copy, layout, brand, product, tiles }) {
     size: ratio < 0.9 ? "4:5" : "1:1",
     brand,
     product,
-    bg: { color: bgColor, img: null, prompt: (L && L.bg_prompt) || "", prev: null },
-    prod: { img: null, box: L && L.product_box ? [...L.product_box] : [...DEFAULT_PRODUCT_BOX], card: true, hidden: false, desc: (L && L.product_desc) || "", from: "" },
+    pal,
+    hasRef,
+    bg: { color: pal.base, img: null, prompt: (L && L.bg_prompt) || "", prev: null, userColor: Boolean(L && L.bg_color) },
+    prod: { img: null, box: L && L.product_box ? [...L.product_box] : [...DEFAULT_PRODUCT_BOX], card: false, blend: true, hidden: false, desc: (L && L.product_desc) || "", from: "" },
     layers,
     sel: null,
     tiles: tiles || [],
@@ -115,7 +210,30 @@ function buildState({ copy, layout, brand, product, tiles }) {
   };
 }
 
+/** 배경색이 바뀌면(제품 색으로 자동 등) 레퍼런스가 정하지 않은 글자색도 같이 맞춘다 */
+function applyPalette(base) {
+  const old = st.pal;
+  const pal = paletteFrom(base);
+  st.pal = pal;
+  st.bg.color = base;
+  for (const L of st.layers) {
+    const before = styleFor(L.role, old, null);
+    const after = styleFor(L.role, pal, null);
+    if (L.color === before.color) L.color = after.color;
+    if (L.bg === before.bg) L.bg = after.bg;
+  }
+}
+
 // ------------------------------------------------------------------ 그리기 ----
+const TRACK = { "메인 타이틀": -0.045, 소제목: -0.02, "서브 카피": -0.02, 라벨: -0.01, CTA: -0.015, "혜택 배지": -0.04, 말풍선: -0.02, 기타: -0.01 };
+const LEAD = { "메인 타이틀": 1.12, 소제목: 1.3, "서브 카피": 1.35, 기타: 1.3 };
+const WEIGHT = (L) => (L.role === "메인 타이틀" ? 900 : L.role === "혜택 배지" ? 900 : L.bold ? 750 : L.role === "서브 카피" || L.role === "소제목" ? 560 : 600);
+
+function setFont(ctx, L, size) {
+  ctx.font = `${WEIGHT(L)} ${size}px ${FONT}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = `${(TRACK[L.role] ?? -0.01) * size}px`;
+}
+
 function wrapLines(ctx, text, maxW) {
   const out = [];
   for (const para of String(text || "").split("\n")) {
@@ -134,28 +252,34 @@ function wrapLines(ctx, text, maxW) {
   return out.filter((l, i, a) => l !== "" || a.length === 1);
 }
 
-/** 칸 안에 들어가는 글자 크기와 줄을 정한다 */
+/** 칸 안에 들어가는 가장 큰 글자 크기와 줄을 정한다 */
 function fitText(ctx, L, W, H) {
   const bw = (L.box[2] / 100) * W;
   const bh = (L.box[3] / 100) * H;
-  const pad = L.bg ? Math.min(bh * 0.28, 28) : 0;
-  const weight = L.bold ? 800 : 500;
+  const sticker = L.role === "혜택 배지" && L.bg;
+  const pill = Boolean(L.bg) && !sticker;
+  const lead = LEAD[L.role] || 1.2;
   const nl = String(L.text || "").split("\n").length;
-  let size = Math.max(14, Math.min(220, ((bh - pad * 2) / nl) * 0.82)) * L.scale;
+  // 알약 모양 배지는 높이에 맞춰 글자를, 스티커는 원 안에
+  const padY = pill ? bh * 0.24 : 0;
+  const padX = pill ? bh * 0.42 : 0;
+  const innerW = sticker ? Math.min(bw, bh) * 0.72 : bw - padX * 2;
+  const innerH = sticker ? Math.min(bw, bh) * 0.62 : bh - padY * 2;
+  let size = Math.max(12, Math.min(240, (innerH / (nl * lead)) * 1.02)) * L.scale;
   let lines = [];
-  for (let i = 0; i < 40; i++) {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    lines = wrapLines(ctx, L.text, bw - pad * 2);
+  for (let i = 0; i < 50; i++) {
+    setFont(ctx, L, size);
+    lines = wrapLines(ctx, L.text, innerW);
     const widest = Math.max(...lines.map((l) => ctx.measureText(l).width), 1);
-    const tall = lines.length * size * 1.22;
-    if ((widest <= bw - pad * 2 + 1 && tall <= (bh - pad * 2) * L.scale + 2) || size <= 14) break;
-    size *= 0.93;
+    const tall = lines.length * size * lead;
+    if ((widest <= innerW + 1 && tall <= innerH * Math.max(1, L.scale) + 2) || size <= 12) break;
+    size *= 0.94;
   }
-  return { size, lines, weight, pad, bw, bh };
+  return { size, lines, lead, padX, padY, bw, bh, pill, sticker };
 }
 
 function roundRect(ctx, x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -166,10 +290,180 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawCover(ctx, img, x, y, w, h) {
-  const s = Math.max(w / img.width, h / img.height);
-  const iw = img.width * s;
-  const ih = img.height * s;
+  const s2 = Math.max(w / img.width, h / img.height);
+  const iw = img.width * s2;
+  const ih = img.height * s2;
   ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
+
+/** 단색 대신 스튜디오 조명처럼: 위쪽은 살짝 밝게, 바닥은 살짝 진하게 */
+function drawBackdrop(ctx, W, H, base) {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W * 0.55, H * 0.32, 0, W * 0.55, H * 0.32, Math.max(W, H) * 0.75);
+  g.addColorStop(0, shade(base, 0.06));
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // 바닥 쪽으로 아주 천천히 진해지게 (띠가 보이지 않도록 넓게)
+  const f = ctx.createLinearGradient(0, H * 0.45, 0, H);
+  const [r, g2, b] = hexToRgb(shade(base, -0.12)) || [0, 0, 0];
+  f.addColorStop(0, `rgba(${r},${g2},${b},0)`);
+  f.addColorStop(1, `rgba(${r},${g2},${b},0.55)`);
+  ctx.fillStyle = f;
+  ctx.fillRect(0, H * 0.45, W, H * 0.55);
+}
+
+function drawProduct(ctx, W, H) {
+  const p = st.prod;
+  if (!p.img || p.hidden) return;
+  const bx = (p.box[0] / 100) * W, by = (p.box[1] / 100) * H, bw = (p.box[2] / 100) * W, bh = (p.box[3] / 100) * H;
+  const s2 = Math.min(bw / p.img.width, bh / p.img.height);
+  const iw = p.img.width * s2, ih = p.img.height * s2;
+  const ix = bx + (bw - iw) / 2, iy = by + (bh - ih);
+  const melt = !p.card && p.blend && p.lightBg && luminance(st.bg.color) > 0.5;
+  // 바닥 그림자
+  ctx.save();
+  const sh = ctx.createRadialGradient(ix + iw / 2, iy + ih, 0, ix + iw / 2, iy + ih, iw * 0.55);
+  sh.addColorStop(0, "rgba(0,0,0,.22)");
+  sh.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = sh;
+  ctx.translate(0, 0);
+  ctx.scale(1, 0.16);
+  ctx.beginPath();
+  ctx.arc(ix + iw / 2, (iy + ih) / 0.16, iw * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  if (p.card || !melt) {
+    // 흰 배경이 아닌 사진(연출컷)은 둥근 사진으로
+    const r = Math.min(iw, ih) * 0.06;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.16)";
+    ctx.shadowBlur = 36;
+    ctx.shadowOffsetY = 18;
+    roundRect(ctx, ix, iy, iw, ih, r);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, ix, iy, iw, ih, r);
+    ctx.clip();
+    ctx.drawImage(p.img, ix, iy, iw, ih);
+    ctx.restore();
+  } else {
+    // 흰 배경 제품 컷은 '곱하기'로 배경에 녹인다 (흰 네모가 뜨지 않게)
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(p.img, ix, iy, iw, ih);
+    ctx.restore();
+  }
+}
+
+/** 한 줄을 그리면서 #단어 뒤에 형광펜 띠를 깐다 */
+function drawLine(ctx, L, line, x, y, size, align) {
+  const hasTag = L.role === "메인 타이틀" && line.includes("#");
+  if (!hasTag) {
+    ctx.textAlign = align;
+    ctx.fillText(line, x, y);
+    return;
+  }
+  // 왼쪽 정렬 기준으로 다시 계산
+  const full = ctx.measureText(line).width;
+  let left = align === "left" ? x : align === "right" ? x - full : x - full / 2;
+  ctx.textAlign = "left";
+  const parts = line.split(/(#[^\s#]+(?:\s[^\s#]{1,3})?)/).filter(Boolean);
+  for (const part of parts) {
+    const w = ctx.measureText(part).width;
+    if (part.startsWith("#")) {
+      ctx.save();
+      ctx.fillStyle = st.pal.marker;
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(left - size * 0.06, y - size * 0.36, w + size * 0.12, size * 0.42);
+      ctx.restore();
+    }
+    ctx.fillText(part, left, y);
+    left += w;
+  }
+}
+
+function drawLayer(ctx, L, W, H) {
+  if (!String(L.text || "").trim()) return;
+  const f = fitText(ctx, L, W, H);
+  const bx = (L.box[0] / 100) * W, by = (L.box[1] / 100) * H;
+  setFont(ctx, L, f.size);
+  const lh = f.size * f.lead;
+  const widest = Math.max(...f.lines.map((l) => ctx.measureText(l).width));
+  const blockH = (f.lines.length - 1) * lh + f.size;
+  let cx = bx + f.bw / 2;
+  let top = by + (f.bh - blockH) / 2;
+
+  if (f.sticker) {
+    // 할인 스티커: 살짝 기울어진 원
+    const d = Math.min(f.bw, f.bh);
+    const ox = bx + f.bw / 2, oy = by + f.bh / 2;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate((-8 * Math.PI) / 180);
+    ctx.shadowColor = "rgba(0,0,0,.15)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = L.bg;
+    ctx.beginPath();
+    ctx.arc(0, 0, d / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = L.color;
+    ctx.textAlign = "center";
+    let y = -blockH / 2 + f.size * 0.82;
+    for (const line of f.lines) {
+      ctx.fillText(line, 0, y);
+      y += lh;
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (f.pill) {
+    const w = Math.min(f.bw, widest + f.padX * 2);
+    const h = blockH + f.padY * 2;
+    const x = L.align === "left" ? bx : L.align === "right" ? bx + f.bw - w : bx + (f.bw - w) / 2;
+    const y = by + (f.bh - h) / 2;
+    ctx.save();
+    if (L.role === "말풍선" || L.role === "CTA") {
+      ctx.shadowColor = "rgba(0,0,0,.12)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+    }
+    ctx.fillStyle = L.bg;
+    roundRect(ctx, x, y, w, h, L.role === "라벨" ? h * 0.22 : h / 2);
+    ctx.fill();
+    if (L.role === "말풍선") {
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.2, y + h - 2);
+      ctx.quadraticCurveTo(x + w * 0.16, y + h + h * 0.3, x + w * 0.08, y + h + h * 0.38);
+      ctx.quadraticCurveTo(x + w * 0.3, y + h + h * 0.22, x + w * 0.36, y + h - 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    cx = x + w / 2;
+    top = y + f.padY;
+    ctx.fillStyle = L.color;
+    let ty = top + f.size * 0.84;
+    for (const line of f.lines) {
+      drawLine(ctx, L, line, cx, ty, f.size, "center");
+      ty += lh;
+    }
+    return;
+  }
+
+  ctx.fillStyle = L.color;
+  const tx = L.align === "left" ? bx : L.align === "right" ? bx + f.bw : bx + f.bw / 2;
+  let ty = top + f.size * 0.84;
+  for (const line of f.lines) {
+    drawLine(ctx, L, line, tx, ty, f.size, L.align);
+    ty += lh;
+  }
 }
 
 /** 시안 전체를 canvas에 그린다. guides=true면 고른 칸 테두리도 (내려받기에는 안 그림) */
@@ -178,70 +472,14 @@ function render(canvas, guides = true) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = st.bg.color;
-  ctx.fillRect(0, 0, W, H);
   if (st.bg.img) drawCover(ctx, st.bg.img, 0, 0, W, H);
-
-  // 제품 사진
-  const p = st.prod;
-  if (p.img && !p.hidden) {
-    const bx = (p.box[0] / 100) * W, by = (p.box[1] / 100) * H, bw = (p.box[2] / 100) * W, bh = (p.box[3] / 100) * H;
-    const s = Math.min(bw / p.img.width, bh / p.img.height);
-    const iw = p.img.width * s, ih = p.img.height * s;
-    const ix = bx + (bw - iw) / 2, iy = by + (bh - ih) / 2;
-    if (p.card) {
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,.18)";
-      ctx.shadowBlur = 40;
-      ctx.shadowOffsetY = 14;
-      roundRect(ctx, ix, iy, iw, ih, 28);
-      ctx.fillStyle = "#fff";
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      roundRect(ctx, ix, iy, iw, ih, 28);
-      ctx.clip();
-      ctx.drawImage(p.img, ix, iy, iw, ih);
-      ctx.restore();
-    } else ctx.drawImage(p.img, ix, iy, iw, ih);
-  }
-
-  // 글자
+  else drawBackdrop(ctx, W, H, st.bg.color);
+  drawProduct(ctx, W, H);
   ctx.textBaseline = "alphabetic";
-  for (const L of st.layers) {
-    if (!String(L.text || "").trim()) continue;
-    const f = fitText(ctx, L, W, H);
-    const bx = (L.box[0] / 100) * W, by = (L.box[1] / 100) * H;
-    ctx.font = `${f.weight} ${f.size}px ${FONT}`;
-    const lh = f.size * 1.22;
-    const widest = Math.max(...f.lines.map((l) => ctx.measureText(l).width));
-    const blockH = f.lines.length * lh;
-    if (L.bg) {
-      const w = Math.min(f.bw, widest + f.pad * 2.4);
-      const h = blockH + f.pad * 1.6;
-      const x = L.align === "left" ? bx : L.align === "right" ? bx + f.bw - w : bx + (f.bw - w) / 2;
-      const y = by + (f.bh - h) / 2;
-      ctx.fillStyle = L.bg;
-      roundRect(ctx, x, y, w, h, L.role === "말풍선" ? h * 0.45 : L.role === "혜택 배지" ? h * 0.3 : h / 2);
-      ctx.fill();
-      if (L.role === "말풍선") {
-        ctx.beginPath();
-        ctx.moveTo(x + w * 0.22, y + h - 1);
-        ctx.lineTo(x + w * 0.16, y + h + h * 0.32);
-        ctx.lineTo(x + w * 0.36, y + h - 1);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    ctx.fillStyle = L.color;
-    ctx.textAlign = L.align;
-    const tx = L.align === "left" ? bx + f.pad * 1.2 : L.align === "right" ? bx + f.bw - f.pad * 1.2 : bx + f.bw / 2;
-    let y = by + (f.bh - blockH) / 2 + f.size * 0.95;
-    for (const line of f.lines) {
-      ctx.fillText(line, tx, y);
-      y += lh;
-    }
-  }
+  // 큰 글자(타이틀) 먼저, 배지·스티커는 위에
+  const order = [...st.layers].sort((a, b) => (PILL_ROLES.has(a.role) ? 1 : 0) - (PILL_ROLES.has(b.role) ? 1 : 0));
+  for (const L of order) drawLayer(ctx, L, W, H);
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
   if (guides && st.sel) {
     const box = st.sel === "prod" ? st.prod.box : (st.layers.find((l) => l.id === st.sel) || {}).box;
@@ -371,7 +609,7 @@ function panelHtml() {
     ${p.img ? `<p class="st-cap">${esc(p.from || "제품 사진")}${p.hidden ? " · 배경에 합성됨" : ""}</p>` : `<p class="st-cap">제품 사진이 없어요. 올리거나 붙여넣어 주세요.</p>`}
     <div class="st-btns"><button type="button" class="btn-ghost sm-btn" data-act="prod-up">사진 올리기</button>${st.tiles.length ? `<button type="button" class="btn-ghost sm-btn" data-act="prod-find" data-ai>상세페이지에서 찾기</button>` : ""}</div>
     ${p.img ? `<label class="st-row"><span>크기</span><input type="range" id="st-pscale" min="0.4" max="1.6" step="0.05" value="1"></label>
-    <label class="st-chk"><input type="checkbox" id="st-card" ${p.card ? "checked" : ""}>흰 카드에 담기</label>
+    <label class="st-chk"><input type="checkbox" id="st-card" ${p.card ? "checked" : ""}>사진 그대로 카드로 넣기</label>${p.lightBg ? `<p class="st-cap">흰 배경 사진이라 배경에 자연스럽게 녹여 넣었어요.</p>` : ""}
     <div class="st-btns"><button type="button" class="btn-ghost sm-btn" data-act="blend" data-ai>AI로 배경에 자연스럽게 합성</button>${p.hidden ? `<button type="button" class="btn-link inline" data-act="unblend">합성 되돌리기</button>` : ""}</div>
     <p class="st-cap">합성은 AI가 다시 그려서 제품 글씨가 조금 바뀔 수 있어요. 꼭 확인하세요.</p>` : ""}
   </section>`;
@@ -411,7 +649,7 @@ function renderPanel() {
   }
   const card = $("st-card");
   if (card) card.onchange = (e) => ((st.prod.card = e.target.checked), redraw());
-  $("st-bgcolor").oninput = (e) => ((st.bg.color = e.target.value), redraw());
+  $("st-bgcolor").oninput = (e) => ((st.bg.userColor = true), applyPalette(e.target.value), redraw());
   $("st-prompt").oninput = (e) => (st.bg.prompt = e.target.value);
   for (const el of P.querySelectorAll("[data-ai]")) el.disabled = Boolean(st.busy);
 }
@@ -476,12 +714,22 @@ function pickFile(cb) {
 async function setProductFromBlob(blob, from) {
   const bmp = await blobToBitmap(blob);
   if (!bmp) return note("이미지를 읽지 못했어요", true);
-  st.prod.img = bmp;
-  st.prod.from = from;
-  st.prod.hidden = false;
+  setProductImage(bmp, from);
   st.sel = "prod";
   renderPanel();
   redraw();
+}
+
+/** 제품 사진을 넣고, 흰 배경 컷인지 보고, 레퍼런스 색이 없으면 제품 색으로 배경을 맞춘다 */
+function setProductImage(bmp, from) {
+  st.prod.img = bmp;
+  st.prod.from = from;
+  st.prod.hidden = false;
+  st.prod.lightBg = lightCorners(bmp);
+  if (!st.bg.userColor && !st.bg.img) {
+    const tint = tintFromImage(bmp);
+    if (tint) applyPalette(tint);
+  }
 }
 
 function onPaste(e) {
@@ -503,9 +751,7 @@ async function findProduct() {
     const hit = await E.findProductShot(st.tiles);
     if (!hit) throw new Error("마땅한 제품 사진을 찾지 못했어요. 사진을 올리거나 붙여넣어 주세요.");
     const bmp = await partToBitmap(st.tiles[hit.index]);
-    st.prod.img = await cropBitmap(bmp, hit.box);
-    st.prod.from = "상세페이지에서 찾은 사진";
-    st.prod.hidden = false;
+    setProductImage(await cropBitmap(bmp, hit.box), "상세페이지에서 찾은 사진");
     setBusy("");
     renderPanel();
     redraw();
