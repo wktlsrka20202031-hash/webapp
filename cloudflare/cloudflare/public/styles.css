@@ -432,3 +432,4 @@ p.lt-lead{ max-width:36em; }
 .len-chip{ display:inline-flex; align-items:baseline; gap:1px; padding:3px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-weight:600; }
 .len-chip small{ font-size:12px; font-weight:500; opacity:.75; }
 .len-chip.off{ background:var(--warn-bg); color:var(--warn); }
+.link-row{ margin-top:16px; }
