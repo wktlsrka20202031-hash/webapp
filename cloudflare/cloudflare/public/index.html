@@ -169,7 +169,10 @@
       <label class="field"><span class="lab">브랜드명</span><input type="text" id="cp-brand" placeholder="예: 바이브랩"></label>
       <label class="field"><span class="lab">제품명</span><input type="text" id="cp-product" placeholder="예: 브로우 래시 세럼"></label>
     </div>
-    <p class="caption" id="cp-prefilled" hidden>레퍼런스 이미지에 보이는 이름으로 미리 채웠어요. 광고할 제품과 다르면 고쳐 주세요.</p>
+    <label class="field link-row"><span class="lab">상품 링크 <span class="lab-sub">(선택)</span></span><input type="url" id="cp-link" placeholder="올리브영·자사몰 등 상품 페이지 주소 (https://...)"></label>
+    <p class="caption only-names">링크를 넣으면 그 페이지를 바로 캡처해요. 없으면 네이버쇼핑에서 찾아요.</p>
+    <p class="caption only-manual">쿠팡처럼 링크로 안 읽히는 곳은 아래에서 상세페이지 캡처를 올려 주세요.</p>
+    <p class="caption" id="cp-prefilled" hidden></p>
     <div id="cp-ref-in" hidden></div>
     <div id="cp-ref-up-wrap" class="ref-slot">
       <span class="field"><span class="lab">참고할 광고 이미지 <span class="lab-sub">(선택)</span></span></span>
@@ -180,28 +183,19 @@
     <div class="gap-24"></div>
 
     <div class="helper-update" id="cp-helper-update" hidden><div><b>캡처 도우미 새 버전이 있어요</b> <span id="cp-helper-ver"></span><br>새 버전을 받아 같은 폴더에 덮어쓰고, 크롬 확장 프로그램 화면에서 새로고침(↻)을 눌러 주세요.</div><a class="btn-ghost" href="/downloads/copy-capture-helper.zip" download>새 버전 받기</a><a class="btn-link inline" href="/helper.html#update" target="_blank" rel="noopener">방법 보기</a></div>
-    <div class="helper-on only-helper"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 브랜드명·제품명만 적고 아래 버튼을 누르면 상품 창이 열려요. 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 캡처·카피까지 이어서 해요.</div></div>
+    <div class="helper-on only-helper"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 카피까지 이어서 해요.</div></div>
     <details class="exp" id="cp-direct" open>
-      <summary>상품을 직접 정하고 싶을 때 (선택) — 상품 링크 · 상세페이지 캡처</summary>
+      <summary>상세페이지 캡처를 직접 올릴 때 (선택)</summary>
       <div class="body">
     <div class="src">
       <div class="src-step only-manual">
         <div class="src-title"><span class="n">1</span>상품 찾기</div>
-        <p class="caption">제품명을 적고 누르면 네이버쇼핑 검색 결과가 새 탭에서 열려요. 광고할 상품을 눌러 페이지를 여세요.</p>
+        <p class="caption">네이버쇼핑에서 상품 페이지를 연 뒤, 주소를 위 상품 링크 칸에 넣거나 캡처를 아래에 올려 주세요.</p>
         <a class="btn-ghost src-find" id="cp-find" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>네이버쇼핑에서 찾기</a>
       </div>
       <div class="src-step">
-        <div class="src-title only-manual"><span class="n">2</span>상품 페이지 넣기</div>
-        <div class="seg seg-sm" role="tablist" aria-label="상품 페이지 넣는 방법">
-          <button type="button" role="tab" id="cp-tab-link" aria-selected="true" aria-controls="cp-pane-link">링크 붙여넣기</button>
-          <button type="button" role="tab" id="cp-tab-cap" aria-selected="false" aria-controls="cp-pane-cap">캡처 올리기</button>
-        </div>
-        <div id="cp-pane-link" role="tabpanel" aria-labelledby="cp-tab-link">
-          <label class="field"><span class="sr-only">상품 페이지 링크</span><input type="url" id="cp-link" placeholder="상품 페이지 주소 (https://...)"></label>
-          <p class="caption only-manual">링크로 안 읽히는 쇼핑몰(쿠팡 등)은 <button class="btn-link inline" type="button" data-cp-tab="cap">캡처 올리기</button>를 쓰세요.</p>
-          <p class="caption only-names">없어도 돼요. 브랜드명·제품명으로 상품을 자동으로 찾아요.</p>
-        </div>
-        <div id="cp-pane-cap" role="tabpanel" aria-labelledby="cp-tab-cap" hidden>
+        <div class="src-title only-manual"><span class="n">2</span>상세페이지 캡처 올리기</div>
+        <div id="cp-pane-cap">
           <div class="drop small" id="cp-cap-drop" tabindex="0" role="button" aria-label="상세페이지 캡처 올리기"><span class="ico">↑</span><span class="s">상세페이지 캡처를 끌어다 놓거나 눌러서 선택 · Ctrl+V로 붙여넣기<br>여러 장이나 긴 전체 캡처도 돼요</span></div>
           <input type="file" id="cp-cap-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
           <div class="thumbs" id="cp-cap-thumbs"></div>

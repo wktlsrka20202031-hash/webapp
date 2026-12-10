@@ -438,6 +438,7 @@ function helperCapture(req, st) {
         st.update(d.text);
         if (!d.text.startsWith("상세페이지를 캡처하는 중")) st.write(d.text);
         arm(); // 진행 소식이 오면 기다리는 시간을 다시 센다
+        gotProgress = true;
         const old = st.box.querySelector(".pick-alert");
         const want = d.needLogin
           ? "👉 새로 열린 창에서 로그인(또는 보안 확인)을 끝낸 뒤, 상품 페이지에서 ‘📸 이 페이지 캡처하기’를 눌러 주세요."
@@ -452,12 +453,15 @@ function helperCapture(req, st) {
           st.box.insertBefore(a, st.box.querySelector("ul"));
         }
       } else if (d.type === "result") {
+        // 도우미를 업데이트하면 끊긴 예전 연결이 '연결하지 못했어요'를 먼저 보낼 수 있다. 새 연결이 진행 중이면 무시한다
+        if (!d.ok && /연결하지 못했어요/.test(d.error || "") && gotProgress) return;
         cleanup();
         if (d.ok) resolve(d);
         else reject(fail(d.error || "캡처하지 못했어요."));
       }
     };
     let to = 0;
+    let gotProgress = false;
     const arm = () => {
       clearTimeout(to);
       to = setTimeout(() => {
@@ -495,7 +499,8 @@ function cpRefresh() {
   find.setAttribute("aria-disabled", product ? "false" : "true");
   find.href = product ? `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(`${brand} ${product}`.trim())}` : "#";
   const hasMaterial = Boolean($("cp-link").value.trim() || clip || S.cp.captures.length || manual.trim());
-  const namesOk = Boolean(product && (brand || clip));
+  const link = $("cp-link").value.trim();
+  const namesOk = Boolean((product && (brand || clip)) || (link && copyMode() === "helper"));
   const ready = namesOk && (copyMode() !== "manual" || hasMaterial);
   $("cp-run").disabled = S.cp.running || !ready;
   const hint = $("cp-run-hint");
@@ -506,19 +511,10 @@ function cpRefresh() {
   $("cp-reset-wrap").hidden = !p2.material;
 }
 for (const id of ["cp-brand", "cp-product", "cp-manual", "cp-link"]) $(id).addEventListener("input", cpRefresh);
-// 링크 붙여넣기 / 캡처 올리기 탭
+// 캡처 올리기 칸을 펼쳐서 보여 준다 (예전 '링크/캡처' 탭 자리)
 function setCpTab(t) {
-  for (const [name, tab, pane] of [["link", "cp-tab-link", "cp-pane-link"], ["cap", "cp-tab-cap", "cp-pane-cap"]]) {
-    $(tab).setAttribute("aria-selected", String(name === t));
-    $(pane).hidden = name !== t;
-  }
+  if (t === "cap") $("cp-direct").open = true;
 }
-$("cp-tab-link").addEventListener("click", () => setCpTab("link"));
-$("cp-tab-cap").addEventListener("click", () => setCpTab("cap"));
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-cp-tab]");
-  if (b) setCpTab(b.dataset.cpTab);
-});
 
 // 캡처 도우미 설치 안내 창 — 도우미 없는 컴퓨터에서 카피 기획에 처음 들어올 때 한 번
 const MODAL_KEY = "cpx-helper-modal-seen";
@@ -768,14 +764,7 @@ async function enterCopy() {
     const [res, meta] = await E.referenceStructure(ref.image, attrsText);
     p2.ref = res;
     (p2.usage = p2.usage || []).push(["레퍼런스 구조", meta]);
-    if (res.visible_brand && !$("cp-brand").value.trim()) {
-      $("cp-brand").value = res.visible_brand;
-      p2.prefilled = true;
-    }
-    if (res.visible_product && !$("cp-product").value.trim()) {
-      $("cp-product").value = res.visible_product;
-      p2.prefilled = true;
-    }
+    // 레퍼런스는 대개 다른 브랜드 광고라, 이미지에 보이는 브랜드·제품명으로 칸을 채우지 않는다
     $("cp-status").innerHTML = "";
   } catch (e) {
     st.update("레퍼런스를 읽지 못했어요", "error");
@@ -846,17 +835,27 @@ async function makeCopies(st) {
   Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null });
 }
 
+/** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
+function namesFromTitle(title) {
+  let t = String(title || "").split(/\s[|:·–—-]\s|\s\|\s?/)[0].replace(/\s+/g, " ").trim();
+  const b = t.match(/^\[([^\]]{1,20})\]\s*(.*)$/);
+  if (b) return { brand: b[1].trim(), product: b[2].trim() };
+  const words = t.split(" ");
+  if (words.length < 2) return { brand: t, product: "" };
+  return { brand: words[0], product: words.slice(1).join(" ") };
+}
+
 async function runCopy() {
   if (S.cp.running) return;
-  const brand = $("cp-brand").value.trim();
-  const product = $("cp-product").value.trim();
+  let brand = $("cp-brand").value.trim();
+  let product = $("cp-product").value.trim();
   const link = $("cp-link").value.trim();
   const manual = $("cp-manual").value;
   const useWeb = autoSearch() && $("cp-web").checked;
   const clip = parseClip(manual);
   const captures = [...S.cp.captures];
   cpWarn("");
-  if (!product || !(brand || clip)) return cpWarn("브랜드명과 제품명을 입력해주세요.");
+  if (!(product && (brand || clip)) && !(link && copyMode() === "helper")) return cpWarn(link ? "브랜드명과 제품명을 입력해주세요." : "브랜드명·제품명을 적거나 상품 링크를 넣어 주세요.");
   if (!useWeb && copyMode() !== "helper" && !(link || captures.length || manual.trim())) {
     return cpWarn(autoSearch() ? "웹 검색을 끄면 자료가 필요해요. 상세페이지 링크나 캡처 이미지를 넣어주세요." : "상품 페이지 링크를 붙여넣거나 상세페이지 캡처를 올려주세요.");
   }
@@ -891,6 +890,15 @@ async function runCopy() {
         st.update("캡처 도우미가 상품을 찾는 중…");
         h = await helperCapture({ brand, product, url: link }, st);
         S.cp.helperCache = { key, h };
+      }
+      // 링크만 넣었으면 캡처한 페이지 제목에서 브랜드명·제품명을 채운다
+      if (!product || !brand) {
+        const nm = namesFromTitle(h.title || "");
+        if (!brand && nm.brand) $("cp-brand").value = brand = nm.brand;
+        if (!product && nm.product) $("cp-product").value = product = nm.product;
+        if (!product) $("cp-product").value = product = brand || "상품";
+        Object.assign(p2, { brand, product });
+        st.write(`페이지 제목으로 브랜드명·제품명을 채웠어요: ${brand} / ${product}`);
       }
       caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
       helperText = h.text || "";
@@ -1304,6 +1312,13 @@ async function boot() {
   applyMode();
   checkHelperVersion(); // 도우미 신호가 화면보다 먼저 와서 놓쳤을 때를 대비해 시작할 때도 확인한다
   window.postMessage({ source: "cp-app", type: "ping" }, location.origin);
+  // 화면을 연 뒤에 도우미를 설치·업데이트해도 새로고침 없이 알아채도록, 카피 화면에 있는 동안 가끔 확인한다
+  setInterval(() => {
+    if (location.hash === "#copy" && !S.cp.running) {
+      window.postMessage({ source: "cp-app", type: "ping" }, location.origin);
+      if (copyMode() !== document.body.dataset.mode) applyMode();
+    }
+  }, 2500);
   if (!S.status.hasKey) {
     const msg = "GEMINI_API_KEY가 설정되지 않았어요. Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets에 등록해주세요.";
     showError($("kw-error"), msg);

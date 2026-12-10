@@ -188,6 +188,13 @@ async function isBlocked(tabId) {
 }
 
 /** 캡처용 창의 모든 탭 아래에 '이 페이지 캡처하기' 버튼을 띄우고, 누른 탭을 돌려준다 */
+// 설치·업데이트 직후, 이미 열려 있는 사이트 탭에도 연결을 넣어 새로고침 없이 바로 쓰게 한다
+chrome.runtime.onInstalled.addListener(async () => {
+  const patterns = chrome.runtime.getManifest().content_scripts[0].matches;
+  const tabs = await chrome.tabs.query({ url: patterns }).catch(() => []);
+  for (const t of tabs) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["bridge.js"] }).catch(() => {});
+});
+
 function waitCaptureClick() {
   const winId = job.winId;
   const ask = "열린 창 오른쪽 위 안내를 따라 광고할 상품 페이지로 들어간 뒤 ‘📸 이 페이지 캡처하기’를 눌러 주세요. 누르기 전에는 캡처하지 않아요.";
