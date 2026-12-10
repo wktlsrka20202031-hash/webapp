@@ -832,7 +832,7 @@ async function makeCopies(st) {
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
-  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null });
+  Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null, refShown: refStruct && Object.keys(refStruct).length ? refShownInfo(p2) : null });
 }
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
@@ -843,6 +843,13 @@ function namesFromTitle(title) {
   const words = t.split(" ");
   if (words.length < 2) return { brand: t, product: "" };
   return { brand: words[0], product: words.slice(1).join(" ") };
+}
+
+/** 결과에 보여 줄 레퍼런스 이미지와 출처 */
+function refShownInfo(p2) {
+  const part = (S.copyRef && S.copyRef.image) || p2.refUpload;
+  const img = part && part.image ? `data:${part.mime || "image/jpeg"};base64,${part.image}` : "";
+  return { img, from: S.copyRef ? "레퍼런스 키워드에서 분석한 이미지" : "직접 올린 이미지" };
 }
 
 async function runCopy() {
@@ -1139,6 +1146,14 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   return card;
 }
 
+// 참고한 레퍼런스 이미지: 눌러서 크게/작게
+$("cp-copies").addEventListener("click", (e) => {
+  const t = e.target.closest(".ref-thumb");
+  if (!t) return;
+  const big = t.classList.toggle("big");
+  t.setAttribute("aria-label", big ? "레퍼런스 이미지 작게 보기" : "참고한 레퍼런스 이미지 크게 보기");
+});
+
 function renderCopies() {
   const p2 = S.p2;
   const copies = p2.copies;
@@ -1149,9 +1164,12 @@ function renderCopies() {
   const nWarn = copies.filter((c) => c.status !== "확인됨").length;
   let h = `<div class="gap-48"></div><div class="lt-section"><h2>광고 카피</h2><span class="cap">소구점마다 1개 · 검증 필요 ${nWarn}개</span></div>`;
   if (p2.refUsed) {
-    h += `<div class="ref-used"><b>참고한 레퍼런스 구조</b> ${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}`;
-    if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)}</span>`).join(" → ")}</div>`;
-    h += "</div>";
+    const rs = p2.refShown || {};
+    h += `<div class="ref-used${rs.img ? " has-img" : ""}">`;
+    if (rs.img) h += `<button class="ref-thumb" type="button" aria-label="참고한 레퍼런스 이미지 크게 보기"><img src="${rs.img}" alt="참고한 레퍼런스 이미지"></button>`;
+    h += `<div class="ref-body"><b>참고한 레퍼런스</b>${rs.from ? `<span class="ref-from">${esc(rs.from)}</span>` : ""}<p>${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}</p>`;
+    if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)} ${x.chars}자</span>`).join(" → ")}</div>`;
+    h += "</div></div>";
   }
   if (picks.length) {
     h += '<div class="picks"><b>먼저 테스트할 2개</b><ol>';

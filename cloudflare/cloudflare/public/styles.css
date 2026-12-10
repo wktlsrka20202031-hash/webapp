@@ -433,3 +433,14 @@ p.lt-lead{ max-width:36em; }
 .len-chip small{ font-size:12px; font-weight:500; opacity:.75; }
 .len-chip.off{ background:var(--warn-bg); color:var(--warn); }
 .link-row{ margin-top:16px; }
+
+/* 결과: 참고한 레퍼런스 이미지 */
+.ref-used.has-img{ display:flex; gap:16px; align-items:flex-start; }
+.ref-thumb{ flex:0 0 auto; padding:0; border:1px solid var(--line, #E4E2DA); border-radius:12px; overflow:hidden; background:#fff; cursor:zoom-in; width:120px; }
+.ref-thumb img{ display:block; width:100%; height:auto; }
+.ref-thumb.big{ width:min(420px, 100%); cursor:zoom-out; }
+.ref-used.has-img:has(.ref-thumb.big){ flex-direction:column; }
+.ref-body{ min-width:0; flex:1; }
+.ref-body p{ margin:4px 0 0; }
+.ref-from{ display:inline-block; margin-left:8px; font-size:13px; color:var(--ink-3); word-break:keep-all; }
+@media (max-width:560px){ .ref-used.has-img{ flex-direction:column; } .ref-thumb{ width:160px; } }
