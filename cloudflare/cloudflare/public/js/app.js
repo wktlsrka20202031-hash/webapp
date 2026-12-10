@@ -1179,7 +1179,7 @@ function copyCard(c, { pick = null, alt = false } = {}) {
     ds.onclick = async () => {
       const D = await import("./design.js");
       const p2 = S.p2;
-      D.openStudio({ copy: c, layout: p2.refLayout || null, brand: p2.brand, product: p2.product, tiles: p2.tiles || [] });
+      D.openStudio({ copy: c, layout: p2.refLayout || null, brand: p2.brand, product: p2.product, tiles: p2.tiles || [], refImg: (S.copyRef && S.copyRef.image) || p2.refUpload || null });
     };
     tools.appendChild(ds);
   }
