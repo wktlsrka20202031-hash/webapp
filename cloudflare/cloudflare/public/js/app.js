@@ -106,8 +106,10 @@ function route() {
   } else if (h === "#copy") {
     show("copy");
     enterCopy();
+    if (HIST.copy.items === null) loadHistory("copy");
   } else {
     show("keyword"); // #keyword, #kw-result 같은 화면 안 이동도 여기
+    if (HIST.keyword.items === null) loadHistory("keyword");
   }
 }
 
@@ -251,8 +253,8 @@ $("kw-run").addEventListener("click", async () => {
     S.kw.result = data;
     S.kw.last = { image, product, brief };
     data._ref = { image, product, brief };
-    S.kw.history = [data, ...S.kw.history].slice(0, 5); // 예시 결과는 기록에 넣지 않는다
     renderKwResult();
+    saveKwHistory(data); // 팀 공유 기록에 남긴다 (예시 결과는 남기지 않는다)
     setTimeout(() => $("kw-result").scrollIntoView({ behavior: "smooth" }), 50);
   } catch (e) {
     showError($("kw-error"), friendlyError(e));
@@ -338,23 +340,7 @@ function renderKwResult() {
 }
 
 function renderKwHistory() {
-  const el = $("kw-history-list");
-  el.innerHTML = "";
-  if (!S.kw.history.length) {
-    el.innerHTML = '<p class="lt-empty">아직 분석 기록이 없어요. 첫 레퍼런스를 분석하면 여기에 쌓입니다.</p>';
-    return;
-  }
-  S.kw.history.forEach((item, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = (item.summary || `분석 ${i + 1}`) + (item === S.kw.result ? " · 현재 보는 결과" : "");
-    b.onclick = () => {
-      S.kw.result = item;
-      renderKwResult();
-      $("kw-result").scrollIntoView({ behavior: "smooth" });
-    };
-    el.appendChild(b);
-  });
+  loadHistory("keyword");
 }
 
 $("kw-go-copy").addEventListener("click", () => {
@@ -860,6 +846,7 @@ async function makeCopies(st) {
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
   Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null, refShown: refStruct && Object.keys(refStruct).length ? refShownInfo(p2) : null, refLayout });
+  saveCopyHistory();
 }
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
@@ -1288,6 +1275,171 @@ function renderUsage() {
   el.innerHTML = h + "</ul></div></details>";
 }
 
+// ================================================================ 팀 공유 기록 (7일) ====
+const HIST = { keyword: { items: null, el: "kw-history-list" }, copy: { items: null, el: "cp-history-list" } };
+
+/** 이미지 조각(base64)이나 data URL을 기록용 작은 썸네일(JPEG data URL)로 */
+async function smallThumb(src, side = 180) {
+  try {
+    if (!src) return "";
+    const url = typeof src === "string" ? src : `data:${src.mime || "image/jpeg"};base64,${src.image}`;
+    const bmp = await createImageBitmap(await (await fetch(url)).blob());
+    const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.7);
+  } catch {
+    return "";
+  }
+}
+
+async function postHistory(body) {
+  try {
+    const r = await apiJson("/api/history", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok && r.data && r.data.id) return r.data.id;
+  } catch {
+    /* 기록 저장이 실패해도 결과 보기는 그대로 */
+  }
+  return null;
+}
+
+async function saveKwHistory(data) {
+  const ref = data._ref || {};
+  const thumb = await smallThumb(ref.image);
+  const { _ref, ...result } = data;
+  const id = await postHistory({
+    kind: "keyword",
+    title: data.summary || ref.product || "레퍼런스 분석",
+    sub: [ref.product, ref.brief].filter(Boolean).join(" · ").slice(0, 120) || (ref.image ? "이미지 분석" : "글로 분석"),
+    thumb,
+    data: { result, ref },
+  });
+  if (id) data._historyId = id;
+  loadHistory("keyword");
+}
+
+async function saveCopyHistory() {
+  const p2 = S.p2;
+  if (!p2 || p2.sample || !p2.copies || !p2.copies.length) return;
+  const refPart = (S.copyRef && S.copyRef.image) || p2.refUpload || null;
+  const thumb = await smallThumb(refPart || (p2.tiles && p2.tiles[0]));
+  const refShown = p2.refShown ? { from: p2.refShown.from, img: await smallThumb(p2.refShown.img, 420) } : null;
+  const keep = ["brand", "product", "material", "copies", "picks", "dropped", "notes", "refApplied", "refUsed", "refSlots", "refLayout", "link"];
+  const data = {};
+  for (const k of keep) if (p2[k] !== undefined) data[k] = p2[k];
+  data.refShown = refShown;
+  const id = await postHistory({
+    id: p2.historyId,
+    kind: "copy",
+    title: [p2.brand, p2.product].filter(Boolean).join(" ") || "카피 기획",
+    sub: `카피 ${p2.copies.length}세트` + (p2.refUsed ? " · 레퍼런스 구조 반영" : ""),
+    thumb,
+    data,
+  });
+  if (id) p2.historyId = id;
+  loadHistory("copy");
+}
+
+function timeAgo(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "방금";
+  if (m < 60) return `${m}분 전`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}시간 전`;
+  return `${Math.round(h / 24)}일 전`;
+}
+
+async function loadHistory(kind) {
+  const H = HIST[kind];
+  const el = $(H.el);
+  if (!el) return;
+  const r = await apiJson(`/api/history?kind=${kind}`).catch(() => null);
+  if (!r || !r.ok) {
+    el.innerHTML = `<p class="lt-empty">${r && r.status === 501 ? "기록 저장소가 아직 연결되지 않았어요." : "기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요."}</p>`;
+    return;
+  }
+  H.items = r.data.items || [];
+  if (!H.items.length) {
+    el.innerHTML = `<p class="lt-empty">아직 기록이 없어요. ${kind === "keyword" ? "레퍼런스를 분석하면" : "카피를 만들면"} 여기에 쌓이고, 팀원 모두 7일 동안 볼 수 있어요.</p>`;
+    return;
+  }
+  el.innerHTML = H.items
+    .map(
+      (it) => `<div class="hist-item" data-id="${esc(it.id)}">
+        <button type="button" class="hist-open" data-hist-open="${esc(it.id)}" data-kind="${kind}">
+          ${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : `<span class="hist-noimg">${kind === "keyword" ? "Aa" : "✎"}</span>`}
+          <span class="hist-txt"><b>${esc(it.title || "")}</b><span>${esc(it.sub || "")}</span></span>
+          <span class="hist-time">${timeAgo(it.updated)}</span>
+        </button>
+        <button type="button" class="hist-del" data-hist-del="${esc(it.id)}" data-kind="${kind}" aria-label="이 기록 지우기">지우기</button>
+      </div>`,
+    )
+    .join("");
+}
+
+document.addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-hist-del]");
+  if (del) {
+    // 한 번 더 눌러야 지워진다 (실수 방지)
+    if (!del.classList.contains("confirm")) {
+      del.classList.add("confirm");
+      del.textContent = "정말 지울까요?";
+      setTimeout(() => {
+        if (del.isConnected) {
+          del.classList.remove("confirm");
+          del.textContent = "지우기";
+        }
+      }, 4000);
+      return;
+    }
+    await apiJson(`/api/history?id=${encodeURIComponent(del.dataset.histDel)}`, { method: "DELETE" }).catch(() => null);
+    toast("기록을 지웠어요");
+    return loadHistory(del.dataset.kind);
+  }
+  const open = e.target.closest("[data-hist-open]");
+  if (!open) return;
+  const r = await apiJson(`/api/history?id=${encodeURIComponent(open.dataset.histOpen)}`).catch(() => null);
+  if (!r || !r.ok) return toast(r && r.data && r.data.message ? r.data.message : "기록을 불러오지 못했어요");
+  let data;
+  try {
+    data = JSON.parse(r.data.data || "{}");
+  } catch {
+    return toast("기록이 깨져서 열 수 없어요");
+  }
+  if (open.dataset.kind === "keyword") restoreKw(data, r.data);
+  else restoreCopy(data, r.data);
+});
+
+function restoreKw(data, row) {
+  const result = data.result || {};
+  result._ref = data.ref || {};
+  result._historyId = row.id;
+  S.kw.result = result;
+  renderKwResult();
+  toast(`${timeAgo(row.updated)} 기록을 불러왔어요`);
+  $("kw-result").scrollIntoView({ behavior: "smooth" });
+}
+
+function restoreCopy(data, row) {
+  if (S.cp.running) return toast("카피를 만드는 중이에요. 끝난 뒤에 열어 주세요.");
+  S.copyRef = null;
+  S.p2 = { handoffDone: true, fromHistory: true, historyId: row.id, usage: [], notes: [], dropped: 0, ...data };
+  $("cp-brand").value = data.brand || "";
+  $("cp-product").value = data.product || "";
+  clearCopyOutputs();
+  const n = document.createElement("div");
+  n.className = "alert info sample-note";
+  const ago = timeAgo(row.updated);
+  n.textContent = `${ago === "방금" ? "방금" : ago + "에"} 만든 기록을 불러왔어요. 이 결과는 팀원 모두 볼 수 있어요.`;
+  $("cp-status").appendChild(n);
+  renderMaterial();
+  renderCopies();
+  cpRefresh();
+  goView("#copy", $("cp-status"));
+}
+
 function resetCopy() {
   S.p2 = { handoffDone: true };
   S.copyRef = null;
@@ -1361,7 +1513,6 @@ document.addEventListener("click", (e) => {
 // ================================================================ 시작 ====
 async function boot() {
   kwRefresh();
-  renderKwHistory();
   try {
     const { ok, data } = await apiJson("/api/status");
     if (ok && data) S.status = data;
