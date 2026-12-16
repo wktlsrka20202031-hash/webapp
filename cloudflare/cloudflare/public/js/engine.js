@@ -199,10 +199,12 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
   디자인 시안을 만들 수 있게 칸마다 위치와 색도 적습니다(이미지가 없으면 생략):
   box는 [x, y, w, h]로, 이미지 왼쪽 위를 0, 오른쪽 아래를 100으로 본 그 칸 글자 영역의 위치와 크기(%)입니다.
   color는 글자색, bg는 글자 뒤 배지·말풍선·버튼의 배경색(없으면 ""), 모두 "#RRGGBB". align은 "left"/"center"/"right", bold는 굵은 글씨면 true.
+  line_styles는 그 칸의 줄마다 글자 굵기와 색을 적은 배열입니다(줄 수만큼). weight는 "light"(가는 글씨)/"regular"/"bold"/"black"(아주 굵은 글씨), color는 "#RRGGBB".
+  한 칸 안에서도 줄마다 굵기·색이 다를 수 있으니 줄마다 따로 정확히 보고 적으세요. (예: 첫 줄은 가늘고 회색, 둘째 줄은 굵은 검정, 셋째 줄은 굵은 분홍)
 - layout: 이미지 전체 배치입니다(이미지가 없으면 null).
   ratio는 가로÷세로 비율(예: 1, 0.8). bg_color는 배경의 대표 색. bg_prompt는 글자·로고·제품을 뺀 배경만 묘사한 영어 문장(예: "soft pastel yellow studio backdrop with gentle shadows, minimal, clean"). 
   product_box는 제품(또는 주인공 사진)이 차지하는 위치 [x, y, w, h](%), 없으면 null. product_desc는 제품이 놓인 방식을 영어로 짧게(예: "product bottles grouped at bottom right on a table").
-JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box":[5,5,30,6],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box":[50,55,45,40],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
+JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box":[5,5,30,6],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true,"line_styles":[{"weight":"bold","color":"#FFFFFF"}]}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box":[50,55,45,40],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
 function normRole(r) {
@@ -270,6 +272,9 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
   "라벨"이 레퍼런스에 있으면 빼지 말고 제품 사실(특징·제품명)로 채웁니다. 라벨이 여럿이면 서로 다른 사실로 채웁니다.
   줄 바꿈: 칸의 lines가 2 이상이면 정확히 그 줄 수만큼 \n으로 나눕니다. 의미 덩어리 사이에서만 끊고, 조사·꾸밈말과 꾸밈을 받는 말 사이에서는 끊지 않습니다. 줄마다 길이가 크게 차이 나지 않게 합니다.
     (좋음: "몸에는 왜\n아무거나 발라요?" / 나쁨: "샤워 후의 나른함\n이대로 쭉 가길\n바란 적 없나요?"처럼 lines보다 많이 나누거나, "이대로 쭉\n가길"처럼 말이 끊기는 곳)
+  줄마다 강조: 칸에 line_emphasis가 있으면(예: ["가늘게", "굵게", "굵게·강조색"]) 줄마다 그 강조에 맞는 말을 놓습니다.
+    "가늘게" 줄은 상황·대상을 여는 가벼운 말, "굵게" 줄은 핵심 메시지, "강조색" 줄에는 스크롤을 멈추게 할 가장 중요한 말(질문의 핵심, 문제, 혜택)을 둡니다.
+    강조색 줄에 조사나 군더더기만 남지 않게 줄을 나눕니다. (좋음: "얼굴은 꼼꼼하게 챙기는데 / 몸에는 왜 / 아무거나 발라요?" — 셋째 줄이 핵심 질문 / 나쁨: 핵심 말이 가는 줄에 들어가고 강조색 줄에 "있나요?"만 남는 것)
   칸마다 그 자체로 끝나는 말이어야 합니다. 서브 카피·라벨이 메인 타이틀 문장의 뒷부분처럼 이어지지 않게 씁니다. (나쁨: 타이틀 "~바란 적 없나요?" 아래 서브 "목욕 후의 나른함을 오래도록 유지시켜줘요"처럼 같은 말을 이어 받기)
   칸에 "hash": true가 있으면(레퍼런스가 해시태그로 강조한 칸) 그 칸에서 짧은 핵심 명사 하나에만 #을 붙입니다. 자연스러운 위치에 한 번만 씁니다. #은 명사, 또는 "첫"·"찐" 같은 짧은 꾸밈말 앞에만 붙이고 동사·형용사 앞에는 붙이지 않습니다. (좋음: "우리 아이 #첫 칫솔", "엄마들의 #찐 육아템" / 나쁨: "#연약한잇몸 작은 입에도", "굴려도 다 #닦여요", "작은 입에 #딱맞춤", "#초미세모 가 정답"). 해시태그로 문장을 시작하지 말고 앞에 짧은 말을 둡니다 ("우리 아이 #첫 ○○"처럼).
   이때도 main_title·sub_copy·cta·label에는 해당 칸의 내용을 함께 적습니다(라벨이 여러 개면 label에는 첫 번째 라벨).
@@ -534,6 +539,8 @@ export async function referenceStructure(image, attrsText, onWait) {
         chars: Math.min(40, Math.max(1, counted || Math.round(Number(x.chars) || 10))),
         lines: Math.min(3, Math.max(1, t ? t.split("\n").filter((l) => l.trim()).length : Math.round(Number(x.lines) || 1))),
         style: String(x.style || "").slice(0, 60),
+        // 줄마다 강조 정도 (가늘게 / 굵게 / 굵게·강조색) — 카피를 줄마다 어떤 역할로 쓸지 정하는 데 쓴다
+        line_emphasis: lineEmphasis(x),
         // 디자인 시안용 위치·색 (카피 작성에는 넘기지 않는다)
         design: designOfSlot(x),
         };
@@ -579,8 +586,34 @@ function cleanBox(b) {
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
   return [clamp(x, 0, 98), clamp(y, 0, 98), clamp(w, 2, 100), clamp(h, 1.5, 100)];
 }
+const WEIGHTS = { light: 300, thin: 300, regular: 500, normal: 500, medium: 500, bold: 800, black: 900, heavy: 900 };
+function cleanLineStyles(x) {
+  return (Array.isArray(x.line_styles) ? x.line_styles : []).slice(0, 4).map((l) => ({
+    weight: WEIGHTS[String((l && l.weight) || "").toLowerCase()] || 500,
+    color: HEX.test(String((l && l.color) || "")) ? l.color : "",
+  }));
+}
+/** 줄마다 '가늘게' / '굵게' / '굵게·강조색' (강조색 = 다른 줄과 다른 눈에 띄는 색) */
+function lineEmphasis(x) {
+  const ls = cleanLineStyles(x);
+  if (ls.length < 2) return undefined;
+  const colors = ls.map((l) => (l.color || "").toUpperCase());
+  const neutral = (c) => {
+    const m = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/.exec(c);
+    if (!m) return true;
+    const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16));
+    return Math.max(r, g, b) - Math.min(r, g, b) < 40; // 검정·회색·흰색
+  };
+  const out = ls.map((l, i) => {
+    const w = l.weight <= 350 ? "가늘게" : l.weight >= 750 ? "굵게" : "보통";
+    const accent = colors[i] && !neutral(colors[i]) && colors.filter((c) => c === colors[i]).length < ls.length;
+    return accent ? `${w}·강조색` : w;
+  });
+  return out.every((e) => e === out[0]) ? undefined : out;
+}
 function designOfSlot(x) {
   return {
+    line_styles: cleanLineStyles(x),
     box: cleanBox(x.box),
     color: HEX.test(String(x.color || "")) ? x.color : "",
     bg: HEX.test(String(x.bg || "")) ? x.bg : "",
@@ -713,7 +746,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     .join("\n");
   // 레퍼런스에서는 칸 구성과 글자 수만 넘긴다. 톤·후킹·무드는 넘기지 않아 레퍼런스가 없을 때와 같은 카피 품질을 지킨다
   const struct = refStructure && Array.isArray(refStructure.slots) && refStructure.slots.length
-    ? JSON.stringify({ slots: refStructure.slots.map((x) => ({ role: x.role, chars: x.chars, lines: x.lines, ...(/#/.test(x.style || "") ? { hash: true } : {}) })) })
+    ? JSON.stringify({ slots: refStructure.slots.map((x) => ({ role: x.role, chars: x.chars, lines: x.lines, ...(x.line_emphasis ? { line_emphasis: x.line_emphasis } : {}), ...(/#/.test(x.style || "") ? { hash: true } : {}) })) })
     : "(레퍼런스 없음)";
   const parts = [
     {

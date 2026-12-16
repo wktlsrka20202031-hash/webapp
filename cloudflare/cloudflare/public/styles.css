@@ -520,3 +520,6 @@ dialog.studio::backdrop{ background:rgba(17,17,17,.55); }
 .history .hist-del{ flex:0 0 auto; border:0; background:none; font:inherit; font-size:13px; color:var(--ink-3); cursor:pointer; padding:8px 10px; border-radius:8px; min-height:36px; }
 .history .hist-del:hover{ background:var(--bg); color:var(--ink); }
 .history .hist-del.confirm{ color:#fff; background:#C2410C; }
+
+/* 줄마다 굵기·색이 다른 레퍼런스 미리보기 */
+.ad-line{ display:block; }

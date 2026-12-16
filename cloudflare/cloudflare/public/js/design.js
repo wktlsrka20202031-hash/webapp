@@ -193,6 +193,7 @@ function buildState({ copy, layout, brand, product, tiles }) {
       bg: sty.bg,
       align: (d && d.align) || (hasRef ? "center" : "left"),
       bold: sty.bold,
+      lineStyles: d && d.line_styles && d.line_styles.length > 1 ? d.line_styles : null,
       scale: 1,
     };
   });
@@ -462,10 +463,16 @@ function drawLayer(ctx, L, W, H) {
   ctx.fillStyle = L.color;
   const tx = L.align === "left" ? bx : L.align === "right" ? bx + f.bw : bx + f.bw / 2;
   let ty = top + f.size * 0.84;
-  for (const line of f.lines) {
+  f.lines.forEach((line, i) => {
+    // 레퍼런스가 줄마다 굵기·색을 달리 썼으면 그대로
+    const ls = L.lineStyles && L.lineStyles[Math.min(i, L.lineStyles.length - 1)];
+    if (ls) {
+      ctx.font = `${ls.weight || WEIGHT(L)} ${f.size}px ${FONT}`;
+      ctx.fillStyle = ls.color || L.color;
+    }
     drawLine(ctx, L, line, tx, ty, f.size, L.align);
     ty += lh;
-  }
+  });
 }
 
 /** 시안 전체를 canvas에 그린다. guides=true면 고른 칸 테두리도 (내려받기에는 안 그림) */
