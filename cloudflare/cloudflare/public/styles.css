@@ -340,6 +340,9 @@ body:not([data-mode=helper]) #cp-direct > .body{ padding:0; }
 /* 도우미 안내 줄 (설치 안 된 컴퓨터) */
 .helper-bar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:-8px 0 24px; padding:12px 16px; background:var(--accent-soft); border-radius:var(--radius-md); font-size:15px; color:var(--ink-2); }
 .helper-bar b{ color:var(--ink); }
+#kw-helper-bar{ margin:12px 0 0; }
+#kw-helper-update{ margin-top:12px; }
+#view-keyword .helper-on{ margin:12px 0 0; }
 
 /* 설치 안내 창 */
 .modal{ border:0; padding:0; border-radius:var(--radius-lg); max-width:480px; width:calc(100% - 32px); box-shadow:0 24px 64px rgba(17,17,17,.25); }
