@@ -1153,6 +1153,21 @@ function renderMaterial() {
 }
 
 /** 카피 카드 한 장 (최종 카피·대안 공용) */
+/** 레퍼런스가 줄마다 굵기·색을 다르게 썼으면 미리보기도 줄마다 그렇게 보여 준다 */
+function slotLinesHtml(x) {
+  const L = S.p2 && S.p2.refLayout;
+  const ls = L && Number.isInteger(x.ri) && L.slots && L.slots[x.ri] && L.slots[x.ri].line_styles;
+  const lines = String(x.text || "").split("\n");
+  if (!ls || ls.length < 2) return esc(x.text);
+  return lines
+    .map((t, i) => {
+      const st = ls[Math.min(i, ls.length - 1)] || {};
+      const color = st.color && st.color.toUpperCase() !== "#FFFFFF" ? `color:${st.color};` : "";
+      return `<span class="ad-line" style="font-weight:${st.weight || 700};${color}">${esc(t)}</span>`;
+    })
+    .join("");
+}
+
 function copyCard(c, { pick = null, alt = false } = {}) {
   const card = document.createElement("div");
   card.className = "ad-copy" + (alt ? " alt" : "") + (pick ? " picked" : "");
@@ -1172,7 +1187,7 @@ function copyCard(c, { pick = null, alt = false } = {}) {
         continue;
       }
       const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 말풍선: "ad-bubble", "혜택 배지": "ad-promo", "수치 배지": "ad-promo ad-stat", 기타: "ad-etc" }[x.role] || "ad-etc";
-      h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${esc(x.text)}</div>`;
+      h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${slotLinesHtml(x)}</div>`;
       i++;
     }
     h += "</div>";
