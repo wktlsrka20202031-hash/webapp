@@ -12,6 +12,7 @@
  *   GET  /api/fetch?url=…      상세페이지 HTML·이미지 가져오기
  *   GET  /api/naver?kind=…     네이버 검색 (API HUB → 예전 개발자센터 순서로 시도)
  *   POST /api/image?model=…    디자인 시안용 이미지 만들기 (Workers AI 무료 사용량 안에서)
+ *   GET/POST/DELETE /api/history  팀이 함께 보는 실행 기록 (D1, 7일 보관)
  */
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -53,6 +54,7 @@ export default {
       if (url.pathname === "/api/fetch") return await proxyFetch(url, env);
       if (url.pathname === "/api/naver") return await naver(url, env);
       if (url.pathname === "/api/image" && request.method === "POST") return await image(request, env, url);
+      if (url.pathname === "/api/history") return await history(request, env, url);
       return json({ error: "NOT_FOUND" }, 404);
     } catch (e) {
       return json({ error: "SERVER", message: String(e && e.message ? e.message : e).slice(0, 300) }, 500);
@@ -166,6 +168,61 @@ async function image(request, env, url) {
     const limit = /neuron|quota|limit|429|exceed|daily/i.test(msg);
     return json({ error: limit ? "LIMIT" : "AI_ERROR", message: msg.slice(0, 300) }, limit ? 429 : 502);
   }
+}
+
+// -------------------------------------------------------------- 실행 기록 ----
+// 팀 공유 기록. D1(무료: 하루 쓰기 10만 번) 한 테이블에 저장하고 7일이 지나면 지운다
+const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+let historyReady = false;
+async function historyTable(db) {
+  if (historyReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS history (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT, sub TEXT, thumb TEXT, data TEXT, created INTEGER, updated INTEGER)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS history_updated ON history (updated)"),
+  ]);
+  historyReady = true;
+}
+async function history(request, env, url) {
+  const db = env.DB;
+  if (!db) return json({ error: "NO_DB", message: "기록 저장소가 연결되지 않았어요" }, 501);
+  await historyTable(db);
+  const now = Date.now();
+  const id = url.searchParams.get("id");
+  if (request.method === "GET") {
+    if (id) {
+      const row = await db.prepare("SELECT * FROM history WHERE id = ? AND updated > ?").bind(id, now - KEEP_MS).first();
+      return row ? json(row) : json({ error: "NOT_FOUND", message: "기록이 없거나 7일이 지나 지워졌어요" }, 404);
+    }
+    const kind = url.searchParams.get("kind");
+    const q = kind
+      ? db.prepare("SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE kind = ? AND updated > ? ORDER BY updated DESC LIMIT 60").bind(kind, now - KEEP_MS)
+      : db.prepare("SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE updated > ? ORDER BY updated DESC LIMIT 60").bind(now - KEEP_MS);
+    const { results } = await q.all();
+    return json({ items: results || [] }, 200, { "cache-control": "no-store" });
+  }
+  if (request.method === "DELETE") {
+    if (!id) return json({ error: "BAD_ID" }, 400);
+    await db.prepare("DELETE FROM history WHERE id = ?").bind(id).run();
+    return json({ ok: true });
+  }
+  if (request.method === "POST") {
+    const len = Number(request.headers.get("content-length") || 0);
+    if (len > 1_800_000) return json({ error: "TOO_BIG", message: "기록이 너무 커요" }, 413);
+    const b = await request.json();
+    const kind = ["keyword", "copy"].includes(b.kind) ? b.kind : null;
+    if (!kind) return json({ error: "BAD_KIND" }, 400);
+    const rid = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || "")) ? b.id : crypto.randomUUID().replace(/-/g, "");
+    const data = typeof b.data === "string" ? b.data : JSON.stringify(b.data || {});
+    const thumb = String(b.thumb || "").startsWith("data:image/") && String(b.thumb).length < 120_000 ? b.thumb : "";
+    await db.batch([
+      db
+        .prepare("INSERT INTO history (id, kind, title, sub, thumb, data, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, sub = excluded.sub, thumb = excluded.thumb, data = excluded.data, updated = excluded.updated")
+        .bind(rid, kind, String(b.title || "").slice(0, 120), String(b.sub || "").slice(0, 200), thumb, data, now, now),
+      db.prepare("DELETE FROM history WHERE updated < ?").bind(now - KEEP_MS),
+    ]);
+    return json({ ok: true, id: rid });
+  }
+  return json({ error: "BAD_METHOD" }, 405);
 }
 
 // ------------------------------------------------------------- 상세페이지 ----

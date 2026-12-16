@@ -12,7 +12,9 @@
   // workers.dev 주소로 배포
   "workers_dev": true,
   // 디자인 시안의 배경·제품 합성 이미지 (Cloudflare Workers AI, 무료 플랜은 하루 10,000 뉴런까지 무료)
-  "ai": { "binding": "AI" }
+  "ai": { "binding": "AI" },
+  // 팀이 함께 보는 실행 기록 (7일 보관). id가 없으면 처음 배포할 때 Cloudflare가 저절로 만든다
+  "d1_databases": [{ "binding": "DB", "database_name": "ad-creative-helper-history" }]
   // 비밀 값은 여기에 적지 마세요. 대시보드 → Settings → Variables and Secrets 에서 넣습니다:
   //   GEMINI_API_KEY (필수), APP_PASSWORD (선택), NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (선택),
   //   GOOGLE_SEARCH=on (선택, Gemini 유료 등급일 때만)
