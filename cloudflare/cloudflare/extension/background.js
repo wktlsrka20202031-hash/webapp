@@ -180,7 +180,7 @@ async function isBlocked(tabId) {
         const pw = [...document.querySelectorAll('input[type="password"]')].some((i) => i.offsetParent !== null);
         const short = txt.replace(/\s+/g, "").length < 1500; // 로그인·보안 화면은 글자가 적다
         const capFrame = [...document.querySelectorAll("iframe")].some((f) => /captcha|turnstile|challenges\.cloudflare|hcaptcha|recaptcha/i.test(f.src || ""));
-        return capFrame || (pw && short) || (/보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|사람입니다|사람인지\s?확인|not\s?a\s?robot|verify\s?you\s?are\s?human|captcha|접속이\s?일시적으로\s?제한/i.test(txt) && short);
+        return capFrame || (pw && short) || (/보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|사람입니다|사람인지\s?확인|not\s?a\s?robot|verify\s?you\s?are\s?human|captcha|접속이\s?일시적으로\s?제한|access\s?denied|don't\s?have\s?permission\s?to\s?access/i.test(txt) && short);
       },
     })
     .catch(() => [{}]);
@@ -219,10 +219,6 @@ function waitCaptureClick() {
     const onMsg = (m, sender) => {
       if (!m || m.source !== "cpx-bar" || !sender.tab || sender.tab.windowId !== winId) return;
       const tabId = sender.tab.id;
-      if (/(^|\.)coupang\.com$/i.test(new URL(sender.tab.url || "about:blank").hostname)) {
-        chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["쿠팡은 자동 캡처를 막아 두었어요. 다른 판매처의 상품 페이지에서 눌러 주세요."] }).catch(() => {});
-        return;
-      }
       if (/\/catalog\//.test(new URL(sender.tab.url || "about:blank").pathname)) {
         chrome.scripting.executeScript({ target: { tabId }, func: barMessage, args: ["가격비교 페이지예요. 판매처를 하나 눌러 상품 페이지에서 다시 눌러 주세요."] }).catch(() => {});
         return;
@@ -272,7 +268,7 @@ function hideCoupang() {
       const f = document.getElementById("__cpx_bar")?.shadowRoot?.querySelector(".foot");
       if (f) {
         f.hidden = false;
-        f.textContent = `쿠팡 상품 ${hidden}개는 캡처가 막혀 있어서 숨겼어요.`;
+        f.textContent = `쿠팡 상품 ${hidden}개는 접속이 자주 막혀서 숨겼어요. 쿠팡 링크를 직접 넣으면 캡처할 수 있어요.`;
       }
     }
   };
@@ -335,11 +331,15 @@ function showCaptureBar() {
     const txt = (document.body ? document.body.innerText : "").slice(0, 3000);
     return txt.replace(/\s+/g, "").length < 1500 && /보안\s?확인|자동\s?입력\s?방지|로봇이\s?아닙니다|사람입니다|사람인지\s?확인|not\s?a\s?robot|verify\s?you\s?are\s?human|captcha/i.test(txt);
   };
+  const isDenied = () => {
+    const txt = (document.body ? document.body.innerText : "").slice(0, 3000);
+    return txt.replace(/\s+/g, "").length < 1500 && /access\s?denied|don't\s?have\s?permission\s?to\s?access|접근이\s?거부|접속이\s?일시적으로\s?제한/i.test(txt);
+  };
   const kind = () => {
     const h = location.hostname, path = location.pathname;
+    if (isDenied()) return "denied";
     if (isVerify()) return "verify";
     const naverish = /(^|\.)shopping\.naver\.com$/.test(h) || /^(localhost|127\.0\.0\.1)$/.test(h);
-    if (/(^|\.)coupang\.com$/.test(h)) return "coupang";
     if (naverish && /\/catalog\//.test(path)) return "catalog";
     if (naverish && /\/(search|ns\/search)/.test(path)) return "search";
     return "product";
@@ -347,7 +347,7 @@ function showCaptureBar() {
   const STATES = {
     search: { cls: "", tag: "1단계 · 상품 고르기", title: "광고할 상품을 눌러 주세요", desc: "스마트스토어나 브랜드 공식몰 상품을 고르면 상세페이지가 가장 잘 나와요.", go: false },
     catalog: { cls: "warn", tag: "가격비교 페이지", title: "판매처를 하나 골라 주세요", desc: "여기는 여러 판매처를 모은 가격비교 페이지라 상세페이지가 다 나오지 않아요. 아래 판매처 목록에서 브랜드 공식몰이나 스마트스토어를 눌러 주세요.", go: false },
-    coupang: { cls: "stop", tag: "캡처할 수 없는 곳", title: "쿠팡은 캡처가 막혀 있어요", desc: "뒤로 가서 다른 판매처의 상품 페이지를 골라 주세요.", go: false },
+    denied: { cls: "stop", tag: "접속이 막힘", title: "사이트가 접속을 막았어요", desc: "새로고침하거나 잠시 뒤 다시 열어 보세요. 계속 막히면 같은 제품의 다른 판매처 링크를 쓰거나, 상세페이지 스크린샷을 올려 주세요.", go: false },
     verify: { cls: "warn", tag: "보안 확인", title: "‘사람입니다’를 직접 눌러 주세요", desc: "보안 확인은 도우미가 대신 누를 수 없어요. 확인을 마치면 이 안내가 저절로 바뀌고, 이어서 상품을 고르면 돼요. 창을 닫지 마세요.", go: false },
     product: { cls: "", tag: "2단계 · 캡처하기", title: "이 상품이 맞나요?", desc: "광고할 상품의 상세페이지가 맞으면 아래 버튼을 눌러 주세요. 누르기 전에는 다른 페이지를 둘러봐도 캡처하지 않아요.", go: true },
   };
