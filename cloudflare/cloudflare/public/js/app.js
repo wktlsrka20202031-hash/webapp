@@ -439,6 +439,7 @@ async function checkHelperVersion() {
   }
   const old = verLess(have, latestHelper);
   for (const k of ["cp", "kw"]) {
+    if (!$(`${k}-helper-update`)) continue;
     $(`${k}-helper-update`).hidden = !old;
     if (old) $(`${k}-helper-ver`).textContent = `(지금 ${have} → 새 버전 ${latestHelper})`;
   }
@@ -576,7 +577,7 @@ $("helper-modal").addEventListener("close", () => {
 });
 $("helper-modal-go").addEventListener("click", () => $("helper-modal").close());
 $("cp-helper-open").addEventListener("click", openHelperModal);
-$("kw-helper-open").addEventListener("click", openHelperModal);
+$("kw-helper-open")?.addEventListener("click", openHelperModal);
 
 $("cp-bm-open").addEventListener("click", () => {
   $("cp-more").open = true;
@@ -1511,6 +1512,7 @@ async function loadHistory(kind) {
 // 기록 검색: 입력을 멈추면 0.3초 뒤에 찾는다
 for (const [id, kind] of [["kw-history-q", "keyword"], ["cp-history-q", "copy"]]) {
   let t = null;
+  if (!$(id)) continue; // 화면(HTML)이 예전 것으로 남아 있어도 나머지는 동작하게
   $(id).addEventListener("input", () => {
     clearTimeout(t);
     t = setTimeout(() => loadHistory(kind), 300);
