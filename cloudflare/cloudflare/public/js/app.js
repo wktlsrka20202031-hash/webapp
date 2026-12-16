@@ -1477,12 +1477,19 @@ async function loadHistory(kind) {
   const H = HIST[kind];
   const el = $(H.el);
   if (!el) return;
-  const r = await apiJson(`/api/history?kind=${kind}`).catch(() => null);
+  const qEl = $(kind === "keyword" ? "kw-history-q" : "cp-history-q");
+  const q = qEl ? qEl.value.trim() : "";
+  const r = await apiJson(`/api/history?kind=${kind}` + (q ? `&q=${encodeURIComponent(q)}` : "")).catch(() => null);
+  if (qEl && qEl.value.trim() !== q) return; // 그사이 검색어가 바뀌었으면 새 결과를 기다린다
   if (!r || !r.ok) {
     el.innerHTML = `<p class="lt-empty">${r && r.status === 501 ? "기록 저장소가 아직 연결되지 않았어요." : "기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요."}</p>`;
     return;
   }
   H.items = r.data.items || [];
+  if (!H.items.length && q) {
+    el.innerHTML = `<p class="lt-empty">‘${esc(q)}’에 맞는 기록이 없어요. 브랜드명이나 제품명의 한 단어만 넣어 보세요.</p>`;
+    return;
+  }
   if (!H.items.length) {
     el.innerHTML = `<p class="lt-empty">아직 기록이 없어요. ${kind === "keyword" ? "레퍼런스를 분석하면" : "카피를 만들면"} 여기에 쌓이고, 팀원 모두 7일 동안 볼 수 있어요.</p>`;
     return;
@@ -1499,6 +1506,15 @@ async function loadHistory(kind) {
       </div>`,
     )
     .join("");
+}
+
+// 기록 검색: 입력을 멈추면 0.3초 뒤에 찾는다
+for (const [id, kind] of [["kw-history-q", "keyword"], ["cp-history-q", "copy"]]) {
+  let t = null;
+  $(id).addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => loadHistory(kind), 300);
+  });
 }
 
 document.addEventListener("click", async (e) => {
