@@ -732,6 +732,8 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     if (wantSlots && Array.isArray(raw.slots)) {
       const slots = raw.slots
         .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
+        // 수치 배지에 숫자가 없으면(사실에 수치가 없을 때 AI가 아무 말로 채운 것) 비운다
+        .map((x) => (x && x.role === "수치 배지" && !/\d/.test(x.text) ? null : x))
         .filter(Boolean)
         .slice(0, 8);
       if (slots.length) {
