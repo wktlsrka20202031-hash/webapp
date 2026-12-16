@@ -41,7 +41,7 @@ export default {
       const authed = await isAuthed(request, env);
       if (url.pathname === "/api/status") {
         return json({
-          needPassword: Boolean(env.APP_PASSWORD),
+          needPassword: Boolean(pw(env)),
           authed,
           hasKey: Boolean(env.GEMINI_API_KEY),
           hasNaver: Boolean(env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET),
@@ -85,12 +85,16 @@ function sameText(a, b) {
   return crypto.subtle.timingSafeEqual(ea, eb);
 }
 
+/** 비밀번호 화면을 쓸지 (팀 요청으로 끔. 다시 켜려면 true로 바꾸면 APP_PASSWORD가 다시 적용된다) */
+const USE_PASSWORD = false;
+const pw = (env) => (USE_PASSWORD ? env.APP_PASSWORD : "");
+
 async function authToken(env) {
   return hmacHex(env.APP_PASSWORD, "lt-auth-v1");
 }
 
 async function isAuthed(request, env) {
-  if (!env.APP_PASSWORD) return true; // 비밀번호를 정하지 않았으면 누구나 사용
+  if (!pw(env)) return true; // 비밀번호를 쓰지 않으면 누구나 사용
   const cookie = request.headers.get("cookie") || "";
   const m = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})`));
   if (!m) return false;
@@ -98,7 +102,7 @@ async function isAuthed(request, env) {
 }
 
 async function login(request, env) {
-  if (!env.APP_PASSWORD) return json({ ok: true });
+  if (!pw(env)) return json({ ok: true });
   let body = {};
   try {
     body = await request.json();
