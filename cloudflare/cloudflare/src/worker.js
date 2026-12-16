@@ -240,9 +240,15 @@ async function history(request, env, url) {
       return row ? json(row) : json({ error: "NOT_FOUND", message: "기록이 없거나 7일이 지나 지워졌어요" }, 404);
     }
     const kind = url.searchParams.get("kind");
-    const q = kind
-      ? db.prepare("SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE kind = ? AND updated > ? ORDER BY updated DESC LIMIT 60").bind(kind, now - KEEP_MS)
-      : db.prepare("SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE updated > ? ORDER BY updated DESC LIMIT 60").bind(now - KEEP_MS);
+    // 검색어가 있으면 제목·설명(브랜드명·제품명)에서 찾는다 (띄어쓰기로 나눈 낱말이 모두 들어간 것)
+    const words = String(url.searchParams.get("q") || "").trim().slice(0, 60).split(/\s+/).filter(Boolean).slice(0, 5);
+    const where = ["updated > ?"], args = [now - KEEP_MS];
+    if (kind) where.push("kind = ?"), args.push(kind);
+    for (const w of words) {
+      where.push("(title || ' ' || IFNULL(sub, '')) LIKE ? ESCAPE '\\'");
+      args.push("%" + w.replace(/[\\%_]/g, (c) => "\\" + c) + "%");
+    }
+    const q = db.prepare(`SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE ${where.join(" AND ")} ORDER BY updated DESC LIMIT 60`).bind(...args);
     const { results } = await q.all();
     return json({ items: results || [] }, 200, { "cache-control": "no-store" });
   }
