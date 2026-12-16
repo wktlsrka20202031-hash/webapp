@@ -108,7 +108,7 @@ function productInstruction(product) {
 }
 
 /** image: {image, mime} | null */
-export async function analyzeKeywords(image, textDesc, product, onWait) {
+export async function analyzeKeywords(image, textDesc, product, onWait, detail = null) {
   const parts = [];
   let prompt;
   if (image) {
@@ -125,6 +125,15 @@ export async function analyzeKeywords(image, textDesc, product, onWait) {
     prompt = "다음 텍스트 설명을 분석해서 지정된 JSON 형식으로 응답해주세요.";
     if (product) prompt += productInstruction(product);
     if (textDesc) prompt += `\n\n광고주 요청 문구:\n${textDesc}`;
+  }
+  // 상품 상세페이지를 읽었으면: 업종·제품 키워드와 톤앤매너 판단에만 참고한다 (무드·레이아웃은 레퍼런스 기준)
+  if (detail && (detail.text || (detail.tiles || []).length)) {
+    prompt +=
+      "\n\n[광고할 상품의 상세페이지] 아래 글과 이미지는 광고할 상품의 상세페이지입니다. 업종·제품 키워드는 이 상품 기준으로 만들고, " +
+      "상세페이지의 색감·분위기(톤앤매너)도 키워드에 함께 반영하세요. 레퍼런스가 있으면 레이아웃·무드는 레퍼런스를 우선합니다." +
+      (detail.title ? `\n상품명: ${detail.title}` : "") +
+      (detail.text ? `\n상세페이지 글(일부):\n${String(detail.text).slice(0, 2500)}` : "");
+    for (const t of (detail.tiles || []).slice(0, 3)) parts.push(t);
   }
   parts.push({ text: prompt });
   const [data] = await callJson(KEYWORD_CHAIN, KEYWORD_SYSTEM, parts, { expect: "keywords", onWait });
