@@ -244,15 +244,23 @@ $("kw-run").addEventListener("click", async () => {
     brief = $("kw-txt-brief").value.trim();
     if (!product && !brief) return showError($("kw-error"), "제품이나 광고주 요청 문구를 입력해 주세요.");
   }
+  const link = $("kw-link").value.trim();
+  if (link && !/^https?:\/\//i.test(link)) return showError($("kw-error"), "상품 링크는 https:// 로 시작하는 주소를 넣어 주세요.");
   S.kw.running = true;
   kwRefresh();
   kwLoading();
   try {
     if (S.kw.mode === "image") image = await imageForAI(S.kw.file);
-    const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`));
+    // 상품 링크가 있으면 상세페이지부터 읽는다 (카피 기획으로 넘길 때 다시 쓴다)
+    let detail = null;
+    if (link) detail = await kwReadDetail(link);
+    if (detail && detail.title && !product) product = namesFromTitle(detail.title).product || "";
+    kwLoading();
+    const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`), detail);
     S.kw.result = data;
     S.kw.last = { image, product, brief };
-    data._ref = { image, product, brief };
+    data._ref = { image, product, brief, link: link || "" };
+    if (detail) S.kw.detail = { link, ...detail };
     renderKwResult();
     saveKwHistory(data); // 팀 공유 기록에 남긴다 (예시 결과는 남기지 않는다)
     setTimeout(() => $("kw-result").scrollIntoView({ behavior: "smooth" }), 50);
@@ -264,6 +272,34 @@ $("kw-run").addEventListener("click", async () => {
     kwRefresh();
   }
 });
+
+/** 키워드 찾기에서 상품 링크의 상세페이지 읽기: 도우미가 있으면 캡처, 없으면 서버로 읽기 */
+async function kwReadDetail(link) {
+  const box = $("kw-loading");
+  const st = makeStatus(box, "상세페이지를 읽는 중…");
+  try {
+    if (copyMode() === "helper") {
+      st.write("캡처 도우미가 상품 페이지를 여는 중… 열린 창에서 '📸 이 페이지 캡처하기'를 눌러 주세요");
+      const h = await helperCapture({ brand: "", product: "", url: link }, st);
+      const caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
+      const [, tiles] = await collectDirect("", null, caps);
+      st.update(`상세페이지 캡처 ${h.shots.length}장 완료 — 키워드를 만드는 중…`, "complete");
+      return { title: h.title || "", text: h.text || "", tiles: tiles.slice(0, 6), helper: h };
+    }
+    const [text, tiles, notes] = await collectDirect(link, null, []);
+    if (!text && !tiles.length) {
+      st.update("상세페이지를 읽지 못했어요 — 이미지만으로 분석할게요", "error");
+      for (const n of notes) st.write("ℹ️ " + n);
+      return null;
+    }
+    st.update("상세페이지를 읽었어요 — 키워드를 만드는 중…", "complete");
+    return { title: "", text, tiles: tiles.slice(0, 6) };
+  } catch (e) {
+    st.update("상세페이지를 읽지 못했어요 — 이미지만으로 분석할게요", "error");
+    st.write(String(e.message || e).slice(0, 200));
+    return null;
+  }
+}
 
 function resultCard(label, value, wide = false) {
   return `<div class="lt-card${wide ? " wide" : ""}"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div></div>`;
@@ -348,6 +384,12 @@ $("kw-go-copy").addEventListener("click", () => {
   if (!r) return;
   const ref = r._ref || {};
   S.copyRef = { summary: r.summary || "", attributes: r.attributes || {}, image: ref.image || null, product: ref.product || "", brief: ref.brief || "" };
+  // 키워드 찾기에서 읽은 상세페이지를 카피 기획에서 다시 쓴다 (다시 캡처하지 않게)
+  if (ref.link) {
+    $("cp-link").value = ref.link;
+    const d = S.kw.detail && S.kw.detail.link === ref.link ? S.kw.detail : null;
+    if (d && d.helper) S.cp.helperCache = { key: `link|${ref.link}`, h: d.helper };
+  }
   S.p2 = {}; // 새 레퍼런스로 파트 2를 처음부터
   $("cp-brand").value = "";
   $("cp-product").value = "";
@@ -904,7 +946,7 @@ async function runCopy() {
     let caps = captures;
     let fetchLink = link;
     if (copyMode() === "helper" && !clip && !captures.length && !manual.trim()) {
-      const key = `${brand}|${product}|${link}`;
+      const key = link ? `link|${link}` : `${brand}|${product}|`;
       let h = S.cp.helperCache && S.cp.helperCache.key === key ? S.cp.helperCache.h : null;
       if (h) st.write("방금 캡처한 상세페이지를 다시 써요");
       else {
