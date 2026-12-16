@@ -94,7 +94,7 @@
     <div id="kw-image-mode">
       <div class="drop" id="kw-drop" tabindex="0" role="button" aria-label="레퍼런스 이미지 올리기">
         <span class="ico">↑</span>
-        <span><span class="t">광고 레퍼런스를 여기로 끌어다 놓으세요</span><br><span class="s">JPG · PNG · WEBP, 또는 이미지를 복사해 붙여넣기(Ctrl+V)</span></span>
+        <span><span class="t"><span class="t-desk">광고 레퍼런스를 여기로 끌어다 놓으세요</span><span class="t-touch">눌러서 광고 이미지 고르기</span></span><br><span class="s"><span class="t-desk">JPG · PNG · WEBP, 또는 이미지를 복사해 붙여넣기(Ctrl+V)</span><span class="t-touch">사진 앨범에서 골라요 · JPG · PNG · WEBP</span></span></span>
         <span class="btn-ghost">파일 선택</span>
       </div>
       <input type="file" id="kw-file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -180,10 +180,10 @@
     <p class="caption" id="cp-prefilled" hidden></p>
     <div id="cp-ref-up-wrap" class="ref-slot">
       <span class="field"><span class="lab">참고할 광고 이미지 <span class="lab-sub">(선택)</span></span></span>
-      <div class="drop small" id="cp-ref-drop" tabindex="0" role="button" aria-label="참고할 광고 이미지 올리기"><span class="ico">↑</span><span class="s">마음에 드는 광고 이미지를 끌어다 놓거나 눌러서 선택 · 복사한 이미지는 Ctrl+V로 붙여넣기</span></div>
+      <div class="drop small" id="cp-ref-drop" tabindex="0" role="button" aria-label="참고할 광고 이미지 올리기"><span class="ico">↑</span><span class="s"><span class="t-desk">마음에 드는 광고 이미지를 끌어다 놓거나 눌러서 선택 · 복사한 이미지는 Ctrl+V로 붙여넣기</span><span class="t-touch">눌러서 사진 앨범에서 광고 이미지 고르기</span></span></div>
       <div id="cp-ref-in" hidden></div>
       <input type="file" id="cp-ref-file" accept="image/jpeg,image/png,image/webp" hidden>
-      <p class="caption">핀터레스트 이미지는 우클릭 → 이미지 복사 후 Ctrl+V로 넣으면 돼요.</p>
+      <p class="caption t-desk">핀터레스트 이미지는 우클릭 → 이미지 복사 후 Ctrl+V로 넣으면 돼요.</p>
     </div>
     <div class="gap-24"></div>
 
@@ -201,11 +201,11 @@
       <div class="src-step">
         <div class="src-title only-manual"><span class="n">2</span>상세페이지 캡처 올리기</div>
         <div id="cp-pane-cap">
-          <div class="drop small" id="cp-cap-drop" tabindex="0" role="button" aria-label="상세페이지 캡처 올리기"><span class="ico">↑</span><span class="s">상세페이지 캡처를 끌어다 놓거나 눌러서 선택 · Ctrl+V로 붙여넣기<br>여러 장이나 긴 전체 캡처도 돼요</span></div>
+          <div class="drop small" id="cp-cap-drop" tabindex="0" role="button" aria-label="상세페이지 캡처 올리기"><span class="ico">↑</span><span class="s"><span class="t-desk">상세페이지 캡처를 끌어다 놓거나 눌러서 선택 · Ctrl+V로 붙여넣기<br></span><span class="t-touch">눌러서 상세페이지 스크린샷 고르기<br></span>여러 장이나 긴 전체 캡처도 돼요</span></div>
           <input type="file" id="cp-cap-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
           <div class="thumbs" id="cp-cap-thumbs"></div>
           <p class="caption" id="cp-cap-note" hidden></p>
-          <details class="exp sub howto-cap">
+          <details class="exp sub howto-cap t-desk">
             <summary>상세페이지를 한 장으로 전부 캡처하는 법 (크롬)</summary>
             <div class="body">
               <ol class="howto">
@@ -229,7 +229,7 @@
     <textarea id="cp-manual" hidden aria-hidden="true" tabindex="-1"></textarea>
     <label class="check only-auto"><input type="checkbox" id="cp-web" checked>웹 검색으로 자료 자동 찾기 (공식몰·쇼핑몰·후기·블로그)</label>
 
-    <details class="exp only-manual" id="cp-more">
+    <details class="exp only-manual t-desk" id="cp-more">
       <summary>📋 상품 페이지를 버튼 한 번으로 보내기 (북마크 설치형)</summary>
       <div class="body">
         <div class="bm-wrap">
