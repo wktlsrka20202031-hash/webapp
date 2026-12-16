@@ -165,6 +165,7 @@ $("gate-form").addEventListener("submit", async (e) => {
     S.pendingClip = null;
     applyClip(c);
   } else route();
+  helperModalOnEntry(); // 비밀번호를 넣고 들어오자마자 설치 안내
 });
 
 // ============================================================ 파트 1 화면 ====
@@ -1666,5 +1667,15 @@ async function boot() {
   }
   route();
   if (!location.hash) history.replaceState(null, "", "#home");
+  helperModalOnEntry();
+}
+
+/** 사이트에 처음 들어오면(비밀번호 화면 뒤) 도우미가 없을 때 설치 안내를 한 번 띄운다. 도우미 신호를 잠깐 기다린 뒤 판단 */
+function helperModalOnEntry() {
+  setTimeout(() => {
+    if (!$("view-gate").hidden) return; // 아직 비밀번호 화면이면 넣은 뒤에
+    if (document.querySelector("dialog[open]")) return;
+    maybeShowHelperModal();
+  }, 1500);
 }
 boot();
