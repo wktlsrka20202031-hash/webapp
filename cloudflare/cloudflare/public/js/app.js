@@ -254,12 +254,17 @@ $("kw-run").addEventListener("click", async () => {
     // 상품 링크가 있으면 상세페이지부터 읽는다 (카피 기획으로 넘길 때 다시 쓴다)
     let detail = null;
     if (link) detail = await kwReadDetail(link);
-    if (detail && detail.title && !product) product = namesFromTitle(detail.title).product || "";
+    let brandGuess = "";
+    if (detail && detail.title) {
+      const nm = namesFromTitle(detail.title);
+      brandGuess = nm.brand || "";
+      if (!product) product = nm.product || "";
+    }
     kwLoading();
     const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`), detail);
     S.kw.result = data;
     S.kw.last = { image, product, brief };
-    data._ref = { image, product, brief, link: link || "" };
+    data._ref = { image, product, brief, link: link || "", brand: brandGuess };
     if (detail) S.kw.detail = { link, ...detail };
     renderKwResult();
     saveKwHistory(data); // 팀 공유 기록에 남긴다 (예시 결과는 남기지 않는다)
@@ -383,7 +388,7 @@ $("kw-go-copy").addEventListener("click", () => {
   const r = S.kw.result;
   if (!r) return;
   const ref = r._ref || {};
-  S.copyRef = { summary: r.summary || "", attributes: r.attributes || {}, image: ref.image || null, product: ref.product || "", brief: ref.brief || "" };
+  S.copyRef = { summary: r.summary || "", attributes: r.attributes || {}, image: ref.image || null, product: ref.product || "", brand: ref.brand || "", brief: ref.brief || "" };
   // 키워드 찾기에서 읽은 상세페이지를 카피 기획에서 다시 쓴다 (다시 캡처하지 않게)
   if (ref.link) {
     $("cp-link").value = ref.link;
@@ -810,7 +815,12 @@ async function enterCopy() {
   p2.handoffRunning = true;
   const attrs = ref.attributes || {};
   const attrsText = [ref.summary || "", ...Object.entries(attrs).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join("\n");
-  if (ref.product && !$("cp-product").value.trim()) $("cp-product").value = ref.product;
+  // 상품 링크에서 읽은 브랜드명은 브랜드 칸에, 제품명 앞에 브랜드가 붙어 있으면 떼고 제품 칸에
+  if (ref.brand && !$("cp-brand").value.trim()) $("cp-brand").value = ref.brand;
+  if (ref.product && !$("cp-product").value.trim()) {
+    const b = $("cp-brand").value.trim();
+    $("cp-product").value = b && ref.product.startsWith(b + " ") ? ref.product.slice(b.length).trim() : ref.product;
+  }
   const st = makeStatus($("cp-status"), "파트 1에서 가져온 레퍼런스를 읽는 중…");
   try {
     const [res, meta] = await E.referenceStructure(ref.image, attrsText);
@@ -892,10 +902,29 @@ async function makeCopies(st) {
 }
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
+const SHOP_NAMES = /^(올리브영|oliveyoung|네이버|naver|스마트스토어|쇼핑|쿠팡|coupang|무신사|musinsa|29cm|지그재그|에이블리|컬리|마켓컬리|11번가|g마켓|지마켓|옥션|ssg|ssg\.com|롯데온|하이마트|공식몰|공식 ?스토어|official ?store|브랜드스토어)$/i;
+const PROMO_TAG = /(\d|\+|할인|특가|단독|증정|세트|기획|한정|무료|쿠폰|sale|event|best|new|핫딜|오늘)/i;
+/** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 (쇼핑몰 이름·행사 꼬리표는 뺀다) */
 function namesFromTitle(title) {
-  let t = String(title || "").split(/\s[|:·–—-]\s|\s\|\s?/)[0].replace(/\s+/g, " ").trim();
-  const b = t.match(/^\[([^\]]{1,20})\]\s*(.*)$/);
-  if (b) return { brand: b[1].trim(), product: b[2].trim() };
+  const parts = String(title || "")
+    .split(/\s[|:·–—-]\s|\s\|\s?|\s:\s?/)
+    .map((x) => x.replace(/\s+/g, " ").trim())
+    .filter((x) => x && !SHOP_NAMES.test(x) && !/^.{0,12}(공식몰|스토어|store)$/i.test(x));
+  let t = parts.sort((a, b) => b.length - a.length)[0] || "";
+  // 앞의 [1+1]·[단독] 같은 행사 꼬리표는 떼고, [브랜드]는 브랜드로
+  let brand = "";
+  for (;;) {
+    const m = t.match(/^[\[【(]([^\]】)]{1,20})[\]】)]\s*(.*)$/);
+    if (!m) break;
+    if (PROMO_TAG.test(m[1])) t = m[2];
+    else {
+      brand = m[1].trim();
+      t = m[2];
+      break;
+    }
+  }
+  t = t.trim();
+  if (brand) return { brand, product: t.startsWith(brand) ? t.slice(brand.length).trim() : t };
   const words = t.split(" ");
   if (words.length < 2) return { brand: t, product: "" };
   return { brand: words[0], product: words.slice(1).join(" ") };
