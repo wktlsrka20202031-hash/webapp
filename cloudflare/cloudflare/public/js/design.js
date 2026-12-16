@@ -5,7 +5,7 @@ import { api, apiJson } from "./api.js";
 const SIZES = { "1:1": [1080, 1080], "4:5": [1080, 1350] };
 const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const FONT_CSS = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
-const PILL_ROLES = new Set(["라벨", "혜택 배지", "CTA", "말풍선"]);
+const PILL_ROLES = new Set(["라벨", "혜택 배지", "수치 배지", "CTA", "말풍선"]);
 
 // 레퍼런스 배치를 못 읽었을 때 쓰는 기본 배치 (%) — 왼쪽 정렬 큰 제목 + 오른쪽 아래 큰 제품
 //  [라벨][라벨]
@@ -19,6 +19,7 @@ const DEFAULT_BOX = {
   "메인 타이틀": [7, 17.5, 86, 20],
   "서브 카피": [7, 39, 60, 4.8],
   "혜택 배지": [67, 41, 22, 15],
+  "수치 배지": [7, 50, 22, 18],
   말풍선: [8, 58, 30, 6.5],
   CTA: [7, 87, 38, 6.4],
   기타: [7, 80, 50, 4],
@@ -151,6 +152,7 @@ function styleFor(role, pal, d) {
   const S = {
     라벨: { bg: pal.ink, color: pal.base, bold: true },
     "혜택 배지": { bg: pal.sticker, color: "#1A1A1A", bold: true },
+    "수치 배지": { bg: pal.accent, color: readableOn(pal.accent), bold: true },
     말풍선: { bg: "#FFFFFF", color: "#1A1A1A", bold: false },
     CTA: { bg: pal.accent, color: readableOn(pal.accent), bold: true },
     소제목: { bg: "", color: pal.soft, bold: false },
@@ -227,7 +229,7 @@ function applyPalette(base) {
 // ------------------------------------------------------------------ 그리기 ----
 const TRACK = { "메인 타이틀": -0.045, 소제목: -0.02, "서브 카피": -0.02, 라벨: -0.01, CTA: -0.015, "혜택 배지": -0.04, 말풍선: -0.02, 기타: -0.01 };
 const LEAD = { "메인 타이틀": 1.12, 소제목: 1.3, "서브 카피": 1.35, 기타: 1.3 };
-const WEIGHT = (L) => (L.role === "메인 타이틀" ? 900 : L.role === "혜택 배지" ? 900 : L.bold ? 750 : L.role === "서브 카피" || L.role === "소제목" ? 560 : 600);
+const WEIGHT = (L) => (L.role === "메인 타이틀" ? 900 : L.role === "혜택 배지" || L.role === "수치 배지" ? 900 : L.bold ? 750 : L.role === "서브 카피" || L.role === "소제목" ? 560 : 600);
 
 function setFont(ctx, L, size) {
   ctx.font = `${WEIGHT(L)} ${size}px ${FONT}`;
@@ -256,7 +258,7 @@ function wrapLines(ctx, text, maxW) {
 function fitText(ctx, L, W, H) {
   const bw = (L.box[2] / 100) * W;
   const bh = (L.box[3] / 100) * H;
-  const sticker = L.role === "혜택 배지" && L.bg;
+  const sticker = (L.role === "혜택 배지" || L.role === "수치 배지") && L.bg;
   const pill = Boolean(L.bg) && !sticker;
   const lead = LEAD[L.role] || 1.2;
   const nl = String(L.text || "").split("\n").length;
@@ -403,7 +405,7 @@ function drawLayer(ctx, L, W, H) {
     const ox = bx + f.bw / 2, oy = by + f.bh / 2;
     ctx.save();
     ctx.translate(ox, oy);
-    ctx.rotate((-8 * Math.PI) / 180);
+    if (L.role === "혜택 배지") ctx.rotate((-8 * Math.PI) / 180);
     ctx.shadowColor = "rgba(0,0,0,.15)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 8;
