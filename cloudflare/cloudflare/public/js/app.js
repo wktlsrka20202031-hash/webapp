@@ -438,8 +438,10 @@ async function checkHelperVersion() {
     }
   }
   const old = verLess(have, latestHelper);
-  $("cp-helper-update").hidden = !old;
-  if (old) $("cp-helper-ver").textContent = `(지금 ${have} → 새 버전 ${latestHelper})`;
+  for (const k of ["cp", "kw"]) {
+    $(`${k}-helper-update`).hidden = !old;
+    if (old) $(`${k}-helper-ver`).textContent = `(지금 ${have} → 새 버전 ${latestHelper})`;
+  }
 }
 window.addEventListener("message", (e) => {
   if (e.source === window && e.data && e.data.source === "cpx-helper" && e.data.type === "pong") {
@@ -574,6 +576,7 @@ $("helper-modal").addEventListener("close", () => {
 });
 $("helper-modal-go").addEventListener("click", () => $("helper-modal").close());
 $("cp-helper-open").addEventListener("click", openHelperModal);
+$("kw-helper-open").addEventListener("click", openHelperModal);
 
 $("cp-bm-open").addEventListener("click", () => {
   $("cp-more").open = true;
