@@ -151,6 +151,15 @@ async function geminiOnce(model, instruction, parts, tools) {
     clearTimeout(timer);
   }
   const raw = await r.text();
+  if (r.status === 429 && raw.includes("TEAM_LIMIT")) {
+    let m = "사용량이 많아 잠시 막아 두었어요.";
+    try {
+      m = JSON.parse(raw).error.message || m;
+    } catch {
+      /* 무시 */
+    }
+    throw new Error("LIMIT: " + m);
+  }
   if (!r.ok) throw new Error(`HTTP ${r.status} ${raw.slice(0, 1200)}`);
   const res = JSON.parse(raw);
   const cand = (res.candidates || [])[0] || {};
@@ -214,7 +223,7 @@ export async function callJson(chain, instruction, parts, { expect = null, tools
         return [data, meta];
       } catch (e) {
         const msg = String(e && e.message ? e.message : e);
-        if (msg.startsWith("AUTH")) throw e;
+        if (msg.startsWith("AUTH") || msg.startsWith("LIMIT")) throw e;
         let kind = e instanceof SyntaxError ? "skip" : classify(msg);
         tries.push([m, kind]);
         errors[m] = msg.slice(0, 1200);
@@ -250,6 +259,7 @@ export async function callJson(chain, instruction, parts, { expect = null, tools
 }
 
 export function friendlyError(e) {
+  if (e && String(e.message || "").startsWith("LIMIT: ")) return String(e.message).slice(7);
   if (e instanceof AllModelsFailed) {
     const kinds = e.tries.map(([, k]) => k);
     const has = (k) => kinds.includes(k);

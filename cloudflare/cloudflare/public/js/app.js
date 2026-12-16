@@ -827,7 +827,7 @@ async function enterCopy() {
   if (refBrand && !$("cp-brand").value.trim()) $("cp-brand").value = refBrand;
   if (ref.product && !$("cp-product").value.trim()) {
     const b = $("cp-brand").value.trim();
-    $("cp-product").value = b && ref.product.startsWith(b + " ") ? ref.product.slice(b.length).trim() : ref.product;
+    $("cp-product").value = cleanProductName(b && ref.product.startsWith(b + " ") ? ref.product.slice(b.length).trim() : ref.product);
   }
   const st = makeStatus($("cp-status"), "파트 1에서 가져온 레퍼런스를 읽는 중…");
   try {
@@ -913,6 +913,18 @@ async function makeCopies(st) {
 const SHOP_NAMES = /^(올리브영|oliveyoung|네이버|naver|스마트스토어|쇼핑|쿠팡|coupang|무신사|musinsa|29cm|지그재그|에이블리|컬리|마켓컬리|11번가|g마켓|지마켓|옥션|ssg|ssg\.com|롯데온|하이마트|공식몰|공식 ?스토어|official ?store|브랜드스토어)$/i;
 const BADGE_WORD = /^(브랜드\s?인증|공식\s?인증|인증|로켓배송|로켓직구|로켓프레시|로켓그로스|판매자로켓|무료배송|무료반품|오늘출발|당일발송|해외직구|정품|공식|단독|특가|best|new|hot)$/i;
 const PROMO_TAG = /(\d|\+|할인|특가|단독|증정|세트|기획|한정|무료|쿠폰|sale|event|best|new|핫딜|오늘)/i;
+/** 제품명 뒤에 붙은 옵션(", 60ml, 1개", "50g x 2개", "1+1", "(200ml)")을 뗀다. 다 떼면 남는 게 없을 때는 그대로 둔다 */
+const OPT_UNIT = "(?:ml|l|g|kg|mg|oz|매입|매|개입|개|입|팩|병|ea|장|정|포|캡슐|구|세트|박스|box|p|롤|켤레|족)";
+const OPT_ONE = `(?:\\d+(?:\\.\\d+)?\\s*${OPT_UNIT}(?:\\s*[x×*]\\s*\\d+\\s*${OPT_UNIT}?)?|\\d+\\s*[x×*]\\s*\\d+\\s*${OPT_UNIT}?|\\d\\+\\d|단품|본품|대용량)`;
+const OPT_TAIL = new RegExp(`[\\s,/]*(?:${OPT_ONE}|[(\\[]\\s*${OPT_ONE}(?:\\s*[,/+]?\\s*${OPT_ONE})*\\s*[)\\]])\\s*$`, "i");
+function cleanProductName(name) {
+  const orig = String(name || "").replace(/\s+/g, " ").trim();
+  let t = orig;
+  for (let i = 0; i < 6 && OPT_TAIL.test(t); i++) t = t.replace(OPT_TAIL, "");
+  t = t.replace(/[\s,/]+$/, "").trim();
+  return t.length >= 2 ? t : orig;
+}
+
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 (쇼핑몰 이름·행사 꼬리표는 뺀다) */
 function namesFromTitle(title) {
   const parts = String(title || "")
@@ -939,10 +951,10 @@ function namesFromTitle(title) {
     t = m[2];
   }
   t = t.trim();
-  if (brand) return { brand, product: t.startsWith(brand) ? t.slice(brand.length).trim() : t };
+  if (brand) return { brand, product: cleanProductName(t.startsWith(brand) ? t.slice(brand.length).trim() : t) };
   const words = t.split(" ");
   if (words.length < 2) return { brand: t, product: "" };
-  return { brand: words[0], product: words.slice(1).join(" ") };
+  return { brand: words[0], product: cleanProductName(words.slice(1).join(" ")) };
 }
 
 /** 결과에 보여 줄 레퍼런스 이미지와 출처 */

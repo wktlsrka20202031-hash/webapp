@@ -50,10 +50,18 @@ export default {
         });
       }
       if (!authed) return json({ error: "AUTH" }, 401);
-      if (url.pathname === "/api/gemini" && request.method === "POST") return await gemini(request, env, url);
+      if (url.pathname === "/api/gemini" && request.method === "POST") {
+        const over = await overLimit(request, env, "g");
+        if (over) return over;
+        return await gemini(request, env, url);
+      }
       if (url.pathname === "/api/fetch") return await proxyFetch(url, env);
       if (url.pathname === "/api/naver") return await naver(url, env);
-      if (url.pathname === "/api/image" && request.method === "POST") return await image(request, env, url);
+      if (url.pathname === "/api/image" && request.method === "POST") {
+        const over = await overLimit(request, env, "i");
+        if (over) return over;
+        return await image(request, env, url);
+      }
       if (url.pathname === "/api/history") return await history(request, env, url);
       return json({ error: "NOT_FOUND" }, 404);
     } catch (e) {
@@ -119,6 +127,40 @@ async function login(request, env) {
     "set-cookie": `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`,
   });
 }
+
+// -------------------------------------------------------------- 사용량 제한 ----
+// 비밀번호가 없으니, 링크가 밖으로 퍼져도 무료 AI 한도를 한 곳에서 다 써 버리지 않게 접속 주소(IP)별로 센다.
+// 팀이 한 사무실(같은 IP)에서 함께 써도 넉넉한 수준으로 잡았다.
+const LIMITS = {
+  g: { tenMin: 150, day: 1500, name: "AI" }, // Gemini 호출 (카피 한 번에 5~10회 정도)
+  i: { tenMin: 30, day: 200, name: "이미지 만들기" }, // 디자인 시안 이미지
+};
+let usageReady = false;
+async function overLimit(request, env, kind) {
+  const db = env.DB;
+  if (!db) return null; // 저장소가 없으면 세지 않는다
+  try {
+    if (!usageReady) {
+      await db.prepare("CREATE TABLE IF NOT EXISTS usage (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)").run();
+      usageReady = true;
+    }
+    const ip = request.headers.get("cf-connecting-ip") || "local";
+    const now = Date.now();
+    const t10 = Math.floor(now / 600000);
+    const day = Math.floor((now + 9 * 3600000) / 86400000); // 한국 날짜 기준
+    const up = db.prepare("INSERT INTO usage (k, n, exp) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n");
+    const [a, b] = await db.batch([up.bind(`${kind}:m:${ip}:${t10}`, (t10 + 1) * 600000), up.bind(`${kind}:d:${ip}:${day}`, (day + 1) * 86400000)]);
+    const n10 = a.results[0].n, nDay = b.results[0].n;
+    if (Math.random() < 0.02) await db.prepare("DELETE FROM usage WHERE exp < ?").bind(now).run();
+    const L = LIMITS[kind];
+    if (nDay > L.day) return limitResp(`오늘 이 곳에서 ${L.name}를 너무 많이 써서 잠시 막아 두었어요. 내일 다시 쓸 수 있어요.`);
+    if (n10 > L.tenMin) return limitResp(`짧은 시간에 ${L.name}를 너무 많이 써서 잠시 쉬어요. 10분쯤 뒤에 다시 해 주세요.`);
+  } catch {
+    return null; // 세다가 문제가 생겨도 사용은 막지 않는다
+  }
+  return null;
+}
+const limitResp = (message) => json({ error: { code: 429, status: "TEAM_LIMIT", message } }, 429);
 
 // ------------------------------------------------------------------ Gemini ----
 async function gemini(request, env, url) {
