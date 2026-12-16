@@ -907,6 +907,7 @@ async function makeCopies(st) {
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
 const SHOP_NAMES = /^(올리브영|oliveyoung|네이버|naver|스마트스토어|쇼핑|쿠팡|coupang|무신사|musinsa|29cm|지그재그|에이블리|컬리|마켓컬리|11번가|g마켓|지마켓|옥션|ssg|ssg\.com|롯데온|하이마트|공식몰|공식 ?스토어|official ?store|브랜드스토어)$/i;
+const BADGE_WORD = /^(브랜드\s?인증|공식\s?인증|인증|로켓배송|로켓직구|로켓프레시|로켓그로스|판매자로켓|무료배송|무료반품|오늘출발|당일발송|해외직구|정품|공식|단독|특가|best|new|hot)$/i;
 const PROMO_TAG = /(\d|\+|할인|특가|단독|증정|세트|기획|한정|무료|쿠폰|sale|event|best|new|핫딜|오늘)/i;
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 (쇼핑몰 이름·행사 꼬리표는 뺀다) */
 function namesFromTitle(title) {
@@ -926,6 +927,12 @@ function namesFromTitle(title) {
       t = m[2];
       break;
     }
+  }
+  // 쿠팡 '브랜드인증'·'로켓배송' 같은 쇼핑몰 배지 글자가 제목 앞에 붙으면 뗀다
+  for (;;) {
+    const m = t.trim().match(/^(\S+)\s+(.*)$/);
+    if (!m || !BADGE_WORD.test(m[1])) break;
+    t = m[2];
   }
   t = t.trim();
   if (brand) return { brand, product: t.startsWith(brand) ? t.slice(brand.length).trim() : t };
