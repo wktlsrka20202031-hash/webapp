@@ -1372,6 +1372,15 @@ async function saveCopyHistory() {
   const data = {};
   for (const k of keep) if (p2[k] !== undefined) data[k] = p2[k];
   data.refShown = refShown;
+  // 입력했던 내용도 남겨서, 기록을 열면 위쪽 입력칸까지 그대로 채운다
+  data.input = {
+    brand: $("cp-brand").value.trim(),
+    product: $("cp-product").value.trim(),
+    link: $("cp-link").value.trim(),
+    brief: (S.copyRef && S.copyRef.brief) || "",
+    refImage: refPart ? await smallThumb(refPart, 900) : "",
+    refName: S.cp.refUpload && S.cp.refUpload.name ? S.cp.refUpload.name : "",
+  };
   const id = await postHistory({
     id: p2.historyId,
     kind: "copy",
@@ -1454,22 +1463,57 @@ document.addEventListener("click", async (e) => {
   else restoreCopy(data, r.data);
 });
 
-function restoreKw(data, row) {
+/** data URL을 파일로 (기록에서 불러온 이미지를 입력칸에 다시 넣을 때) */
+async function dataUrlToFile(url, name) {
+  try {
+    const b = await (await fetch(url)).blob();
+    return new File([b], name || "기록 이미지.jpg", { type: b.type || "image/jpeg" });
+  } catch {
+    return null;
+  }
+}
+
+async function restoreKw(data, row) {
   const result = data.result || {};
-  result._ref = data.ref || {};
+  const ref = data.ref || {};
+  result._ref = ref;
   result._historyId = row.id;
+  // 위쪽 입력칸도 그때 넣은 대로 채운다
+  const mode = ref.image ? "image" : "text";
+  S.kw.mode = mode;
+  for (const r of document.querySelectorAll('input[name="kw-mode"]')) r.checked = r.value === mode;
+  if (mode === "image") {
+    const f = await dataUrlToFile(`data:${ref.image.mime || "image/jpeg"};base64,${ref.image.image}`, "기록에서 불러온 레퍼런스.jpg");
+    setKwFile(f);
+    $("kw-img-product").value = ref.product || "";
+    $("kw-img-extra").value = ref.brief || "";
+    if (ref.product || ref.brief) $("kw-more").open = true;
+  } else {
+    setKwFile(null);
+    $("kw-txt-product").value = ref.product || "";
+    $("kw-txt-brief").value = ref.brief || "";
+  }
+  $("kw-link").value = ref.link || "";
+  kwRefresh();
   S.kw.result = result;
   renderKwResult();
   toast(`${timeAgo(row.updated)} 기록을 불러왔어요`);
   $("kw-result").scrollIntoView({ behavior: "smooth" });
 }
 
-function restoreCopy(data, row) {
+async function restoreCopy(data, row) {
   if (S.cp.running) return toast("카피를 만드는 중이에요. 끝난 뒤에 열어 주세요.");
   S.copyRef = null;
-  S.p2 = { handoffDone: true, fromHistory: true, historyId: row.id, usage: [], notes: [], dropped: 0, ...data };
-  $("cp-brand").value = data.brand || "";
-  $("cp-product").value = data.product || "";
+  const input = data.input || {};
+  const { input: _drop, ...rest } = data;
+  S.p2 = { handoffDone: true, fromHistory: true, historyId: row.id, usage: [], notes: [], dropped: 0, ...rest };
+  $("cp-brand").value = input.brand ?? data.brand ?? "";
+  $("cp-product").value = input.product ?? data.product ?? "";
+  $("cp-link").value = input.link || "";
+  // 참고했던 광고 이미지도 다시 넣는다
+  const refFile = input.refImage ? await dataUrlToFile(input.refImage, input.refName || "기록에서 불러온 레퍼런스.jpg") : null;
+  S.cp.helperCache = null;
+  setRefUpload(refFile);
   clearCopyOutputs();
   const n = document.createElement("div");
   n.className = "alert info sample-note";
