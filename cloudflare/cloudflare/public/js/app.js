@@ -820,7 +820,11 @@ async function enterCopy() {
   const attrs = ref.attributes || {};
   const attrsText = [ref.summary || "", ...Object.entries(attrs).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join("\n");
   // 상품 링크에서 읽은 브랜드명은 브랜드 칸에, 제품명 앞에 브랜드가 붙어 있으면 떼고 제품 칸에
-  if (ref.brand && !$("cp-brand").value.trim()) $("cp-brand").value = ref.brand;
+  // 예전에 분석해 둔 기록처럼 '브랜드인증' 같은 쇼핑몰 배지 글자가 브랜드로 들어와 있으면 제품명에서 다시 고른다
+  if (BADGE_WORD.test($("cp-brand").value.trim())) $("cp-brand").value = "";
+  let refBrand = String(ref.brand || "").trim();
+  if (BADGE_WORD.test(refBrand)) refBrand = ref.product ? namesFromTitle(ref.product).brand : "";
+  if (refBrand && !$("cp-brand").value.trim()) $("cp-brand").value = refBrand;
   if (ref.product && !$("cp-product").value.trim()) {
     const b = $("cp-brand").value.trim();
     $("cp-product").value = b && ref.product.startsWith(b + " ") ? ref.product.slice(b.length).trim() : ref.product;
@@ -997,7 +1001,7 @@ async function runCopy() {
       // 링크만 넣었으면 캡처한 페이지 제목에서 브랜드명·제품명을 채운다
       if (!product || !brand) {
         const nm = namesFromTitle(h.title || "");
-        if (!brand && nm.brand) $("cp-brand").value = brand = nm.brand;
+        if ((!brand || BADGE_WORD.test(brand)) && nm.brand) $("cp-brand").value = brand = nm.brand;
         if (!product && nm.product) $("cp-product").value = product = nm.product;
         if (!product) $("cp-product").value = product = brand || "상품";
         Object.assign(p2, { brand, product });
