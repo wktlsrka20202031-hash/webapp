@@ -701,7 +701,11 @@ export function productVisible(c, category, product = "") {
   const cat = ns(category);
   if (!cat && !words.length) return null;
   const parts = [c.main_title, c.sub_copy];
-  if (Array.isArray(c.slots)) for (const x of c.slots) if (["소제목", "메인 타이틀", "서브 카피", "말풍선", "기타"].includes(x.role)) parts.push(x.text);
+  if (Array.isArray(c.slots)) {
+    for (const x of c.slots) if (["소제목", "메인 타이틀", "서브 카피", "말풍선", "기타"].includes(x.role)) parts.push(x.text);
+    // 레퍼런스에 서브 카피·소제목 칸이 없으면 CTA 버튼이 제품을 알려 주는 자리라 함께 본다
+    if (!c.slots.some((x) => x.role === "서브 카피" || x.role === "소제목")) for (const x of c.slots) if (x.role === "CTA") parts.push(x.text);
+  }
   const body = ns(parts.join(" "));
   if (cat && body.includes(cat)) return true;
   // '아기 범퍼침대'처럼 여러 낱말이면 가장 긴 낱말(대개 제품군의 핵심 말)이 있으면 된다
