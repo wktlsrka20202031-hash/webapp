@@ -1424,9 +1424,13 @@ function renderCopies() {
       `<div class="cp-aside-in"><b>참고한 레퍼런스</b><img src="${rs.img}" alt="참고한 레퍼런스 이미지">` +
       (p2.refSlots && p2.refSlots.length ? `<ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol>` : "") +
       "</div>";
-    aside.querySelector("img").addEventListener("click", () => aside.classList.toggle("big")); // 누르면 크게/작게
+    aside.querySelector("img").addEventListener("click", () => aside.classList.toggle("big")); // 작은 화면: 누르면 크게/작게
     split.append(main, aside);
     el.appendChild(split);
+    // 카피 결과가 화면에 보일 때만 띄운다
+    if (S.refObs) S.refObs.disconnect();
+    S.refObs = new IntersectionObserver((es) => aside.classList.toggle("on", es[0].isIntersecting), { rootMargin: "-80px 0px -40% 0px" });
+    S.refObs.observe(main);
   }
 }
 
