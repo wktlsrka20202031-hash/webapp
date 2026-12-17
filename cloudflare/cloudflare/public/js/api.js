@@ -38,7 +38,7 @@ export const LITE_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "ge
 // 카피 쓰기: Flash 4종(하루 약 80회) → Gemma 4(하루 28,800회, 1~2분 걸림) → Flash-Lite
 export const WRITE_CHAIN = ["gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 export const SEARCH_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-3.6-flash"];
-const REQUEST_TIMEOUT_MS = 60_000; // 이보다 오래 답이 없으면 기다리지 않고 다음 모델로 넘어간다
+const REQUEST_TIMEOUT_MS = 90_000; // 이보다 오래 답이 없으면 다음 모델로 넘어간다 (구글이 붐빌 때 카피 쓰기가 60초를 넘기는 일이 있어 넉넉히)
 const GEMMA_TIMEOUT_MS = 200_000; // Gemma는 느려서(카피 한 번에 1~2분) 더 기다린다
 
 /** 무료 등급 하루 한도는 미국 서부 자정에 다시 채워진다 → 그 시각(초)을 돌려준다 */
