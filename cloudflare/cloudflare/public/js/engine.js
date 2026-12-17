@@ -699,8 +699,9 @@ export function productVisible(c, category, product = "") {
   if (Array.isArray(c.slots)) for (const x of c.slots) if (["소제목", "메인 타이틀", "서브 카피", "말풍선"].includes(x.role)) parts.push(x.text);
   const body = ns(parts.join(" "));
   if (cat && body.includes(cat)) return true;
-  // '아기 범퍼침대'처럼 여러 낱말이면 그중 2자 이상 낱말 하나만 있어도 된다
-  return words.some((w) => body.includes(w));
+  // '아기 범퍼침대'처럼 여러 낱말이면 가장 긴 낱말(대개 제품군의 핵심 말)이 있으면 된다
+  const core = [...words].sort((a, b) => b.length - a.length)[0];
+  return core ? body.includes(core) : null;
 }
 
 export function checkCopy(c, materialText, refText = "") {
