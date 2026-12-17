@@ -256,8 +256,8 @@ $("kw-run").addEventListener("click", async () => {
     let detail = null;
     if (link) detail = await kwReadDetail(link);
     let brandGuess = "";
-    if (detail && detail.title && !SHOPISH.test(detail.title.trim())) {
-      const nm = namesFromTitle(detail.title);
+    if (detail) {
+      const nm = namesFromCapture(detail);
       brandGuess = nm.brand || "";
       if (!product) product = nm.product || "";
     }
@@ -295,7 +295,7 @@ async function kwReadDetail(link) {
       const caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
       const [, tiles] = await collectDirect("", null, caps);
       st.update(`상세페이지 캡처 ${h.shots.length}장 완료 — 키워드를 만드는 중…`, "complete");
-      return { title: h.title || "", text: h.text || "", tiles: tiles.slice(0, 6), helper: h };
+      return { title: h.title || "", names: h.names || null, text: h.text || "", tiles: tiles.slice(0, 6), helper: h };
     }
     const [text, tiles, notes] = await collectDirect(link, null, []);
     if (!text && !tiles.length) {
@@ -933,6 +933,21 @@ function cleanProductName(name) {
   return t.length >= 2 ? t : orig;
 }
 
+/** 도우미 캡처 결과에서 브랜드명·제품명: 페이지 제목이 쓸 만하면 제목, 쇼핑몰 이름뿐이면 페이지에 적힌 이름(도우미 1.6.4+) */
+function namesFromCapture(h) {
+  const title = String((h && h.title) || "").trim();
+  const pn = (h && h.names) || {};
+  const pBrand = String(pn.brand || "").trim();
+  let pName = String(pn.name || "").trim();
+  if (pBrand && pName.startsWith(pBrand + " ")) pName = pName.slice(pBrand.length).trim();
+  let brand = "", product = "";
+  if (title && !SHOPISH.test(title)) ({ brand, product } = namesFromTitle(title));
+  if ((!brand || SHOPISH.test(brand) || BADGE_WORD.test(brand)) && pBrand && !SHOPISH.test(pBrand)) brand = pBrand;
+  if (!product && pName) product = cleanProductName(pName);
+  if (brand && product.startsWith(brand + " ")) product = product.slice(brand.length).trim();
+  return { brand, product };
+}
+
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 (쇼핑몰 이름·행사 꼬리표는 뺀다) */
 function namesFromTitle(title) {
   const parts = String(title || "")
@@ -1020,19 +1035,16 @@ async function runCopy() {
       }
       // 링크만 넣었으면 캡처한 페이지 제목에서 브랜드명·제품명을 채운다
       if (!product || !brand) {
-        const title = String(h.title || "").trim();
-        if (title && !SHOPISH.test(title)) {
-          const nm = namesFromTitle(title);
-          if ((!brand || BADGE_WORD.test(brand)) && nm.brand) $("cp-brand").value = brand = nm.brand;
-          if (!product && nm.product) $("cp-product").value = product = nm.product;
-        }
+        const nm = namesFromCapture(h);
+        if ((!brand || BADGE_WORD.test(brand)) && nm.brand) $("cp-brand").value = brand = nm.brand;
+        if (!product && nm.product) $("cp-product").value = product = nm.product;
         if (!product || !brand) {
           // 제목이 쇼핑몰 이름뿐이면 상세페이지를 읽은 뒤 AI가 찾은 이름으로 채운다
           p2.namesFromMaterial = { brand: !brand, product: !product };
           if (!product) product = brand || "상세페이지 속 제품";
         }
         Object.assign(p2, { brand, product });
-        if (!p2.namesFromMaterial) st.write(`페이지 제목으로 브랜드명·제품명을 채웠어요: ${brand} / ${product}`);
+        if (!p2.namesFromMaterial) st.write(`상품 페이지에서 브랜드명·제품명을 채웠어요: ${brand} / ${product}`);
       }
       caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
       helperText = h.text || "";
