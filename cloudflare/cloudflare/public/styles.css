@@ -545,3 +545,18 @@ dialog.studio::backdrop{ background:rgba(17,17,17,.55); }
   a.lt-chip .ang{ white-space:nowrap; }
   .lt-chip-pair{ flex-wrap:wrap; }
 }
+
+/* 카피 결과 옆에 레퍼런스 고정 (넓은 화면) */
+.cp-split{ display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:32px; align-items:start; }
+.cp-aside{ position:sticky; top:88px; align-self:start; }
+.cp-aside-in{ background:var(--surface, #fff); border:1px solid var(--line); border-radius:var(--radius-md); padding:14px; display:flex; flex-direction:column; gap:10px; }
+.cp-aside-in b{ font-size:14px; color:var(--ink); }
+.cp-aside-in img{ width:100%; max-height:calc(100vh - 260px); object-fit:contain; border-radius:8px; background:#F3F3EF; }
+.cp-aside-slots{ margin:0; padding-left:20px; font-size:13px; color:var(--ink-2); line-height:1.7; }
+.cp-aside-slots small{ color:var(--ink-3); }
+.cp-split .ref-used .ref-thumb{ display:none; }
+@media (max-width:1024px){
+  .cp-split{ display:block; }
+  .cp-aside{ display:none; }
+  .cp-split .ref-used .ref-thumb{ display:block; }
+}
