@@ -560,7 +560,7 @@ dialog.studio::backdrop{ background:rgba(17,17,17,.55); }
 @media (min-width:721px){ .cp-aside{ width:160px; } .cp-aside.big{ width:min(40vw, 380px); } }
 /* 본문 오른쪽 여백이 넉넉한 넓은 화면: 여백에 크게 띄운다 (본문 880px + 양쪽 여백) */
 @media (min-width:1300px){
-  .cp-aside, .cp-aside.big{ top:88px; bottom:auto; right:24px; width:min(280px, calc((100vw - 880px) / 2 - 48px)); }
+  .cp-aside, .cp-aside.big{ top:88px; bottom:auto; right:auto; left:calc(50% + 440px + 24px); width:min(260px, calc((100vw - 880px) / 2 - 48px)); }
   .cp-aside-in{ padding:12px; box-shadow:none; }
   .cp-aside-in b, .cp-aside-slots{ display:block; }
   .cp-aside-in img{ max-height:calc(100vh - 300px); cursor:default; }
