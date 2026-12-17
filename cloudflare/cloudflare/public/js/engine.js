@@ -239,6 +239,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 - 서브 카피: 1줄, 32자 이내. 타이틀을 다시 설명하지 말고, 제품군 이름과 타이틀을 믿을 이유(제품 사실·USP)를 얹습니다. 타이틀에 제품군 이름이 이미 있으면 서브에는 없어도 됩니다.
 - CTA: 16자 이내. 범용 문구 대신 소구와 연결합니다. (나쁨: "자세히 보기", "지금 구매하기" / 좋음: "사계절 낮잠이불 보러가기", "우리 아기 놀 거리 만나보기")
 - 라벨: 이미지 위 배지 1개, 10자 이내. 라벨은 "증거" 자리입니다. 숫자·소재·구성·사이즈·인증·후기 수처럼 제품 사실에 그대로 있는 구체적 사실을 짧은 명사구로 씁니다 (예: "건조기 OK", "3종 구성", "10cm 가드", "후기 60건"). "충격 보호", "부드러운 쿠션", "편안한 사용감"처럼 어떤 제품에나 붙는 추상적인 혜택 말, 줄임말·신조어("부담쑥"), 띄어쓰기가 틀린 말은 쓰지 않습니다. 마땅치 않으면 빈 문자열.
+- 라벨 조합: 라벨은 그 카피의 소구점을 뒷받침하는 사실로 고릅니다. 5개 카피에 같은 라벨을 돌려쓰지 말고(같은 라벨은 최대 2개 카피까지), 카피마다 그 소구점에 맞는 다른 사실을 씁니다.
 - 사회적 증거: 제품 사실에 후기 수·평점·판매량·재구매율 같은 숫자가 있으면, 5개 카피 중 최소 1개는 그 숫자를 라벨이나 서브 카피 등에 그대로 씁니다. 없으면 지어내지 않습니다.
 - promo(혜택 배지): 할인율·1+1·증정·무료배송·첫구매 혜택 같은 가격·프로모션 정보가 제품 사실에 **실제로 적혀 있을 때만** 8자 안팎으로 씁니다 (예: "~38%", "1+1", "첫구매 50%"). 사실에 없으면 반드시 빈 문자열이고, 혜택을 지어내거나 "특가", "이벤트"처럼 막연하게 쓰지 않습니다. 같은 혜택이면 5개 카피 모두에 같은 문구를 씁니다. 조건(첫구매·쿠폰·기간)이 있으면 함께 씁니다 (나쁨: 첫구매 할인인데 "20%"만).
 
@@ -264,7 +265,7 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 - 사실에 없는 결과·느낌을 보장하지 않습니다: "거부 없는", "부담 없이", "푹 자요", "쑥쑥", "스며들지 않는".
 - 안전·건강을 단정하는 말("방지", "예방", "안심", "안전한", "무해", "걱정 없는", "다칠 일 없는")은 제품 사실에 그 표현이 그대로 있을 때만 씁니다. 특히 유아용품·식품·화장품·건강용품은 광고 심의에서 걸립니다. 대신 사실을 그대로 말합니다. (나쁨: "낙상 방지", "안심 범퍼침대" / 좋음: "10cm 높이 가드", "가드 안에서 뒤척여요")
 - 가격 비교 근거가 없으면 "가성비", "저렴한", "아끼세요" 같은 가격 평가를 쓰지 않습니다.
-- 과한 속어("지옥", "개꿀", "미쳤다")는 쓰지 않습니다.
+- 과한 속어("지옥", "개꿀", "미쳤다")는 쓰지 않습니다. 말투는 친근하되 표준어로 씁니다. 줄임말·인터넷 말투("우리애", "울아기", "꿀템", "찐템", "국룰", "갓성비")는 쓰지 않습니다.
 - 구매 후기에 있는 표현은 써도 되지만, 후기에 적힌 범위 안에서만 씁니다. (예: 후기 "싱크대에서 쓱 헹구면 끝" → "싱크대에서 쓱 헹구면 끝")
 - 소구점 이름에 붙은 유형 표시([...])는 appeal에 그대로 옮기지 말고 이름만 적습니다.
 
@@ -693,6 +694,18 @@ export function withPromoCondition(text, mat) {
 }
 
 /** 카피 한 개를 검사한다. 자료에 없는 숫자·최상급·인증·효능 단어, 근거 인용, 레퍼런스 겹침 */
+const ABSTRACT_LABEL = /(부담|간편|편리|편안|부드러운|안심|보호|든든|튼튼|최적|케어|만족|좋은|깔끔|쾌적|산뜻)/;
+const SLANG = ["우리애", "울애기", "울아기", "꿀템", "찐템", "국룰", "갓성비", "존맛", "개이득", "ㅋㅋ"];
+function labelTexts(c) {
+  if (Array.isArray(c.slots) && c.slots.length) return c.slots.filter((x) => x.role === "라벨").map((x) => String(x.text || "").replace(/\n/g, " ").trim()).filter(Boolean);
+  return c.label ? [String(c.label).trim()] : [];
+}
+function copyBody(c) {
+  const parts = [c.main_title, c.sub_copy, c.cta, c.label, c.promo, c.extra];
+  if (Array.isArray(c.slots)) for (const x of c.slots) parts.push(x.text);
+  return parts.map((x) => String(x || "")).join(" ");
+}
+
 /** 타이틀·서브(·소제목·말풍선)에 제품군 이름이나 제품명 핵심 낱말이 있는지. 판단할 이름이 없으면 null */
 export function productVisible(c, category, product = "") {
   const ns = (t) => String(t || "").replace(/\s+/g, "");
@@ -830,6 +843,13 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
       chk.reasons.push(`무슨 제품인지 안 보여요 — 서브 카피나 작은 글 칸에 '${category}'을(를) 넣어 주세요`);
       chk.status = "검증 필요";
     }
+    // 라벨이 추상적이면 (증거가 아닌 막연한 혜택 말)
+    for (const t of labelTexts(c)) {
+      if (!/\d/.test(t) && ABSTRACT_LABEL.test(t)) chk.reasons.push(`라벨 '${t}'이(가) 막연해요 — 숫자·소재·구성 같은 사실로 바꿔 주세요`);
+    }
+    const slang = SLANG.filter((w) => copyBody(c).includes(w));
+    if (slang.length) chk.reasons.push(`말투가 너무 가벼워요 ('${slang[0]}')`);
+    if (chk.reasons.length) chk.status = "검증 필요";
     if (chk.similar) {
       dropped += 1;
       return null;
@@ -852,6 +872,16 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     for (const x of alts) x.appeal = c.appeal;
     c.alts = alts;
     copies.push(c);
+  }
+  // 같은 라벨을 3개 넘는 카피에 돌려쓰면 표시한다
+  const labelCount = new Map();
+  for (const c of copies) for (const t of new Set(labelTexts(c).map((x) => x.replace(/\s+/g, "")))) labelCount.set(t, (labelCount.get(t) || 0) + 1);
+  for (const c of copies) {
+    const rep = labelTexts(c).find((t) => (labelCount.get(t.replace(/\s+/g, "")) || 0) >= 3);
+    if (rep) {
+      c.reasons = [...(c.reasons || []), `라벨 '${rep}'이(가) 여러 카피에 반복돼요 — 이 소구점에 맞는 다른 사실로 바꿔 보세요`];
+      c.status = "검증 필요";
+    }
   }
   const picks = (data.test_picks || [])
     .filter((p) => p && p.appeal)
