@@ -1262,25 +1262,6 @@ function slotLinesHtml(x) {
     .join("");
 }
 
-/** 레퍼런스 칸 구성 그대로 위에서부터 그린다 (붙어 있는 라벨은 한 줄에) */
-function slotPreviewHtml(slots) {
-  let h = "";
-  let i = 0;
-  while (i < slots.length) {
-    const x = slots[i];
-    if (x.role === "라벨") {
-      let row = "";
-      while (i < slots.length && slots[i].role === "라벨") row += `<span class="ad-label">${esc(slots[i++].text)}</span>`;
-      h += `<div class="ad-labels">${row}</div>`;
-      continue;
-    }
-    const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 말풍선: "ad-bubble", "혜택 배지": "ad-promo", "수치 배지": "ad-promo ad-stat", 기타: "ad-etc" }[x.role] || "ad-etc";
-    h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${slotLinesHtml(x)}</div>`;
-    i++;
-  }
-  return h;
-}
-
 function copyCard(c, { pick = null, alt = false } = {}) {
   const card = document.createElement("div");
   card.className = "ad-copy" + (alt ? " alt" : "") + (pick ? " picked" : "");
@@ -1288,23 +1269,32 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   if (pick) h += '<span class="pill first">먼저 테스트</span>';
   h += `<span class="pill hook">${esc(c.hook)}</span><span class="pill ${c.status === "확인됨" ? "ok" : "warn"}">${esc(c.status)}</span></div>`;
   h += '<div class="ad-preview">';
-  const lenRow = (info) => {
-    const li = (info || []).filter((x) => x.target != null);
-    if (!li.length) return "";
-    const off = li.filter((x) => !x.ok).length;
-    return `<div class="len-row" title="공백을 뺀 글자 수예요. 레퍼런스 칸과 비슷할수록 디자인에 그대로 들어가요."><span class="len-k">글자 수 ${off ? `<b class="len-off">${off}칸 차이 있음</b>` : "레퍼런스와 비슷해요"}</span>${li
-      .map((x) => `<span class="len-chip${x.ok ? "" : " off"}">${esc(x.role)} ${x.len}<small>/${x.target}자</small></span>`)
-      .join("")}</div>`;
-  };
   if (c.slots && c.slots.length) {
-    // 예전 기록: 레퍼런스 칸에 맞춰 쓴 카피
-    h += slotPreviewHtml(c.slots) + "</div>" + lenRow(c.lenInfo);
+    // 레퍼런스 칸 구성 그대로 위에서부터 그린다 (붙어 있는 라벨은 한 줄에)
+    let i = 0;
+    while (i < c.slots.length) {
+      const x = c.slots[i];
+      if (x.role === "라벨") {
+        let row = "";
+        while (i < c.slots.length && c.slots[i].role === "라벨") row += `<span class="ad-label">${esc(c.slots[i++].text)}</span>`;
+        h += `<div class="ad-labels">${row}</div>`;
+        continue;
+      }
+      const cls = { 소제목: "ad-eyebrow", "메인 타이틀": "ad-title", "서브 카피": "ad-sub", CTA: "ad-cta", 말풍선: "ad-bubble", "혜택 배지": "ad-promo", "수치 배지": "ad-promo ad-stat", 기타: "ad-etc" }[x.role] || "ad-etc";
+      h += x.role === "CTA" ? `<div><span class="ad-cta">${esc(x.text)} →</span></div>` : `<div class="${cls}">${slotLinesHtml(x)}</div>`;
+      i++;
+    }
+    h += "</div>";
   } else {
     if (c.label || c.promo) h += `<div class="ad-labels">${c.promo ? `<span class="ad-promo">${esc(c.promo)}</span>` : ""}${c.label ? `<span class="ad-label">${esc(c.label)}</span>` : ""}</div>`;
     h += `<div class="ad-title">${esc(c.main_title)}</div><div class="ad-sub">${esc(c.sub_copy)}</div><span class="ad-cta">${esc(c.cta)} →</span></div>`;
   }
-  if (c.fit && c.fit.slots && c.fit.slots.length) {
-    h += `<div class="fit-box"><div class="fit-head"><b>레퍼런스 칸에 맞춘 버전</b><span>위 카피를 레퍼런스의 칸 구성·글자 수에 맞춰 나눠 담았어요. 디자인에 넣을 때 참고하세요.</span></div><div class="ad-preview">${slotPreviewHtml(c.fit.slots)}</div>${lenRow(c.fit.lenInfo)}</div>`;
+  const li = (c.lenInfo || []).filter((x) => x.target != null);
+  if (li.length) {
+    const off = li.filter((x) => !x.ok).length;
+    h += `<div class="len-row" title="공백을 뺀 글자 수예요. 레퍼런스 칸과 비슷할수록 디자인에 그대로 들어가요."><span class="len-k">글자 수 ${off ? `<b class="len-off">${off}칸 차이 있음</b>` : "레퍼런스와 비슷해요"}</span>${li
+      .map((x) => `<span class="len-chip${x.ok ? "" : " off"}">${esc(x.role)} ${x.len}<small>/${x.target}자</small></span>`)
+      .join("")}</div>`;
   }
   if (pick && pick.reason) h += `<p class="pick-why"><b>먼저 테스트하는 이유</b> ${esc(pick.reason)}</p>`;
   h += `<p class="small-note">근거: “${esc(c.evidence)}”</p>`;
@@ -1318,14 +1308,6 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   cp.textContent = "복사";
   cp.onclick = () => copyText(E.formatCopy(c));
   tools.appendChild(cp);
-  if (c.fit && c.fit.slots && c.fit.slots.length) {
-    const cf = document.createElement("button");
-    cf.type = "button";
-    cf.className = "btn-ghost sm";
-    cf.textContent = "칸 맞춘 버전 복사";
-    cf.onclick = () => copyText(E.formatCopy({ ...c, slots: c.fit.slots }));
-    tools.appendChild(cf);
-  }
   if (BETA) {
     // 시험 기능: ?beta=1 주소에서만 보인다
     const ds = document.createElement("button");
@@ -1335,7 +1317,7 @@ function copyCard(c, { pick = null, alt = false } = {}) {
     ds.onclick = async () => {
       const D = await import("./design.js");
       const p2 = S.p2;
-      D.openStudio({ copy: c.fit && c.fit.slots ? { ...c, slots: c.fit.slots } : c, layout: p2.refLayout || null, brand: p2.brand, product: p2.product, tiles: p2.tiles || [] });
+      D.openStudio({ copy: c, layout: p2.refLayout || null, brand: p2.brand, product: p2.product, tiles: p2.tiles || [] });
     };
     tools.appendChild(ds);
   }
@@ -1364,7 +1346,7 @@ function renderCopies() {
     const rs = p2.refShown || {};
     h += `<div class="ref-used${rs.img ? " has-img" : ""}">`;
     if (rs.img) h += `<button class="ref-thumb" type="button" aria-label="참고한 레퍼런스 이미지 크게 보기"><img src="${rs.img}" alt="참고한 레퍼런스 이미지"></button>`;
-    h += `<div class="ref-body"><b>참고한 레퍼런스</b>${rs.from ? `<span class="ref-from">${esc(rs.from)}</span>` : ""}<p>${esc(p2.refApplied || "카피는 레퍼런스 없이 쓰고, 칸 구성·글자 수에 맞춘 버전을 카드마다 따로 보여줘요")}</p>`;
+    h += `<div class="ref-body"><b>참고한 레퍼런스</b>${rs.from ? `<span class="ref-from">${esc(rs.from)}</span>` : ""}<p>${esc(p2.refApplied || "레퍼런스의 구성·강조 방식을 반영했어요")}</p>`;
     if (p2.refSlots && p2.refSlots.length) h += `<div class="ref-slots">칸 구성: ${p2.refSlots.map((x) => `<span>${esc(x.role)} ${x.chars}자</span>`).join(" → ")}</div>`;
     h += "</div></div>";
   }
