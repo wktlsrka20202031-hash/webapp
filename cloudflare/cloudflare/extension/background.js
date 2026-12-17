@@ -109,6 +109,7 @@ async function runJob(msg) {
       ok: true,
       url: info.url,
       title: info.title,
+      names: info.names || null,
       text: info.text,
       shots,
       truncated: Math.ceil(size.height) > MAX_HEIGHT,
@@ -549,8 +550,79 @@ async function preparePage() {
       /* 무시 */
     }
   }
+  // 페이지에 적힌 브랜드명·상품명 (제목이 쇼핑몰 이름뿐인 곳을 위해)
+  const names = (() => {
+    const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
+    let brand = "", name = "";
+    // 1) 구조화 데이터 (JSON-LD Product)
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const walk = (o) => {
+          if (!o || typeof o !== "object") return;
+          if (Array.isArray(o)) return o.forEach(walk);
+          if (o["@graph"]) walk(o["@graph"]);
+          const t = [].concat(o["@type"] || []);
+          if (t.includes("Product")) {
+            name = name || clean(o.name);
+            const b = o.brand;
+            brand = brand || clean(typeof b === "string" ? b : b && b.name);
+          }
+        };
+        walk(JSON.parse(s.textContent));
+      } catch {
+        /* 무시 */
+      }
+    }
+    const meta = (sel) => clean((document.querySelector(sel) || {}).content);
+    brand = brand || meta('meta[property="product:brand"]') || meta('meta[name="brand"]');
+    const NOISE = /(로그인|회원가입|검색|장바구니|카트|쿠폰|배송|판매가|정가|할인|적립|리뷰|후기|공유|찜|구매하기|바로구매|선택|옵션|이벤트|랭킹|신상|매거진|카테고리|메뉴|홈)/;
+    const skipArea = (el) => el.closest('header, nav, footer, [class*="gnb" i], [class*="menu" i], [class*="banner" i], [class*="header" i], [class*="footer" i], [class*="recommend" i], [class*="related" i]');
+    const topOf = (el) => el.getBoundingClientRect().top + window.scrollY;
+    // 2) 상품명: 페이지 위쪽에서 가장 크게 쓰인 짧은 글
+    if (!name) {
+      let best = null;
+      for (const el of document.querySelectorAll("h1, h2, h3, p, div, span, strong, b, dt, dd")) {
+        if (el.querySelector("img, input, button, ul, li, table")) continue;
+        const raw = el.innerText || "";
+        const t = clean(raw);
+        if (t.length < 4 || t.length > 90 || raw.split("\n").filter((x) => x.trim()).length > 4) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.width < 60 || topOf(el) > 1800) continue;
+        if (NOISE.test(t) || /^[\d,.\s%원₩+]+$/.test(t) || /\d{1,3}(,\d{3})+\s*원?$/.test(t)) continue;
+        if (skipArea(el)) continue;
+        const cs = getComputedStyle(el);
+        const score = (parseFloat(cs.fontSize) || 0) * ((parseInt(cs.fontWeight, 10) || 400) >= 600 ? 1.15 : 1) + (el.tagName === "H1" ? 6 : 0);
+        if (!best || score > best.score + 0.01) best = { score, t, el };
+      }
+      if (best) name = best.t;
+    }
+    // 3) 브랜드: brand가 붙은 요소, 또는 '브랜드명 >' 줄
+    if (!brand) {
+      for (const el of document.querySelectorAll('[class*="brand" i], [id*="brand" i]')) {
+        const raw = (el.innerText || "").trim();
+        const t = clean(raw).replace(/\s*[>›〉]+$/, "");
+        if (t.length >= 2 && t.length <= 24 && !raw.includes("\n") && topOf(el) < 2000 && !skipArea(el) && !NOISE.test(t)) {
+          brand = t;
+          break;
+        }
+      }
+    }
+    if (!brand) {
+      const lines = (document.body.innerText || "").split("\n").map(clean).filter(Boolean).slice(0, 150);
+      for (let i = 0; i < lines.length - 1; i++) {
+        const m = lines[i].match(/^(.{2,24}?)\s*[>›〉]$/);
+        if (m && !NOISE.test(m[1]) && (!name || name.includes(lines[i + 1].slice(0, 6)))) {
+          brand = m[1];
+          if (!name) name = lines[i + 1];
+          break;
+        }
+      }
+    }
+    return { brand: brand.slice(0, 40), name: name.slice(0, 120) };
+    })();
   const og = document.querySelector('meta[property="og:title"]');
   return {
+    names,
     title: (og && og.content) || document.title,
     url: location.href,
     text: ((document.body.innerText || "") + frameText).replace(/\n{3,}/g, "\n\n").slice(0, 30000),
