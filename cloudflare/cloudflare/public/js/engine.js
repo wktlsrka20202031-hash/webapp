@@ -302,6 +302,26 @@ const COPY_SYSTEM = `당신은 한국 이커머스 퍼포먼스 광고의 시니
 JSON으로만: {"copies":[{"appeal":"소구점 이름","hook":"후킹 유형","main_title":"","sub_copy":"","cta":"","label":"","promo":"","slots":[{"role":"라벨","text":""}],"evidence":"","alts":[{"hook":"","main_title":"","sub_copy":"","cta":"","label":"","promo":"","slots":[{"role":"","text":""}],"evidence":""}]}],"test_picks":[{"appeal":"소구점 이름","reason":""}],"ref_applied":""}
 copies는 소구점마다 1개씩, 소구점 순서대로.`;
 
+// 카피는 레퍼런스 없이 쓰고(품질 그대로), 레퍼런스 칸 맞춤은 따로 한다
+const REF_RULES = COPY_SYSTEM.slice(COPY_SYSTEM.indexOf("[레퍼런스 구조]"), COPY_SYSTEM.indexOf("\n[만드는 방법]\n") + 1);
+const COPY_FREE_SYSTEM = COPY_SYSTEM.replace(REF_RULES, "")
+  .replace(',"slots":[{"role":"라벨","text":""}]', "")
+  .replace(',"slots":[{"role":"","text":""}]', "")
+  .replace(',"ref_applied":""', "");
+
+const FIT_SYSTEM = `당신은 광고 디자이너와 일하는 카피 편집자입니다. 이미 완성된 Meta 이미지 광고 카피를, 레퍼런스 광고의 글자 칸 구성(slots)에 나눠 담습니다.
+
+[가장 중요한 원칙 — 원래 카피가 기준]
+- 원래 카피의 뜻·후킹·핵심 단어·말투를 그대로 살립니다. 원래 문장을 최대한 그대로 옮기고, 칸에 맞추려고 고칠 때는 낱말을 바꾸거나 덜어내는 정도로만 고칩니다.
+- 원래 카피보다 약해지면 안 됩니다. 핵심 말을 지워야만 글자 수가 맞는다면 1~3자 넘치더라도 핵심 말을 남깁니다.
+- 글자 수를 맞추려고 말끝이나 낱말을 자르지 않습니다. 모든 칸은 완결된 말이어야 합니다. (나쁨: "보러가기"→"보러가", "만들어요"→"만들어", "확인해 보세요"→"확인해요"처럼 뜻이 바뀌는 것) 줄여야 하면 앞쪽의 꾸밈말을 덜어내고, 그래도 안 되면 글자 수가 넘치게 둡니다.
+- 새로운 주장·효능·수치·혜택을 더하지 않습니다. 원래 카피에 없는 칸(라벨·소제목 등)을 채울 때는 [제품 사실] 안의 내용만 짧게 씁니다.
+- 아래 규칙에서 '최종 카피와 대안'은 무시하고, 원래 카피 하나마다 slots 하나만 냅니다. main_title 같은 다른 필드는 쓰지 않습니다.
+
+${REF_RULES}
+JSON으로만: {"fits":[{"no":0,"slots":[{"role":"","text":""}]}],"ref_applied":"칸 구성과 글자 수를 어떻게 맞췄는지 한 줄"}
+fits는 원래 카피마다 1개씩, 번호(no) 순서대로.`;
+
 const RESEARCH_SYSTEM = `당신은 광고 카피 기획을 위한 제품 리서처입니다. Google 검색과(링크가 주어지면) 그 링크를 읽어서 제품 정보를 모읍니다.
 찾을 곳: 공식몰·브랜드 사이트, 네이버쇼핑·쿠팡·올리브영 등 판매 페이지의 상품 설명, 구매 후기, 블로그·카페 사용기.
 
@@ -758,18 +778,25 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
   const parts = [
     {
       text:
-        `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[소구점 — 순서대로 1개씩 카피를 쓰세요]\n${appealLines}\n\n[레퍼런스 구조]\n${struct}` +
+        `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[소구점 — 순서대로 1개씩 카피를 쓰세요]\n${appealLines}` +
         (toneNote ? `\n\n[광고주 요청 — 톤 참고용일 뿐 사실이 아닙니다]\n${toneNote}` : ""),
     },
   ];
-  const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait, onNote });
+  // 1단계: 레퍼런스 없이 쓴다 (레퍼런스가 있어도 카피 자체는 똑같은 품질로)
+  const [data, meta] = await callJson(WRITE_CHAIN, COPY_FREE_SYSTEM, parts, { expect: "copies", onWait, onNote });
   const names = appeals.map((a) => a.name);
   const FIELDS = ["hook", "main_title", "sub_copy", "cta", "label", "promo", "evidence"];
   const wantSlots = Boolean(refStructure && Array.isArray(refStructure.slots) && refStructure.slots.length);
+  const cleanSlots = (arr) =>
+    (Array.isArray(arr) ? arr : [])
+      .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
+      .map((x) => (x && x.role === "수치 배지" && !/\d/.test(x.text) ? null : x))
+      .filter(Boolean)
+      .slice(0, 8);
   const clean = (raw) => {
     const c = {};
     for (const k of FIELDS) c[k] = String(raw[k] || "").replace(/\\n/g, "\n").trim();
-    if (wantSlots && Array.isArray(raw.slots)) {
+    if (false && wantSlots && Array.isArray(raw.slots)) {
       const slots = raw.slots
         .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
         // 수치 배지에 숫자가 없으면(사실에 수치가 없을 때 AI가 아무 말로 채운 것) 비운다
@@ -804,7 +831,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     .filter((raw) => raw && typeof raw === "object")
     .map((raw) => ({ raw, c: raw.main_title ? clean(raw) : null, alts: (Array.isArray(raw.alts) ? raw.alts : []).filter((x) => x && x.main_title).map(clean) }));
   // 칸마다 레퍼런스 글자 수와 비교해 둔다 (결과 카드에 표시). 글자 수만 맞추려고 다시 쓰면 카피 품질이 떨어져서 고쳐 쓰지는 않는다
-  if (wantSlots) for (const c of rows.flatMap((r) => [r.c, ...r.alts]).filter(Boolean)) c.lenInfo = slotLengthInfo(c, refStructure.slots);
+
   const copies = [];
   for (const { raw, c: c0, alts: alts0 } of rows) {
     let c = c0 && checked(c0);
@@ -824,8 +851,37 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
       return { appeal: copies.some((c) => c.appeal === a) ? a : closeMatch(a, copies.map((c) => c.appeal), 0.3) || a, reason: String(p.reason || "").trim() };
     })
     .slice(0, 2);
+  // 2단계: 레퍼런스가 있으면 완성된 카피를 레퍼런스 칸에 나눠 담은 버전을 따로 만든다 (원래 카피는 그대로 둔다)
+  let refApplied = "";
+  if (wantSlots && copies.length) {
+    try {
+      const listing = copies
+        .map((c, i) => `${i}. 메인 타이틀: ${c.main_title.replace(/\n/g, " / ")} | 서브 카피: ${c.sub_copy} | CTA: ${c.cta}` + (c.label ? ` | 라벨: ${c.label}` : "") + (c.promo ? ` | 혜택 배지: ${c.promo}` : "") + ` | 후킹: ${c.hook}`)
+        .join("\n");
+      const fitParts = [{ text: `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[레퍼런스 구조]\n${struct}\n\n[원래 카피]\n${listing}` }];
+      const [fd, fmeta] = await callJson(WRITE_CHAIN, FIT_SYSTEM, fitParts, { expect: "fits", onWait, onNote });
+      meta.fit = fmeta;
+      refApplied = String(fd.ref_applied || "").trim();
+      (fd.fits || []).forEach((f, k) => {
+        const i = Number.isInteger(f && f.no) ? f.no : k;
+        const c = copies[i];
+        if (!c || !f) return;
+        const slots = cleanSlots(f.slots);
+        if (!slots.length) return;
+        const fx = (t) => withPromoCondition(t, materialText || "");
+        for (const x of slots) if (x.role === "혜택 배지") x.text = fx(x.text);
+        const tmp = { ...c, slots };
+        syncSlotFields(tmp);
+        if (checkCopy(tmp, materialText, refText).similar) return; // 레퍼런스 문구와 겹치면 버린다
+        c.fit = { slots, lenInfo: slotLengthInfo({ slots }, refStructure.slots) };
+      });
+    } catch (e) {
+      if (String(e.message || "").startsWith("AUTH") || String(e.message || "").startsWith("LIMIT")) throw e;
+      refApplied = "레퍼런스 칸에 맞춘 버전은 만들지 못했어요 (카피는 그대로예요)";
+    }
+  }
   meta.audit = await auditCopies(factLines, copies.flatMap((c) => [c, ...c.alts]), brand, product, onWait);
-  return [copies, meta, dropped, { picks, refApplied: String(data.ref_applied || "").trim() }];
+  return [copies, meta, dropped, { picks, refApplied }];
 }
 
 /** AI가 카피 전체를 한 번 더 검수해 근거 없는 주장을 찾는다 (실패해도 규칙 검사 결과는 그대로 유지) */
@@ -891,8 +947,8 @@ export function formatCopy(c) {
 export function copiesToCsv(copies, picks = []) {
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const pickOf = (c) => (picks.find((p) => p.appeal === c.appeal) || {}).reason || "";
-  const rows = [["소구점", "구분", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "혜택 배지", "추가 칸(소제목·라벨 등)", "근거(자료 원문)", "상태", "검증 사유", "우선 테스트 이유"]];
-  const row = (c, kind, pick) => [c.appeal, kind, c.hook, String(c.main_title || "").replace(/\n/g, " "), c.sub_copy, c.cta, c.label, c.promo || "", c.extra || "", c.evidence, c.status, (c.reasons || []).join(" / "), pick];
+  const rows = [["소구점", "구분", "후킹 유형", "메인 타이틀", "서브 카피", "CTA", "라벨 문구", "혜택 배지", "추가 칸(소제목·라벨 등)", "근거(자료 원문)", "상태", "검증 사유", "우선 테스트 이유", "레퍼런스 칸 맞춘 버전"]];
+  const row = (c, kind, pick) => [c.appeal, kind, c.hook, String(c.main_title || "").replace(/\n/g, " "), c.sub_copy, c.cta, c.label, c.promo || "", c.extra || "", c.evidence, c.status, (c.reasons || []).join(" / "), pick, c.fit && c.fit.slots ? c.fit.slots.map((x) => `${x.role}: ${x.text.replace(/\n/g, " ")}`).join(" / ") : ""];
   for (const c of copies) {
     rows.push(row(c, "최종", pickOf(c)));
     (c.alts || []).forEach((x, i) => rows.push(row(x, `대안 ${i + 1}`, "")));

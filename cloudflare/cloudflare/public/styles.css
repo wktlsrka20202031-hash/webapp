@@ -545,3 +545,10 @@ dialog.studio::backdrop{ background:rgba(17,17,17,.55); }
   a.lt-chip .ang{ white-space:nowrap; }
   .lt-chip-pair{ flex-wrap:wrap; }
 }
+
+/* 레퍼런스 칸에 맞춘 버전 (원래 카피 아래 참고용) */
+.fit-box{ margin-top:16px; padding-top:16px; border-top:1px dashed var(--line); }
+.fit-head{ display:flex; flex-direction:column; gap:4px; margin:0 0 10px; text-align:left; }
+.fit-head b{ font-size:14px; color:var(--ink); }
+.fit-head span{ font-size:13px; color:var(--ink-3); line-height:1.5; }
+.fit-box .ad-preview{ background:#FBFBF8; border:1px solid var(--line); }
