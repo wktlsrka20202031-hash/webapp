@@ -1409,6 +1409,24 @@ function renderCopies() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   el.append(gap, dl);
+  // 레퍼런스 이미지를 옆에 붙여 두고 스크롤해도 따라오게 (카피와 위치를 비교하며 볼 수 있게, 넓은 화면에서만)
+  const rs = p2.refUsed ? p2.refShown || {} : {};
+  if (rs.img) {
+    const split = document.createElement("div");
+    split.className = "cp-split";
+    const main = document.createElement("div");
+    main.className = "cp-main";
+    while (el.firstChild) main.appendChild(el.firstChild);
+    const aside = document.createElement("aside");
+    aside.className = "cp-aside";
+    aside.setAttribute("aria-label", "참고한 레퍼런스");
+    aside.innerHTML =
+      `<div class="cp-aside-in"><b>참고한 레퍼런스</b><img src="${rs.img}" alt="참고한 레퍼런스 이미지">` +
+      (p2.refSlots && p2.refSlots.length ? `<ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol>` : "") +
+      "</div>";
+    split.append(main, aside);
+    el.appendChild(split);
+  }
 }
 
 function renderUsage() {
