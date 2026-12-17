@@ -256,13 +256,18 @@ $("kw-run").addEventListener("click", async () => {
     let detail = null;
     if (link) detail = await kwReadDetail(link);
     let brandGuess = "";
-    if (detail && detail.title) {
+    if (detail && detail.title && !SHOPISH.test(detail.title.trim())) {
       const nm = namesFromTitle(detail.title);
       brandGuess = nm.brand || "";
       if (!product) product = nm.product || "";
     }
     kwLoading();
     const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`), detail);
+    // 페이지 제목이 쇼핑몰 이름뿐이라(예: '위틀스토어') 이름을 못 골랐으면, AI가 상세페이지에서 읽은 브랜드·제품명을 쓴다
+    const pi = data.product_info || {};
+    if (pi.name && (!product || SHOPISH.test(product))) product = cleanProductName(pi.name);
+    if (pi.brand && (!brandGuess || SHOPISH.test(brandGuess) || BADGE_WORD.test(brandGuess))) brandGuess = pi.brand;
+    if (brandGuess && product.startsWith(brandGuess + " ")) product = product.slice(brandGuess.length).trim();
     S.kw.result = data;
     S.kw.last = { image, product, brief };
     data._ref = { image, product, brief, link: link || "", brand: brandGuess };
@@ -912,6 +917,8 @@ async function makeCopies(st) {
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
 const SHOP_NAMES = /^(올리브영|oliveyoung|네이버|naver|스마트스토어|쇼핑|쿠팡|coupang|무신사|musinsa|29cm|지그재그|에이블리|컬리|마켓컬리|11번가|g마켓|지마켓|옥션|ssg|ssg\.com|롯데온|하이마트|공식몰|공식 ?스토어|official ?store|브랜드스토어)$/i;
+/** 쇼핑몰 이름만 있는 제목 (예: "위틀스토어", "OO몰", "OO 공식몰") */
+const SHOPISH = /^\S*(스토어|몰|샵|마켓|store|shop|mall|market)$|^\S+\s?(공식몰|공식 스토어|스토어)$/i;
 const BADGE_WORD = /^(브랜드\s?인증|공식\s?인증|인증|로켓배송|로켓직구|로켓프레시|로켓그로스|판매자로켓|무료배송|무료반품|오늘출발|당일발송|해외직구|정품|공식|단독|특가|best|new|hot)$/i;
 const PROMO_TAG = /(\d|\+|할인|특가|단독|증정|세트|기획|한정|무료|쿠폰|sale|event|best|new|핫딜|오늘)/i;
 /** 제품명 뒤에 붙은 옵션(", 60ml, 1개", "50g x 2개", "1+1", "(200ml)")을 뗀다. 다 떼면 남는 게 없을 때는 그대로 둔다 */
@@ -1013,12 +1020,19 @@ async function runCopy() {
       }
       // 링크만 넣었으면 캡처한 페이지 제목에서 브랜드명·제품명을 채운다
       if (!product || !brand) {
-        const nm = namesFromTitle(h.title || "");
-        if ((!brand || BADGE_WORD.test(brand)) && nm.brand) $("cp-brand").value = brand = nm.brand;
-        if (!product && nm.product) $("cp-product").value = product = nm.product;
-        if (!product) $("cp-product").value = product = brand || "상품";
+        const title = String(h.title || "").trim();
+        if (title && !SHOPISH.test(title)) {
+          const nm = namesFromTitle(title);
+          if ((!brand || BADGE_WORD.test(brand)) && nm.brand) $("cp-brand").value = brand = nm.brand;
+          if (!product && nm.product) $("cp-product").value = product = nm.product;
+        }
+        if (!product || !brand) {
+          // 제목이 쇼핑몰 이름뿐이면 상세페이지를 읽은 뒤 AI가 찾은 이름으로 채운다
+          p2.namesFromMaterial = { brand: !brand, product: !product };
+          if (!product) product = brand || "상세페이지 속 제품";
+        }
         Object.assign(p2, { brand, product });
-        st.write(`페이지 제목으로 브랜드명·제품명을 채웠어요: ${brand} / ${product}`);
+        if (!p2.namesFromMaterial) st.write(`페이지 제목으로 브랜드명·제품명을 채웠어요: ${brand} / ${product}`);
       }
       caps = await Promise.all(h.shots.map((u) => fetch(u).then((r) => r.blob())));
       helperText = h.text || "";
@@ -1108,6 +1122,17 @@ async function runCopy() {
     p2.tiles = tiles.slice(0, 8); // 디자인 시안에서 제품 사진을 찾을 때 쓴다
     const [material, meta] = await E.analyzeMaterial(brand, product, pageText, manualText, tiles, webText, onWait);
     p2.usage.push(["자료 정리·소구점", meta]);
+    if (p2.namesFromMaterial) {
+      const pi = material.product_info || {};
+      const want = p2.namesFromMaterial;
+      p2.namesFromMaterial = null;
+      if (want.brand && pi.brand) $("cp-brand").value = p2.brand = pi.brand;
+      if (want.product && pi.name) {
+        const b = p2.brand;
+        $("cp-product").value = p2.product = cleanProductName(b && pi.name.startsWith(b + " ") ? pi.name.slice(b.length).trim() : pi.name);
+      }
+      if (pi.brand || pi.name) st.write(`상세페이지에서 브랜드명·제품명을 채웠어요: ${p2.brand} / ${p2.product}`);
+    }
     Object.assign(p2, { material, notes, web });
     renderMaterial();
     if (!material.appeals.length) {

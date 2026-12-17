@@ -134,6 +134,9 @@ export async function analyzeKeywords(image, textDesc, product, onWait, detail =
       (detail.title ? `\n상품명: ${detail.title}` : "") +
       (detail.text ? `\n상세페이지 글(일부):\n${String(detail.text).slice(0, 2500)}` : "");
     for (const t of (detail.tiles || []).slice(0, 3)) parts.push(t);
+    prompt +=
+      '\n\n[상품 이름] 응답 JSON에 "product_info": {"brand": "", "name": ""}도 넣으세요. 상세페이지 글·이미지에 적힌 광고할 상품의 브랜드명과 제품명입니다. ' +
+      "쇼핑몰 이름(예: OO스토어, OO몰)이나 레퍼런스 이미지 속 다른 브랜드는 쓰지 마세요. 제품명에서 용량·수량·옵션은 빼고, 확실하지 않으면 빈 문자열로 두세요.";
   }
   parts.push({ text: prompt });
   const [data] = await callJson(KEYWORD_CHAIN, KEYWORD_SYSTEM, parts, { expect: "keywords", onWait });
@@ -149,6 +152,8 @@ export async function analyzeKeywords(image, textDesc, product, onWait, detail =
     }
   }
   data.attributes = data.attributes || {};
+  const pi = data.product_info && typeof data.product_info === "object" ? data.product_info : {};
+  data.product_info = { brand: String(pi.brand || "").trim().slice(0, 40), name: String(pi.name || "").trim().slice(0, 80) };
   return data;
 }
 
@@ -178,7 +183,7 @@ const MATERIAL_SYSTEM = `당신은 한국 이커머스 브랜드의 퍼포먼스
 - 근거가 자료에 충분하면 strength는 "강함", 한두 줄뿐이거나 간접적이면 "약함".
 
 JSON으로만 답하세요:
-{"image_text":"...","facts":[{"fact":"제품 사실 한 줄","quote":"자료 원문 그대로"}],"insight":"...","chains":["상황 → 문제 → 욕구 → 해결 → 결과"],"appeals":[{"name":"소구점 이름(12자 안팎)","type":"유형","feature":"기능","benefit":"혜택","desire":"소비자 욕구","angle":"광고 각도 한 줄","buying_reason":"이 소구가 겨냥하는 구매 이유 한 문장","quote":"자료 원문 그대로","strength":"강함 또는 약함"}],"gaps":["자료에 없어서 확인하지 못한, 카피에 중요한 정보"]}
+{"image_text":"...","facts":[{"fact":"제품 사실 한 줄","quote":"자료 원문 그대로"}],"insight":"...","chains":["상황 → 문제 → 욕구 → 해결 → 결과"],"appeals":[{"name":"소구점 이름(12자 안팎)","type":"유형","feature":"기능","benefit":"혜택","desire":"소비자 욕구","angle":"광고 각도 한 줄","buying_reason":"이 소구가 겨냥하는 구매 이유 한 문장","quote":"자료 원문 그대로","strength":"강함 또는 약함"}],"gaps":["자료에 없어서 확인하지 못한, 카피에 중요한 정보"],"product_info":{"brand":"자료에 적힌 상품 브랜드명 (쇼핑몰 이름 말고, 모르면 빈 문자열)","name":"자료에 적힌 제품명 (용량·수량·옵션 빼고, 모르면 빈 문자열)"}}
 facts는 6~12개, appeals는 5개 (자료가 정말 부족하면 근거 있는 것만, 최소 3개).`;
 
 const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런스에서 문구 자체가 아니라 '구조'만 뽑습니다.
@@ -516,7 +521,9 @@ export async function analyzeMaterial(brand, product, pageText, manualText, imag
   });
   const insight = String(data.insight || "").trim();
   const chains = (data.chains || []).map((c) => String(c).trim()).filter(Boolean).slice(0, 4);
-  return [{ material_text: materialText, image_text: imageText, facts, appeals, insight, chains, gaps: (data.gaps || []).map(String).slice(0, 6) }, meta];
+  const pi = data.product_info && typeof data.product_info === "object" ? data.product_info : {};
+  const product_info = { brand: String(pi.brand || "").trim().slice(0, 40), name: String(pi.name || "").trim().slice(0, 80) };
+  return [{ material_text: materialText, image_text: imageText, facts, appeals, insight, chains, gaps: (data.gaps || []).map(String).slice(0, 6), product_info }, meta];
 }
 
 export async function referenceStructure(image, attrsText, onWait) {
