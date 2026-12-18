@@ -836,19 +836,22 @@ async function enterCopy() {
     $("cp-product").value = cleanProductName(b && ref.product.startsWith(b + " ") ? ref.product.slice(b.length).trim() : ref.product);
   }
   const st = makeStatus($("cp-status"), "파트 1에서 가져온 레퍼런스를 읽는 중…");
+  let doneRef;
+  p2.refReady = new Promise((r) => (doneRef = r)); // 카피를 쓰기 전에 레퍼런스 읽기가 끝나길 기다릴 수 있게
   try {
     const [res, meta] = await E.referenceStructure(ref.image, attrsText);
-    if (S.copyRef !== ref) return; // 읽는 동안 다른 이미지로 바꿨으면 버린다
+    if (S.copyRef !== ref) return doneRef(); // 읽는 동안 다른 이미지로 바꿨으면 버린다
     p2.ref = res;
     (p2.usage = p2.usage || []).push(["레퍼런스 구조", meta]);
     // 레퍼런스는 대개 다른 브랜드 광고라, 이미지에 보이는 브랜드·제품명으로 칸을 채우지 않는다
-    $("cp-status").innerHTML = "";
+    st.box.remove(); // 그사이 '만들기'를 눌렀으면 그 진행 표시는 지우지 않는다
   } catch (e) {
     st.update("레퍼런스를 읽지 못했어요", "error");
     st.write("레퍼런스 없이 진행하거나, 다시 시도해 주세요. (" + friendlyError(e) + ")");
   }
   p2.handoffDone = true;
   p2.handoffRunning = false;
+  doneRef();
   cpRefresh();
 }
 
@@ -890,6 +893,10 @@ async function collectDirect(linkUrl, clip, captures) {
 
 async function makeCopies(st) {
   const p2 = S.p2;
+  if (p2.handoffRunning && p2.refReady) {
+    st.write("레퍼런스 칸 구성을 다 읽을 때까지 기다리는 중…");
+    await p2.refReady;
+  }
   const material = p2.material;
   const usage = [...(p2.usage || [])];
   let refStruct = (p2.ref || {}).structure;
