@@ -324,9 +324,37 @@ JSON으로만: {"results":[{"no":카피 번호,"unsupported":["문제 구절 그
 
 // ------------------------------------------------------------ 글자 정리 ----
 export const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, "");
+/** 6글자 조각 중 자료에 있는 비율 (AI가 인용하며 '보호해줍니다'→'보호합니다'처럼 한두 글자 바꾼 경우를 위해) */
+function gramHit(q, materialNorm) {
+  const k = 6;
+  let hit = 0, tot = 0;
+  for (let i = 0; i + k <= q.length; i += 3) {
+    tot += 1;
+    if (materialNorm.includes(q.slice(i, i + k))) hit += 1;
+  }
+  return tot ? hit / tot : 0;
+}
 export function quoteFound(quote, materialNorm) {
   const q = norm(quote);
-  return q.length >= 6 && materialNorm.includes(q);
+  if (q.length < 6) return false;
+  if (materialNorm.includes(q)) return true;
+  // 12글자 넘는 인용은 거의 그대로(80% 이상) 있으면 찾은 것으로 본다. 지어낸 문장은 조각이 거의 안 맞는다
+  return q.length >= 12 && gramHit(q, materialNorm) >= 0.8;
+}
+/** AI가 조금 바꿔 쓴 근거를 제품 사실의 원문 인용으로 되돌린다 (보여 줄 때 정확한 원문이 나오게) */
+export function snapQuote(quote, facts) {
+  const q = norm(quote);
+  if (q.length < 6) return quote;
+  let best = null, score = 0;
+  for (const f of facts || []) {
+    const fq = String((f && f.quote) || "");
+    const n = norm(fq);
+    if (!n) continue;
+    if (n.includes(q) || q.includes(n)) return n.length >= q.length ? quote : fq;
+    const sc = gramHit(q, n);
+    if (sc > score) [best, score] = [fq, sc];
+  }
+  return best && score >= 0.7 ? best : quote;
 }
 
 // difflib.SequenceMatcher(None, a, b).ratio() 와 같은 계산
@@ -769,6 +797,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
   const clean = (raw) => {
     const c = {};
     for (const k of FIELDS) c[k] = String(raw[k] || "").replace(/\\n/g, "\n").trim();
+    c.evidence = snapQuote(c.evidence, facts); // 조금 바꿔 쓴 근거는 원문 인용으로
     if (wantSlots && Array.isArray(raw.slots)) {
       const slots = raw.slots
         .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
