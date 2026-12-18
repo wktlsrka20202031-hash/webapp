@@ -1017,7 +1017,34 @@ async function runCopy() {
   } catch {
     refUpload = null;
   }
-  Object.assign(p2, { material: null, copies: null, copyError: null, web: null, webError: null, brand, product, refUpload, linkFailed: false, sample: false });
+  // 같은 상품으로 다시 누르면(기록에서 불러온 뒤 포함) 이미 읽은 상세페이지 자료로 카피만 다시 쓴다.
+  // 쿠팡처럼 같은 페이지를 짧은 시간에 다시 열면 막는 곳이 있어서, 상세페이지를 다시 열지 않는다
+  const matKey = link ? `link|${link}` : `${brand}|${product}`;
+  if (p2.material && (p2.material.appeals || []).length && p2.matKey === matKey && !captures.length && !manual.trim()) {
+    Object.assign(p2, { copies: null, copyError: null, refUpload, sample: false });
+    p2.usage = (p2.usage || []).filter((u) => u[0] === "레퍼런스 구조");
+    clearCopyOutputs();
+    cpRefresh();
+    const st = makeStatus($("cp-status"), "카피를 다시 쓰는 중…");
+    st.write("이미 읽은 상세페이지 자료로 카피만 다시 써요. 상세페이지는 다시 열지 않아요. (자료부터 새로 읽으려면 '처음부터 다시'를 눌러 주세요)");
+    renderMaterial();
+    try {
+      await makeCopies(st);
+      st.update("카피 완성", "complete");
+    } catch (e) {
+      p2.copyError = friendlyError(e);
+      st.update("카피를 쓰지 못했어요", "error");
+      st.write(p2.copyError);
+    } finally {
+      renderMaterial();
+      renderCopies();
+      renderUsage();
+      S.cp.running = false;
+      cpRefresh();
+    }
+    return;
+  }
+  Object.assign(p2, { material: null, copies: null, copyError: null, web: null, webError: null, brand, product, refUpload, linkFailed: false, sample: false, matKey: null });
   p2.usage = (p2.usage || []).filter((u) => u[0] === "레퍼런스 구조");
   clearCopyOutputs();
   cpRefresh();
@@ -1152,7 +1179,7 @@ async function runCopy() {
       }
       if (pi.brand || pi.name) st.write(`상세페이지에서 브랜드명·제품명을 채웠어요: ${p2.brand} / ${p2.product}`);
     }
-    Object.assign(p2, { material, notes, web });
+    Object.assign(p2, { material, notes, web, matKey });
     renderMaterial();
     if (!material.appeals.length) {
       st.update("소구점을 뽑지 못했어요", "error");
@@ -1666,6 +1693,8 @@ async function restoreCopy(data, row) {
   $("cp-brand").value = input.brand ?? data.brand ?? "";
   $("cp-product").value = input.product ?? data.product ?? "";
   $("cp-link").value = input.link || "";
+  // 다시 누르면 상세페이지를 다시 열지 않고 저장된 자료로 카피만 다시 쓰게
+  if (S.p2.material) S.p2.matKey = input.link ? `link|${input.link}` : `${$("cp-brand").value.trim()}|${$("cp-product").value.trim()}`;
   // 참고했던 광고 이미지도 다시 넣는다
   const refFile = input.refImage ? await dataUrlToFile(input.refImage, input.refName || "기록에서 불러온 레퍼런스.jpg") : null;
   S.cp.helperCache = null;
