@@ -929,7 +929,7 @@ const SHOPISH = /^\S*(스토어|몰|샵|마켓|store|shop|mall|market)$|^\S+\s?(
 const BADGE_WORD = /^(브랜드\s?인증|공식\s?인증|인증|로켓배송|로켓직구|로켓프레시|로켓그로스|판매자로켓|무료배송|무료반품|오늘출발|당일발송|해외직구|정품|공식|단독|특가|best|new|hot)$/i;
 const PROMO_TAG = /(\d|\+|할인|특가|단독|증정|세트|기획|한정|무료|쿠폰|sale|event|best|new|핫딜|오늘)/i;
 /** 제품명 뒤에 붙은 옵션(", 60ml, 1개", "50g x 2개", "1+1", "(200ml)")을 뗀다. 다 떼면 남는 게 없을 때는 그대로 둔다 */
-const OPT_UNIT = "(?:ml|l|g|kg|mg|oz|매입|매|개입|개|입|팩|병|ea|장|정|포|캡슐|구|세트|박스|box|p|롤|켤레|족)";
+const OPT_UNIT = "(?:fl\\.?\\s?oz\\.?|ml|l|g|kg|mg|oz|매입|매|개입|개|입|팩|병|ea|장|정|포|캡슐|구|세트|박스|box|p|롤|켤레|족)";
 const OPT_ONE = `(?:\\d+(?:\\.\\d+)?\\s*${OPT_UNIT}(?:\\s*[x×*]\\s*\\d+\\s*${OPT_UNIT}?)?|\\d+\\s*[x×*]\\s*\\d+\\s*${OPT_UNIT}?|\\d\\+\\d|단품|본품|대용량)`;
 const OPT_TAIL = new RegExp(`[\\s,/]*(?:${OPT_ONE}|[(\\[]\\s*${OPT_ONE}(?:\\s*[,/+]?\\s*${OPT_ONE})*\\s*[)\\]])\\s*$`, "i");
 function cleanProductName(name) {
@@ -957,6 +957,19 @@ function namesFromCapture(h) {
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 (쇼핑몰 이름·행사 꼬리표는 뺀다) */
 function namesFromTitle(title) {
+  // 브랜드 자사몰: "[행사명] 제품명 - 브랜드" 처럼 제목 끝이 몰(브랜드) 이름이고 그 이름이 제품명 안에도 있으면 그게 브랜드
+  const segs = String(title || "").split(/\s[|–—-]\s|\s\|\s?/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (segs.length >= 2) {
+    const site = segs[segs.length - 1];
+    const body = segs.slice(0, -1).sort((a, b) => b.length - a.length)[0];
+    const at = body.indexOf(site);
+    if (site.length >= 2 && site.length <= 15 && !SHOP_NAMES.test(site) && !SHOPISH.test(site) && at !== -1) {
+      const after = body.slice(at + site.length).replace(/^[\s\]】)]+/, "");
+      let product = after.replace(/[\[【][^\]】]*[\]】]/g, " ").replace(/\s+/g, " ").trim();
+      if (product.length < 3) product = body.replace(site, " ").replace(/[\[【][^\]】]*[\]】]/g, " ").replace(/\s+/g, " ").trim();
+      if (product.length >= 2) return { brand: site, product: cleanProductName(product) };
+    }
+  }
   const parts = String(title || "")
     .split(/\s[|:·–—-]\s|\s\|\s?|\s:\s?/)
     .map((x) => x.replace(/\s+/g, " ").trim())
