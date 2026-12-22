@@ -214,6 +214,8 @@ JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA �
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
 // 레퍼런스 글자가 가격·할인이면 AI가 '수치 배지'·'라벨'로 잘못 붙여도 '혜택 배지'로 본다
 // (예: 할인율 "52%", 가격 상자 "27,900원 13,260원" → 혜택 배지. 제품에 할인 정보가 없으면 빈칸으로 남는다)
+// 가격·할인·프로모션을 뜻하는 말 (혜택 배지에 들어갈 수 있는 것)
+const PROMO_WORD = /\d+(\.\d+)?%|\d[\d,]*원|할인|세일|특가|쿠폰|증정|사은품|무료|\d\+\d|적립|최저가|타임딜|핫딜|이벤트|off|SALE/i;
 export function roleByText(role, text) {
   const t = String(text || "").replace(/\s+/g, "");
   if (!t || role === "메인 타이틀" || role === "CTA") return role;
@@ -808,11 +810,14 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
   const clean = (raw) => {
     const c = {};
     for (const k of FIELDS) c[k] = String(raw[k] || "").replace(/\\n/g, "\n").trim();
+    if (c.promo && !PROMO_WORD.test(c.promo.replace(/\s+/g, ""))) c.promo = "";
     c.evidence = snapQuote(c.evidence, facts); // 조금 바꿔 쓴 근거는 원문 인용으로
     if (wantSlots && Array.isArray(raw.slots)) {
       const slots = raw.slots
         .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
         // 수치 배지에 숫자가 없으면(사실에 수치가 없을 때 AI가 아무 말로 채운 것) 비운다
+        // 혜택 배지 칸에 할인·가격·증정 말이 없으면(할인 정보가 없어 AI가 제품 설명으로 채운 것) 비운다 → 화면엔 '할인·행사 정보 자리'
+        .map((x) => (x && x.role === "혜택 배지" && !PROMO_WORD.test(x.text.replace(/\s+/g, "")) ? null : x))
         // 숫자만 덩그러니 있는 수치 배지("51")도 무슨 숫자인지 알 수 없으니 비운다
         .map((x) => (x && x.role === "수치 배지" && (!/\d/.test(x.text) || /^[\d,.\s]+$/.test(x.text)) ? null : x))
         .filter(Boolean)
