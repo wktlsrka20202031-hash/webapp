@@ -1296,6 +1296,16 @@ function slotLinesHtml(x) {
     .join("");
 }
 
+/** 레퍼런스에는 있는데 카피에서 비어 있는 혜택 배지 칸을 제자리에 끼워 넣는다 (미리보기 전용) */
+function withPromoPlaceholders(slots) {
+  const ref = S.p2 && S.p2.refSlots;
+  if (!Array.isArray(ref) || !slots.every((x) => Number.isInteger(x.ri))) return slots;
+  const used = new Set(slots.map((x) => x.ri));
+  const ph = ref.map((r, ri) => (r && r.role === "혜택 배지" && !used.has(ri) ? { role: "혜택 배지", ph: true, ri } : null)).filter(Boolean);
+  if (!ph.length) return slots;
+  return [...slots, ...ph].sort((a, b) => a.ri - b.ri);
+}
+
 function copyCard(c, { pick = null, alt = false } = {}) {
   const card = document.createElement("div");
   card.className = "ad-copy" + (alt ? " alt" : "") + (pick ? " picked" : "");
@@ -1305,12 +1315,20 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   h += '<div class="ad-preview">';
   if (c.slots && c.slots.length) {
     // 레퍼런스 칸 구성 그대로 위에서부터 그린다 (붙어 있는 라벨은 한 줄에)
+    const shown = withPromoPlaceholders(c.slots);
     let i = 0;
-    while (i < c.slots.length) {
-      const x = c.slots[i];
+    while (i < shown.length) {
+      const x = shown[i];
+      if (x.ph) {
+        // 자료에 할인 정보가 없어 비운 혜택 배지 칸: 자리만 회색으로 (이어진 칸은 하나로)
+        let n = 0;
+        while (i < shown.length && shown[i].ph) { n++; i++; }
+        h += `<div><span class="ad-ph" title="상세페이지에 할인·행사 정보가 없어 비워 둔 칸이에요. 디자인할 때 직접 넣어 주세요.">할인·행사 정보 자리${n > 1 ? ` (${n}칸)` : ""}</span></div>`;
+        continue;
+      }
       if (x.role === "라벨") {
         let row = "";
-        while (i < c.slots.length && c.slots[i].role === "라벨") row += `<span class="ad-label">${esc(c.slots[i++].text)}</span>`;
+        while (i < shown.length && shown[i].role === "라벨" && !shown[i].ph) row += `<span class="ad-label">${esc(shown[i++].text)}</span>`;
         h += `<div class="ad-labels">${row}</div>`;
         continue;
       }
