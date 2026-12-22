@@ -212,6 +212,17 @@ const REF_SYSTEM = `당신은 광고 카피 구조 분석가입니다. 레퍼런
 JSON으로만: {"structure":{"composition":"구성(제목·서브·라벨·CTA 배치)","number_emphasis":"숫자를 강조하는 방식, 없으면 '없음'","hook_types":["쓰인 후킹 유형"],"tone":"톤","slots":[{"role":"라벨","text":"","chars":6,"lines":1,"style":"","box":[5,5,30,6],"color":"#FFFFFF","bg":"#111111","align":"left","bold":true,"line_styles":[{"weight":"bold","color":"#FFFFFF"}]}]},"layout":{"ratio":1,"bg_color":"#FFF4CC","bg_prompt":"","product_box":[50,55,45,40],"product_desc":""},"reference_text":"...","visible_brand":"","visible_product":""}`;
 
 export const SLOT_ROLES = ["라벨", "혜택 배지", "말풍선", "소제목", "메인 타이틀", "서브 카피", "CTA", "기타"];
+// 레퍼런스 글자가 가격·할인이면 AI가 '수치 배지'·'라벨'로 잘못 붙여도 '혜택 배지'로 본다
+// (예: 할인율 "52%", 가격 상자 "27,900원 13,260원" → 혜택 배지. 제품에 할인 정보가 없으면 빈칸으로 남는다)
+export function roleByText(role, text) {
+  const t = String(text || "").replace(/\s+/g, "");
+  if (!t || role === "메인 타이틀" || role === "CTA") return role;
+  const promo = /\d[\d,]*원|할인|세일|특가|쿠폰|증정|1\+1|무료배송|최저가|off/i.test(t);
+  const stat = /만족|재구매|개선|효과|테스트|임상|판매|리뷰|평점|누적|위\b|명/.test(t);
+  if (promo && !stat && ["수치 배지", "라벨", "기타", "말풍선"].includes(role)) return "혜택 배지";
+  if (role === "수치 배지" && /^\d+(\.\d+)?%$/.test(t)) return "혜택 배지"; // 설명 없이 큰 % 하나 = 할인율
+  return role;
+}
 function normRole(r) {
   r = String(r || "").replace(/\s+/g, "");
   if (/수치|만족|성과|통계|결과|stat/i.test(r)) return "수치 배지";
@@ -570,7 +581,7 @@ export async function referenceStructure(image, attrsText, onWait) {
         const t = String(x.text || "").replace(/\\n/g, "\n");
         const counted = charCount(t);
         return {
-        role: normRole(x.role),
+        role: roleByText(normRole(x.role), t),
         chars: Math.min(40, Math.max(1, counted || Math.round(Number(x.chars) || 10))),
         lines: Math.min(3, Math.max(1, t ? t.split("\n").filter((l) => l.trim()).length : Math.round(Number(x.lines) || 1))),
         style: String(x.style || "").slice(0, 60),
@@ -802,7 +813,8 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
       const slots = raw.slots
         .map((x, ri) => (x && String(x.text || "").trim() ? { role: normRole(x.role), text: String(x.text).replace(/\\n/g, "\n").trim(), ri } : null))
         // 수치 배지에 숫자가 없으면(사실에 수치가 없을 때 AI가 아무 말로 채운 것) 비운다
-        .map((x) => (x && x.role === "수치 배지" && !/\d/.test(x.text) ? null : x))
+        // 숫자만 덩그러니 있는 수치 배지("51")도 무슨 숫자인지 알 수 없으니 비운다
+        .map((x) => (x && x.role === "수치 배지" && (!/\d/.test(x.text) || /^[\d,.\s]+$/.test(x.text)) ? null : x))
         .filter(Boolean)
         .slice(0, 8);
       if (slots.length) {
