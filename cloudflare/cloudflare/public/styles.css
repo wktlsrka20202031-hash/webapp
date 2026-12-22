@@ -602,3 +602,7 @@ dialog.studio::backdrop{ background:rgba(17,17,17,.55); }
 details.exp{ border:1px solid var(--line); border-radius:16px; background:#fff; }
 .history > button{ background:#fff; border-color:var(--line); border-radius:16px; }
 .lt-tag{ background:#E7F8F1; color:var(--accent-hover); }
+
+/* 로고 이미지 (돋보기 + 반짝임) */
+.lt-logo img.mark{ width:26px; height:26px; border-radius:0; background:none !important; display:block; }
+.lt-logo img.mark::after{ content:none; }
