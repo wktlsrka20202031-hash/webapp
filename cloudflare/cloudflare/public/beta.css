@@ -589,3 +589,10 @@ html.beta .kw-grp .lt-chips{ gap:8px; }
 html.beta .kw-grp a.lt-chip{ padding:8px 12px; gap:6px; }
 html.beta .kw-grp a.lt-chip .ang{ display:none; }
 html.beta .kw-grp a.lt-chip-broad{ padding:8px 10px; }
+/* 핀터레스트·메타를 위아래로 따로, 각 상자는 전체 폭 — 분류 이름은 왼쪽, 칩은 오른쪽으로 가로 한 줄씩 */
+html.beta .lt-kw-grid{ grid-template-columns:1fr !important; gap:20px; }
+html.beta .kw-grp{ flex-direction:row; align-items:flex-start; gap:16px; padding:12px 0; margin:0; border-top:1px solid var(--line); }
+html.beta .lt-kw-desc + .kw-grp{ border-top:0; }
+html.beta .kw-grp-t{ flex:none; width:96px; padding-top:9px; }
+html.beta .kw-grp .lt-chips{ flex:1; }
+@media (max-width:560px){ html.beta .kw-grp{ flex-direction:column; gap:8px; } html.beta .kw-grp-t{ width:auto; padding-top:0; } }
