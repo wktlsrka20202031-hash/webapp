@@ -612,3 +612,35 @@ html.beta .tour-open{ margin-bottom:0; }
 html.beta h1.lt-title{ margin-bottom:12px; }
 /* 첫 화면 '이렇게 써요' 3단계도 빼기 — 각 화면의 사용법 안내가 대신한다 */
 html.beta .home-a .ha-sub, html.beta .home-a .ha-steps{ display:none; }
+
+/* ═════════ 베타: 분석 결과 팔레트 — 컬러는 색 칩, 무드는 태그 ═════════ */
+html.beta .lt-grid{ grid-template-columns:repeat(4, 1fr); }
+html.beta .lt-card.wide-2{ grid-column:span 2; }
+html.beta .lt-grid .lt-card{ border:1px solid var(--line); box-shadow:none; }
+.sw-row{ display:flex; gap:10px; flex-wrap:wrap; margin:2px 0 12px; }
+.sw{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:0; border:0; background:none; cursor:pointer; font:inherit; }
+.sw-dot{ width:48px; height:48px; border-radius:12px; background:var(--c); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); transition:transform .15s ease; }
+.sw:hover .sw-dot{ transform:translateY(-2px); }
+.sw-hex{ font-size:12px; font-weight:600; color:#85878C; letter-spacing:.02em; }
+.sw:focus-visible{ outline:none; } .sw:focus-visible .sw-dot{ box-shadow:0 0 0 2px #fff, 0 0 0 4px #00A866; }
+html.beta .sw-text{ font-size:15px; font-weight:500; color:#57595B; }
+.mood-tags{ display:flex; flex-wrap:wrap; gap:6px; }
+.mood-tags span{ padding:6px 12px; border-radius:999px; background:#E3F8ED; color:#008552; font-size:15px; font-weight:600; }
+@media (max-width:1024px){ html.beta .lt-grid{ grid-template-columns:1fr 1fr; } }
+@media (max-width:720px){ html.beta .lt-grid{ grid-template-columns:1fr; } html.beta .lt-card.wide-2{ grid-column:auto; } }
+html.beta .lt-grid .lt-card.wide{ grid-column:span 2; } @media (max-width:720px){ html.beta .lt-grid .lt-card.wide{ grid-column:auto; } }
+
+/* 첫 화면 카드 그림: 세 가지 초록(#CFF4D2 · #7BE495 · #56C596)으로 위에서 아래로 점점 진해지게,
+   카드도 왼쪽에서 오른쪽으로 갈수록 진해진다 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#CFF4D2 0%,#7BE495 100%); }
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#7BE495 0%,#56C596 100%); }
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#56C596 0%,#3FA97C 100%); }
+html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ opacity:.22; }
+/* 밝은 바탕에서도 유리 아이콘이 보이게: 테두리를 진한 초록으로, 그림자도 초록빛 */
+html.beta .ha-vis.v-kw svg.glass{ filter:drop-shadow(0 10px 18px rgba(30,110,70,.35)); }
+html.beta .ha-vis.v-kw svg.glass:not(.g3d) :is(rect, circle, path){ stroke:#2F9E70; }
+html.beta .ha-vis.v-kw svg.glass:not(.g3d) path[stroke-width="15"]{ stroke:#2F9E70; }
+html.beta .ha-vis.v-cp svg.glass, html.beta .ha-vis.v-dv svg.glass{ filter:drop-shadow(0 10px 18px rgba(20,90,60,.35)); }
+/* 카드 그림: 물결 줄무늬 빼기, 입체 아이콘 */
+html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ display:none; }
+html.beta .ha-vis svg.g3d{ width:170px; height:160px; filter:drop-shadow(0 14px 18px rgba(20,90,60,.28)) !important; }
