@@ -247,3 +247,6 @@ html.beta .lt-section .cap{ color:var(--ink-faint); }
 html.beta .history .hist-time, html.beta .history .hist-del{ color:var(--ink-faint); }
 html.beta .demo-line{ text-align:center; margin-top:14px; }
 html.beta .run-hint{ color:var(--ink-faint); font-weight:500; font-size:14px; }
+/* 입력 칸 사이의 회색 안내문은 베타에서 모두 뺀다 (상태를 알려 주는 안내 — id 가 있는 것 — 와 맨 아래 개인정보 한 줄만 남김) */
+html.beta #view-copy .card .caption:not([id]):not(.fine),
+html.beta #view-keyword .card .caption:not([id]){ display:none !important; }
