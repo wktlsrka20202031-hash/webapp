@@ -638,6 +638,9 @@ html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:
 html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ opacity:.22; }
 /* 밝은 바탕에서도 유리 아이콘이 보이게: 테두리를 진한 초록으로, 그림자도 초록빛 */
 html.beta .ha-vis.v-kw svg.glass{ filter:drop-shadow(0 10px 18px rgba(30,110,70,.35)); }
-html.beta .ha-vis.v-kw svg.glass :is(rect, circle, path){ stroke:#2F9E70; }
-html.beta .ha-vis.v-kw svg.glass path[stroke-width="15"]{ stroke:#2F9E70; }
+html.beta .ha-vis.v-kw svg.glass:not(.g3d) :is(rect, circle, path){ stroke:#2F9E70; }
+html.beta .ha-vis.v-kw svg.glass:not(.g3d) path[stroke-width="15"]{ stroke:#2F9E70; }
 html.beta .ha-vis.v-cp svg.glass, html.beta .ha-vis.v-dv svg.glass{ filter:drop-shadow(0 10px 18px rgba(20,90,60,.35)); }
+/* 카드 그림: 물결 줄무늬 빼기, 입체 아이콘 */
+html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ display:none; }
+html.beta .ha-vis svg.g3d{ width:170px; height:160px; filter:drop-shadow(0 14px 18px rgba(20,90,60,.28)) !important; }
