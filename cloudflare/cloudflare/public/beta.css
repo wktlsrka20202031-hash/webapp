@@ -250,3 +250,10 @@ html.beta .run-hint{ color:var(--ink-faint); font-weight:500; font-size:14px; }
 /* 입력 칸 사이의 회색 안내문은 베타에서 모두 뺀다 (상태를 알려 주는 안내 — id 가 있는 것 — 와 맨 아래 개인정보 한 줄만 남김) */
 html.beta #view-copy .card .caption:not([id]):not(.fine),
 html.beta #view-keyword .card .caption:not([id]){ display:none !important; }
+/* 도우미 상태: 카드 맨 위 작은 한 줄 · 다음 할 일은 버튼 바로 위 */
+html.beta .helper-chip{ display:inline-flex; align-items:center; gap:8px; margin:0 0 20px; padding:6px 12px; border-radius:var(--radius-pill); background:var(--accent-soft); color:var(--accent-hover); font-size:14px; font-weight:600; }
+html.beta .helper-chip .dot{ width:8px; height:8px; border-radius:50%; background:var(--brand); }
+html.beta div.helper-chip.b-only{ display:flex; width:fit-content; }
+html.beta .helper-next{ margin:0 0 10px; text-align:center; font-size:15px; color:#4E5560; }
+html.beta .helper-next b{ color:#111; }
+html.beta .card > .helper-bar, html.beta .card > .helper-update{ margin:0 0 20px; }

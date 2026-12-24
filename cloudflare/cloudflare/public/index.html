@@ -196,6 +196,7 @@
   <ol class="lt-steps" id="kw-steps"></ol>
 
   <section class="card">
+    <div class="helper-chip only-helper b-only"><span class="dot"></span>캡처 도우미 연결됨</div>
     <div class="seg" role="radiogroup" aria-label="무엇으로 분석할까요">
       <label><input type="radio" name="kw-mode" value="image" checked><span>광고 이미지로</span></label>
       <label><input type="radio" name="kw-mode" value="text"><span>요청 문구로</span></label>
@@ -231,9 +232,10 @@
     <label class="field link-row"><span class="lab">상품 링크 <span class="lab-sub">(선택)</span></span><input type="url" id="kw-link" placeholder="상품 페이지 주소 (https://...)"></label>
     <p class="caption b-hide">넣으면 상세페이지도 읽어서 키워드에 반영하고, 카피 기획으로 넘어갈 때 다시 캡처하지 않아요.</p><p class="caption b-only">넣으면 상세페이지 내용도 키워드에 반영해요.</p>
     <div class="helper-update" id="kw-helper-update" hidden><div><b>캡처 도우미 새 버전이 있어요</b> <span id="kw-helper-ver"></span><br>새 버전을 받아 같은 폴더에 덮어쓰고, 크롬 확장 프로그램 화면에서 새로고침(↻)을 눌러 주세요.</div><a class="btn-ghost" href="/downloads/copy-capture-helper.zip" download>새 버전 받기</a><a class="btn-link inline" href="/helper.html#update" target="_blank" rel="noopener">방법 보기</a></div>
-    <div class="helper-on only-helper"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 링크를 넣으면 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 돼요.</div></div>
+    <div class="helper-on only-helper b-hide"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 링크를 넣으면 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 돼요.</div></div>
     <div class="helper-bar only-manual" id="kw-helper-bar"><span class="b-hide"><b>캡처 도우미</b>를 설치하면 링크의 상세페이지를 전부 캡처해서 읽어요.</span><span class="b-only"><b>캡처 도우미</b>를 설치하면 상세페이지를 전부 읽어요.</span><button class="btn-link inline" type="button" id="kw-helper-open">설치 안내 보기</button></div>
     <div class="gap-24"></div>
+    <p class="helper-next only-helper b-only">링크를 넣었다면, 열리는 상품 페이지에서 <b>📸 이 페이지 캡처하기</b>만 누르세요.</p>
     <button class="btn-primary" id="kw-run" disabled>레퍼런스 분석하기 →</button>
     <p class="run-hint" id="kw-run-hint" hidden></p>
     <p class="demo-line"><span class="b-hide">자료가 아직 없나요? </span><button class="btn-link inline" type="button" data-demo="kw">예시 결과 먼저 보기</button></p>
@@ -281,6 +283,7 @@
   <ol class="lt-steps" id="cp-steps"></ol>
 
   <section class="card">
+    <div class="helper-chip only-helper b-only"><span class="dot"></span>캡처 도우미 연결됨</div>
     <div class="helper-bar only-manual" id="cp-helper-bar"><span class="b-hide"><b>캡처 도우미</b>를 설치하면 브랜드명·제품명만으로 상품 찾기부터 캡처까지 자동이에요.</span><span class="b-only"><b>캡처 도우미</b>를 설치하면 캡처까지 자동이에요.</span><button class="btn-link inline" type="button" id="cp-helper-open">설치 안내 보기</button></div>
     <div class="row2">
       <label class="field"><span class="lab">브랜드명</span><input type="text" id="cp-brand" placeholder="예: 바이브랩"></label>
@@ -300,7 +303,7 @@
     <div class="gap-24"></div>
 
     <div class="helper-update" id="cp-helper-update" hidden><div><b>캡처 도우미 새 버전이 있어요</b> <span id="cp-helper-ver"></span><br>새 버전을 받아 같은 폴더에 덮어쓰고, 크롬 확장 프로그램 화면에서 새로고침(↻)을 눌러 주세요.</div><a class="btn-ghost" href="/downloads/copy-capture-helper.zip" download>새 버전 받기</a><a class="btn-link inline" href="/helper.html#update" target="_blank" rel="noopener">방법 보기</a></div>
-    <div class="helper-on only-helper"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 카피까지 이어서 해요.</div></div>
+    <div class="helper-on only-helper b-hide"><span class="dot"></span><div><b>캡처 도우미가 연결됐어요.</b> 상품 페이지에서 <b>‘📸 이 페이지 캡처하기’</b>만 누르면 카피까지 이어서 해요.</div></div>
     <details class="exp" id="cp-direct" open>
       <summary>상세페이지 캡처를 직접 올릴 때 (선택)</summary>
       <div class="body">
@@ -355,6 +358,7 @@
       </div>
     </details>
     <div class="gap-24"></div>
+    <p class="helper-next only-helper b-only">버튼을 누르면 상품 페이지가 열려요. 거기서 <b>📸 이 페이지 캡처하기</b>만 누르세요.</p>
     <button class="btn-primary" id="cp-run" disabled><span class="only-manual">상품 페이지로 카피 만들기 →</span><span class="only-auto">자료 조사부터 카피까지 한 번에 만들기 →</span><span class="only-helper">상품 찾기부터 카피까지 한 번에 만들기 →</span></button>
     <p class="run-hint" id="cp-run-hint" hidden></p>
     <p class="demo-line"><span class="b-hide">어떤 결과가 나오는지 궁금하다면? </span><button class="btn-link inline" type="button" data-demo="copy">예시 결과 먼저 보기</button></p>
