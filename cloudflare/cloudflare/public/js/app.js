@@ -329,6 +329,24 @@ function chip(label, url, angle, broad) {
 }
 
 function searchCard(kind, title, desc, groups, urlFn) {
+  if (BETA) {
+    // 베타: 분류(색감·무드…)별로 묶고, 칩은 옆으로 나란히
+    const body = groups
+      .map(([angle, kws]) => {
+        const cs = kws
+          .map((kw) => {
+            const broad = kind === "meta" && kw.label.split(/\s+/).length >= 2 ? [E.coreWord(kw), urlFn(E.coreWord(kw))] : null;
+            return chip(kw.label, urlFn(kw.label), angle, broad);
+          })
+          .join("");
+        return `<div class="kw-grp"><span class="kw-grp-t">${esc(angle)}</span><div class="lt-chips">${cs}</div></div>`;
+      })
+      .join("");
+    return (
+      `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+      `<p class="lt-kw-desc">${esc(desc)}</p>${body}</div>`
+    );
+  }
   const chips = groups
     .flatMap(([angle, kws]) =>
       kws.map((kw) => {
