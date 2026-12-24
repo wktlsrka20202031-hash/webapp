@@ -689,3 +689,8 @@ html.beta .ha-card:not(.soon):hover .ha-body h2{ color:#008552; }
 html.beta #view-home .lt-footer{ display:block; font-size:13px; color:#A4A6AD; }
 html.beta #view-home .lt-footer p:first-child{ display:none; }
 html.beta #view-home .lt-footer p br{ display:none; }
+/* 첫 화면 카드 아이콘: 보내주신 유리 질감 입체 아이콘 */
+.ha-vis .hero-ico{ width:150px; height:150px; object-fit:contain; filter:drop-shadow(0 12px 18px rgba(30,110,70,.18)); transition:transform .25s cubic-bezier(.4,0,.2,1); }
+.ha-card:not(.soon):hover .ha-vis .hero-ico{ transform:scale(1.04); }
+@media (prefers-reduced-motion:reduce){ .ha-vis .hero-ico{ transition:none; } }
+@media (max-width:720px){ .ha-vis .hero-ico{ width:130px; height:130px; } }
