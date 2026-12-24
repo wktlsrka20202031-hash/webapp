@@ -608,3 +608,96 @@ details.exp{ border:1px solid var(--line); border-radius:16px; background:#fff; 
 /* 로고 이미지 (돋보기 + 반짝임) */
 .lt-logo img.mark{ width:26px; height:26px; border-radius:0; background:none !important; display:block; }
 .lt-logo img.mark::after{ content:none; }
+
+/* ───────── 베타 첫 화면 시안 (?beta=1) ───────── */
+.home-switch{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 40px; padding:10px 14px; background:#FFF8E6; border:1px dashed #E8C66A; border-radius:12px; font-size:14px; color:#6B5313; }
+.home-switch > span{ font-weight:700; margin-right:4px; }
+.home-switch button{ border:1px solid #E8D9A8; background:#fff; border-radius:999px; padding:6px 14px; font:inherit; font-size:14px; color:#6B5313; cursor:pointer; }
+.home-switch button[aria-pressed=true]{ background:#6B5313; border-color:#6B5313; color:#fff; }
+
+/* 시안 A: 카드 */
+.ha-title{ font-size:44px; line-height:1.3; font-weight:800; letter-spacing:-.03em; margin:0 0 48px; color:var(--ink); }
+.ha-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.ha-card{ position:relative; display:flex; flex-direction:column; background:#fff; border:1px solid #E5E8EB; border-radius:20px; overflow:hidden; transition:box-shadow .2s, transform .2s; }
+.ha-card:not(.soon):hover{ box-shadow:0 12px 32px rgba(17,24,39,.08); transform:translateY(-2px); }
+.ha-card:not(.soon):focus-within{ outline:2px solid var(--accent); outline-offset:2px; }
+.ha-vis{ position:relative; height:200px; background:#E7F4EF; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.ha-card:nth-child(2) .ha-vis{ background:#EEF3FF; }
+.ha-card:nth-child(3) .ha-vis{ background:#F4F1EC; }
+.ha-ico{ position:absolute; right:16px; bottom:12px; width:56px; height:56px; }
+.ha-ico img{ width:100%; height:100%; filter:drop-shadow(0 6px 10px rgba(0,0,0,.12)); }
+.ha-body{ padding:24px 24px 26px; display:flex; flex-direction:column; flex:1; }
+.ha-body h2{ display:flex; align-items:center; gap:8px; font-size:21px; font-weight:700; letter-spacing:-.02em; margin:0 0 8px; color:var(--ink); }
+.ha-link{ color:inherit; text-decoration:none; }
+.ha-link::after{ content:""; position:absolute; inset:0; z-index:1; } /* 카드 전체를 누를 수 있게 */
+.ha-link:focus-visible{ outline:none; }
+.ha-arr{ display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center; border:1.5px solid #D1D6DB; border-radius:50%; font-size:14px; color:var(--ink-2); }
+.ha-body p{ font-size:16px; line-height:1.6; color:var(--ink-2); margin:0 0 14px; word-break:keep-all; }
+.ha-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+.ha-tags span{ padding:4px 10px; border-radius:6px; background:#F2F4F6; font-size:13px; color:var(--ink-2); }
+.ha-demo{ position:relative; z-index:2; align-self:flex-start; margin-top:14px; }
+.ha-soon{ display:inline-block; padding:3px 9px; border-radius:6px; background:#FFF1D6; color:#8A5A00; font-size:13px; font-weight:700; vertical-align:middle; }
+.ha-card.soon .ha-body h2{ color:var(--ink-2); }
+
+/* 카드 위 작은 미리보기 */
+.mk{ background:#fff; border-radius:14px; box-shadow:0 8px 24px rgba(17,24,39,.10); padding:14px; font-size:13px; color:var(--ink); }
+.mk-kw{ width:190px; display:flex; flex-direction:column; gap:10px; }
+.mk-img{ height:64px; border-radius:8px; background:linear-gradient(135deg,#F4EFE8 0 45%,#E8D8C4 45% 70%,#C9A27E 70%); }
+.mk-dots{ display:flex; gap:6px; }
+.mk-dots i{ width:20px; height:20px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+.mk-chips{ display:flex; gap:4px; flex-wrap:wrap; }
+.mk-chips span{ padding:3px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:600; }
+.mk-copy{ width:210px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.mk-copy b{ font-size:15px; line-height:1.45; font-weight:800; letter-spacing:-.02em; }
+.mk-copy em{ font-style:normal; color:#2F80ED; }
+.mk-badge{ padding:2px 8px; border-radius:6px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; }
+.mk-bubble{ padding:5px 10px; border:1.5px solid var(--ink); border-radius:12px; font-size:12px; font-weight:700; }
+.mk-dev{ display:flex; align-items:center; gap:10px; background:none; box-shadow:none; padding:0; }
+.mk-old, .mk-new{ width:96px; padding:14px 10px; border-radius:12px; background:#fff; box-shadow:0 8px 24px rgba(17,24,39,.10); text-align:center; display:flex; flex-direction:column; gap:4px; }
+.mk-old{ opacity:.7; }
+.mk-old span, .mk-new span{ font-size:11px; color:var(--ink-3); }
+.mk-old b{ font-size:16px; }
+.mk-new{ outline:2px solid var(--accent); }
+.mk-new b{ font-size:14px; color:var(--accent); }
+.mk-to{ font-size:18px; color:var(--ink-3); }
+
+/* 이렇게 써요 (A) · 3단계 (B) 공통 */
+.ha-sub{ font-size:26px; font-weight:800; letter-spacing:-.02em; margin:72px 0 28px; }
+.ha-steps, .hb-steps{ list-style:none; margin:0; padding:0; display:grid; gap:28px; }
+.ha-steps{ grid-template-columns:repeat(3,1fr); }
+.ha-steps li, .hb-steps li{ display:flex; gap:18px; align-items:center; }
+.hs-ico{ flex:none; width:84px; height:84px; border-radius:24px; display:flex; align-items:center; justify-content:center; }
+.hs-ico img{ width:52px; height:52px; }
+.ha-steps b, .hb-steps b{ display:block; font-size:19px; font-weight:700; letter-spacing:-.02em; margin-bottom:6px; color:var(--ink); }
+.ha-steps li span:not(.hs-ico), .hb-steps li span:not(.hs-ico){ font-size:15.5px; line-height:1.55; color:var(--ink-2); word-break:keep-all; }
+
+/* 시안 B: 아이콘 탭 */
+.hb-title{ font-size:40px; font-weight:800; letter-spacing:-.03em; margin:0 0 28px; }
+.hb-tabs{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:6px; background:#F2F4F6; border-radius:16px; }
+.hb-tabs button{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 8px 12px; border:2px solid transparent; border-radius:12px; background:transparent; font:inherit; font-size:16px; font-weight:600; color:var(--ink-3); cursor:pointer; }
+.hb-tabs button img{ width:44px; height:44px; }
+.hb-tabs button:not([aria-selected=true]) img{ opacity:.75; }
+.hb-tabs button[aria-selected=true]{ background:#fff; border-color:var(--accent); color:var(--ink); font-weight:700; box-shadow:0 2px 8px rgba(17,24,39,.06); }
+.hb-tabs button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.hb-panel{ display:grid; grid-template-columns:1fr 1.2fr; gap:48px; align-items:center; margin-top:56px; padding:8px 0; }
+.hb-panel[hidden]{ display:none; }
+.hb-left h2{ font-size:34px; line-height:1.35; font-weight:800; letter-spacing:-.03em; margin:0 0 12px; }
+.hb-left p{ font-size:17px; color:var(--ink-2); margin:0 0 28px; }
+.hb-act{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+.hb-act .btn-primary{ width:auto; padding:0 28px; }
+
+@media (max-width:1024px){
+  .ha-cards{ grid-template-columns:1fr 1fr; }
+  .ha-steps{ grid-template-columns:1fr; }
+}
+@media (max-width:720px){
+  .ha-title, .hb-title{ font-size:30px; margin-bottom:28px; }
+  .ha-cards{ grid-template-columns:1fr; }
+  .ha-vis{ height:170px; }
+  .hb-tabs button{ font-size:13px; padding:10px 4px; }
+  .hb-tabs button img{ width:34px; height:34px; }
+  .hb-panel{ grid-template-columns:1fr; gap:32px; margin-top:32px; }
+  .hb-left h2{ font-size:26px; }
+  .hs-ico{ width:68px; height:68px; border-radius:20px; }
+  .hs-ico img{ width:42px; height:42px; }
+}

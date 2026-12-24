@@ -1850,3 +1850,33 @@ function helperModalOnEntry() {
   }, 1500);
 }
 boot();
+
+// ============================================================ 베타 첫 화면 시안 (?beta=1) ====
+// 시안 A(카드) · 시안 B(아이콘 탭) · 지금 화면을 위쪽 버튼으로 바꿔 본다. 고른 시안은 이 브라우저에 기억
+function setHomeVersion(v) {
+  try {
+    localStorage.setItem("cpx-home", v);
+  } catch {}
+  $("home-classic").hidden = v !== "classic";
+  $("home-a").hidden = v !== "a";
+  $("home-b").hidden = v !== "b";
+  for (const b of document.querySelectorAll("[data-home]")) b.setAttribute("aria-pressed", String(b.dataset.home === v));
+}
+if (BETA && $("home-switch")) {
+  $("home-switch").hidden = false;
+  let v = "a";
+  try {
+    v = localStorage.getItem("cpx-home") || "a";
+  } catch {}
+  setHomeVersion(v);
+  $("home-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-home]");
+    if (b) setHomeVersion(b.dataset.home);
+  });
+  $("home-b").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-hb]");
+    if (!t) return;
+    for (const x of document.querySelectorAll("[data-hb]")) x.setAttribute("aria-selected", String(x === t));
+    for (const p of document.querySelectorAll("[data-hb-panel]")) p.hidden = p.dataset.hbPanel !== t.dataset.hb;
+  });
+}
