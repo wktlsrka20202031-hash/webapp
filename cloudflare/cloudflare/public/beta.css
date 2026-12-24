@@ -745,3 +745,6 @@ html.beta .seg-row{ display:flex; align-items:center; justify-content:space-betw
 html.beta .seg-row > .helper-chip, html.beta section.card > .helper-chip{ margin:0; height:40px; padding:0 14px; border-radius:8px; font-size:14px; }
 html.beta section.card > .helper-chip{ margin:0 0 12px auto; }
 @media (max-width:720px){ html.beta .seg-row > .helper-chip, html.beta section.card > .helper-chip{ height:34px; padding:0 10px; font-size:13px; } }
+/* 버튼 위 '캡처하기만 누르세요' 안내와 버튼 아래 '…하면 시작할 수 있어요' 안내 빼기 (사용법 안내가 대신) */
+html.beta .helper-next{ display:none !important; }
+html.beta #kw-run-hint, html.beta #cp-run-hint{ display:none !important; }
