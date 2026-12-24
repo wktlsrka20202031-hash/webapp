@@ -1984,3 +1984,141 @@ if (BETA && $("side-nav")) {
     setTimeout(() => $(location.hash === "#keyword" ? "kw-history" : "cp-history").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   });
 }
+
+// 베타: 디자인 테마 비교 (잡플래닛 / 당근). 기본은 잡플래닛, 이 브라우저에 기억
+function setTheme(t) {
+  try {
+    localStorage.setItem("cpx-theme", t);
+  } catch {}
+  document.documentElement.classList.toggle("jp", t === "jp");
+  for (const b of document.querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", String(b.dataset.theme === t));
+}
+if (BETA) {
+  let t = new URLSearchParams(location.search).get("theme");
+  try {
+    t = t || localStorage.getItem("cpx-theme");
+  } catch {}
+  setTheme(t === "karrot" ? "karrot" : "jp");
+  $("home-switch")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme]");
+    if (b) setTheme(b.dataset.theme);
+  });
+}
+
+// ============================================================ 베타: 사용법 (처음 한 번, 하나씩 가리키며) ====
+const TOURS = {
+  copy: [
+    { el: () => $("cp-brand").closest(".row2"), t: "브랜드명·제품명을 넣어요", d: "이것만 넣어도 카피를 만들 수 있어요." },
+    { el: () => $("cp-link").closest(".field"), t: "상품 링크가 있으면 넣어요", d: "그 상세페이지를 바로 읽어서 더 정확해져요." },
+    { el: () => $("cp-ref-up-wrap"), t: "참고할 광고가 있으면 올려요", d: "그 광고의 칸 구성과 글자 수에 맞춰 카피를 써요." },
+    { el: () => $("cp-run"), t: "버튼을 누르면 시작해요", d: "상품 페이지가 열리면 📸 이 페이지 캡처하기만 누르세요. 카피 5개가 나와요." },
+  ],
+  keyword: [
+    { el: () => ($("kw-drop").hidden ? $("kw-text-mode") : $("kw-drop")), t: "광고 이미지를 올려요", d: "끌어다 놓거나 복사해서 Ctrl+V 하면 돼요." },
+    { el: () => $("kw-link").closest(".field"), t: "상품 링크가 있으면 넣어요", d: "상세페이지 내용도 키워드에 반영해요." },
+    { el: () => $("kw-run"), t: "분석하기를 누르면 끝", d: "톤앤매너와 핀터레스트·메타 검색 키워드가 나와요." },
+  ],
+};
+const TOUR = { kind: "", i: 0, el: null };
+function tourSeen(kind) {
+  try {
+    return localStorage.getItem("cpx-tour-" + kind) === "1";
+  } catch {
+    return true;
+  }
+}
+function startTour(kind) {
+  if (!TOURS[kind]) return;
+  TOUR.kind = kind;
+  TOUR.i = 0;
+  $("tour").hidden = false;
+  document.addEventListener("keydown", tourKey);
+  showTourStep();
+}
+function endTour() {
+  try {
+    localStorage.setItem("cpx-tour-" + TOUR.kind, "1");
+  } catch {}
+  $("tour").hidden = true;
+  document.removeEventListener("keydown", tourKey);
+  TOUR.kind = "";
+}
+function tourKey(e) {
+  if (e.key === "Escape") endTour();
+}
+function showTourStep() {
+  const steps = TOURS[TOUR.kind];
+  const st = steps[TOUR.i];
+  TOUR.el = st.el();
+  $("tour-step").textContent = `${TOUR.i + 1} / ${steps.length}`;
+  $("tour-title").textContent = st.t;
+  $("tour-text").textContent = st.d;
+  $("tour-next").textContent = TOUR.i === steps.length - 1 ? "시작하기" : "다음";
+  TOUR.el.scrollIntoView({ block: "center" });
+  placeTour();
+  $("tour-next").focus({ preventScroll: true });
+}
+function placeTour() {
+  if (!TOUR.kind || !TOUR.el) return;
+  const r = TOUR.el.getBoundingClientRect();
+  const pad = 8;
+  const spot = $("tour-spot");
+  Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+  const box = $("tour-box");
+  const sideW = Math.min(300, r.left - pad - 40 - 16);
+  const side = sideW >= 220; // 왼쪽 여백에 자리가 있으면 옆에 (PC)
+  const bw = side ? sideW : Math.min(320, innerWidth - 32);
+  box.style.width = bw + "px";
+  const bh = box.offsetHeight;
+  const line = $("tour-line");
+  let bx, by;
+  if (side) {
+    bx = r.left - pad - 40 - bw;
+    by = Math.max(16, Math.min(innerHeight - bh - 16, r.top + r.height / 2 - bh / 2));
+    const y = Math.max(by + 20, Math.min(by + bh - 20, r.top + r.height / 2));
+    line.hidden = false;
+    $("tour-line-l").setAttribute("x1", bx + bw);
+    $("tour-line-l").setAttribute("y1", y);
+    $("tour-line-l").setAttribute("x2", r.left - pad);
+    $("tour-line-l").setAttribute("y2", y);
+    $("tour-line-c").setAttribute("cx", r.left - pad);
+    $("tour-line-c").setAttribute("cy", y);
+  } else {
+    // 휴대폰·좁은 화면: 칸 아래(자리가 없으면 위)
+    bx = Math.max(16, Math.min(innerWidth - bw - 16, r.left));
+    by = r.bottom + pad + 12 + bh <= innerHeight ? r.bottom + pad + 12 : Math.max(16, r.top - pad - 12 - bh);
+    line.hidden = true;
+  }
+  Object.assign(box.style, { left: bx + "px", top: by + "px" });
+}
+if (BETA && $("tour")) {
+  $("tour-next").addEventListener("click", () => {
+    if (TOUR.i < TOURS[TOUR.kind].length - 1) {
+      TOUR.i++;
+      showTourStep();
+    } else endTour();
+  });
+  $("tour-skip").addEventListener("click", endTour);
+  $("tour").addEventListener("click", (e) => {
+    if (e.target === $("tour") || e.target === $("tour-spot")) endTour();
+  });
+  addEventListener("resize", placeTour);
+  addEventListener("scroll", placeTour, { passive: true });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tour]");
+    if (b) startTour(b.dataset.tour);
+  });
+  // 처음 들어온 화면이면 자동으로 (설치 안내 창이 떠 있으면 닫힌 뒤에)
+  const autoTour = () => {
+    const h = location.hash;
+    const kind = h === "#copy" ? "copy" : h === "#keyword" ? "keyword" : "";
+    if (!kind || tourSeen(kind) || TOUR.kind) return;
+    const open = document.querySelector("dialog[open]");
+    if (open) return open.addEventListener("close", () => setTimeout(autoTour, 300), { once: true });
+    if (!$(`view-${kind}`).hidden) startTour(kind);
+  };
+  addEventListener("hashchange", () => setTimeout(autoTour, 500));
+  setTimeout(autoTour, 900);
+  // 왼쪽 메뉴 시안은 쓰지 않는다 (설명서와 겹쳐서)
+  if (typeof setNavStyle === "function") setNavStyle("top");
+}
