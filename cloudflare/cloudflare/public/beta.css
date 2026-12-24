@@ -664,3 +664,11 @@ html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:
 html.beta .ha-vis.v-kw svg.g3d{ filter:drop-shadow(0 14px 18px rgba(79,174,126,.30)) !important; }
 html.beta .ha-vis.v-cp svg.g3d{ filter:drop-shadow(0 14px 18px rgba(47,154,92,.30)) !important; }
 html.beta .ha-vis.v-dv svg.g3d{ filter:drop-shadow(0 14px 18px rgba(31,122,82,.32)) !important; }
+/* 첫 화면 카드: 제목 크게(24px) · 설명 한 줄 · 회색 태그 빼기 · 예시 결과 보기 유지 */
+html.beta .ha-body h2, html.beta.jp .ha-body h2{ font-size:24px; font-weight:700; line-height:1.35; margin-bottom:10px; color:#242628; }
+html.beta .ha-arr{ width:30px; height:30px; font-size:16px; }
+html.beta .ha-tags{ display:none; }
+html.beta .ha-body p, html.beta.jp .ha-body p{ margin-bottom:0; }
+html.beta .ha-demo{ margin-top:auto; padding-top:18px; }
+html.beta .ha-card.soon .ha-body h2{ color:#57595B; }
+@media (max-width:720px){ html.beta .ha-body h2, html.beta.jp .ha-body h2{ font-size:21px; } }
