@@ -57,10 +57,10 @@
     <button type="button" data-home="a">시안 A · 카드</button>
     <button type="button" data-home="b">시안 B · 탭</button>
     <button type="button" data-home="classic">지금 화면</button>
-    <span class="hs-sep" aria-hidden="true"></span>
-    <span>메뉴</span>
-    <button type="button" data-nav="top">위쪽 탭</button>
-    <button type="button" data-nav="side">왼쪽 메뉴</button>
+    <span class="hs-sep" aria-hidden="true" hidden></span>
+    <span hidden>메뉴</span>
+    <button type="button" data-nav="top" hidden>위쪽 탭</button>
+    <button type="button" data-nav="side" hidden>왼쪽 메뉴</button>
     <span class="hs-sep" aria-hidden="true"></span>
     <span>디자인</span>
     <button type="button" data-theme="jp">잡플래닛</button>
@@ -208,6 +208,7 @@
   <nav class="tool-nav"><a href="#keyword" class="on">레퍼런스 키워드</a><a href="#copy">카피 기획</a></nav>
   <div class="lt-anchor" id="kw-analyze"></div>
   <h1 class="lt-title">레퍼런스 한 장으로<br>검색 키워드를 뽑아드립니다</h1>
+  <button type="button" class="tour-open b-only" data-tour="keyword">사용법 보기</button>
   <p class="lt-lead b-only">광고 이미지 한 장으로 핀터레스트·메타에서 쓸 검색 키워드를 만들어 드려요.</p>
   <p class="lt-lead b-hide">광고 이미지 한 장을 올리면 색감·무드·레이아웃을 읽어서 <br>핀터레스트·메타 광고 라이브러리에서 바로 쓸 검색 키워드를 만들어 드려요.</p>
   <ol class="lt-steps" id="kw-steps"></ol>
@@ -295,6 +296,7 @@
   <p class="lt-lead only-manual b-hide">상품 페이지에 적힌 내용으로 소비자가 사는 이유를 찾아 <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
   <p class="lt-lead only-auto b-hide">공식몰·쇼핑몰·후기에서 소비자가 사는 이유를 찾아 <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
   <p class="lt-lead only-helper b-hide">네이버쇼핑에서 상품을 찾아 상세페이지를 전부 읽고, <br>소구점 5개별 광고 카피와 먼저 테스트할 2개를 골라 드려요.</p>
+  <button type="button" class="tour-open b-only" data-tour="copy">사용법 보기</button>
   <p class="lt-lead b-only">링크 하나로 메타 광고 카피 5개와 먼저 테스트할 2개를 골라 드려요.</p>
   <p class="lead-note b-hide">자료에 근거가 없는 수치·효능·인증 표현은 '검증 필요'로 따로 표시해요.</p>
   <ol class="lt-steps" id="cp-steps"></ol>
@@ -413,5 +415,16 @@
 </dialog>
 
 <script type="module" src="/js/app.js"></script>
+<!-- 베타: 처음 한 번 보여 주는 사용법 (하나씩 가리키며) -->
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot" id="tour-spot"></div>
+  <svg class="tour-line" id="tour-line" aria-hidden="true"><line id="tour-line-l"/><circle id="tour-line-c" r="5"/></svg>
+  <div class="tour-box" id="tour-box" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <span class="tour-step" id="tour-step"></span>
+    <b class="tour-title" id="tour-title"></b>
+    <p class="tour-text" id="tour-text"></p>
+    <div class="tour-act"><button type="button" class="tour-skip" id="tour-skip">건너뛰기</button><button type="button" class="tour-next" id="tour-next">다음</button></div>
+  </div>
+</div>
 </body>
 </html>

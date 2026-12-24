@@ -355,3 +355,24 @@ html.beta.jp body.has-side .side-nav{ border-color:#E5E6E9; border-radius:12px; 
 html.beta.jp body.has-side .side-nav > a[aria-current=page]{ background:#E3F8ED; color:#008552; }
 html.beta.jp body.has-side .side-nav > a[aria-current=page]::before{ background:#00C362; }
 html.beta.jp *{ transition-duration:0s !important; }
+
+/* ═════════ 베타: 사용법 (처음 한 번, 하나씩 가리키며) ═════════ */
+.tour{ position:fixed; inset:0; z-index:300; }
+.tour[hidden]{ display:none; }
+.tour-spot{ position:fixed; border-radius:14px; box-shadow:0 0 0 9999px rgba(17,24,39,.55); pointer-events:none; outline:2px solid #fff; transition:all .25s cubic-bezier(.4,0,.2,1); }
+.tour-line{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.tour-line line{ stroke:#2FDD78; stroke-width:2; stroke-dasharray:4 5; }
+.tour-line circle{ fill:#2FDD78; stroke:#fff; stroke-width:3; }
+.tour-box{ position:fixed; background:#fff; border-radius:16px; padding:20px 22px 16px; box-shadow:0 12px 32px rgba(0,0,0,.18); display:flex; flex-direction:column; gap:6px; transition:top .25s cubic-bezier(.4,0,.2,1), left .25s cubic-bezier(.4,0,.2,1); }
+.tour-step{ font-size:13px; font-weight:700; color:#008552; }
+.tour-title{ font-size:18px; font-weight:700; color:#242628; line-height:1.4; }
+.tour-text{ margin:0; font-size:15px; line-height:1.55; color:#57595B; word-break:keep-all; }
+.tour-act{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+.tour-skip{ border:0; background:none; font:inherit; font-size:14px; color:#85878C; cursor:pointer; padding:8px 4px; min-height:40px; }
+.tour-next{ border:0; border-radius:8px; background:#008552; color:#fff; font:inherit; font-size:15px; font-weight:700; padding:0 20px; height:40px; cursor:pointer; }
+.tour-next:hover{ background:#006633; }
+.tour :is(.tour-next, .tour-skip):focus-visible{ outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px #00A866; }
+@media (prefers-reduced-motion:reduce){ .tour-spot, .tour-box{ transition:none; } }
+html.beta .tour-open{ display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; font:inherit; font-size:13px; font-weight:600; color:#57595B; cursor:pointer; }
+html.beta .tour-open::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:#E3F8ED; color:#008552; font-size:11px; font-weight:800; }
+html.beta .tour-open:hover{ background:#F3F3F4; }
