@@ -1926,3 +1926,13 @@ if (BETA && $("home-switch")) {
     for (const p of document.querySelectorAll("[data-hb-panel]")) p.hidden = p.dataset.hbPanel !== t.dataset.hb;
   });
 }
+
+// 베타: 도우미 상태(설치 안내·업데이트 알림)는 입력 카드 맨 위에 모은다
+if (BETA) {
+  for (const [chipCard, ids] of [["kw-run", ["kw-helper-update", "kw-helper-bar"]], ["cp-run", ["cp-helper-update"]]]) {
+    const card = $(chipCard) && $(chipCard).closest(".card");
+    if (!card) continue;
+    const chip = card.querySelector(".helper-chip");
+    for (const id of ids.reverse()) if ($(id)) (chip ? chip.after($(id)) : card.prepend($(id)));
+  }
+}

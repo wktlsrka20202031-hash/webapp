@@ -701,3 +701,20 @@ details.exp{ border:1px solid var(--line); border-radius:16px; background:#fff; 
   .hs-ico{ width:68px; height:68px; border-radius:20px; }
   .hs-ico img{ width:42px; height:42px; }
 }
+
+/* 시안 A 카드 위 그림: 그라데이션 바탕 + 반투명 유리 아이콘 (기능과 관련된 모양) */
+.ha-vis.v-kw, .ha-vis.v-cp, .ha-vis.v-dv{ position:relative; isolation:isolate; }
+.ha-card .ha-vis.v-kw{ background:linear-gradient(135deg,#3EDB9C 0%,#0FA86E 100%); }
+.ha-card .ha-vis.v-cp{ background:linear-gradient(135deg,#43D3E0 0%,#1593C9 100%); }
+.ha-card .ha-vis.v-dv{ background:linear-gradient(135deg,#8FA2B8 0%,#5F7189 100%); } /* 준비 중이라 차분한 색 */
+.ha-vis.v-kw::before, .ha-vis.v-cp::before, .ha-vis.v-dv::before{ /* 은은한 물결 선 */
+  content:""; position:absolute; inset:0; z-index:-1; opacity:.18;
+  background:repeating-radial-gradient(circle at 85% 120%, transparent 0 14px, rgba(255,255,255,.9) 15px 16px); }
+.ha-vis.v-kw::after, .ha-vis.v-cp::after, .ha-vis.v-dv::after{ /* 위쪽 빛 */
+  content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(120% 80% at 10% 0%, rgba(255,255,255,.28), transparent 60%); }
+.ha-vis svg.glass{ width:180px; height:150px; filter:drop-shadow(0 10px 18px rgba(0,40,30,.22)); transition:transform .25s cubic-bezier(.4,0,.2,1); }
+.ha-card:not(.soon):hover .ha-vis svg.glass{ transform:scale(1.05); }
+@media (prefers-reduced-motion:reduce){ .ha-vis svg.glass{ transition:none; } .ha-card:hover .ha-vis svg.glass{ transform:none; } }
+@media (max-width:720px){ .ha-vis svg.glass{ width:150px; height:125px; } }
+/* 베타 전용 짧은 문구: 정식 화면에서는 숨김 */
+.b-only{ display:none; }
