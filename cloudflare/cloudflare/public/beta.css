@@ -144,3 +144,80 @@ html.beta .hist-item.active{ background:var(--accent-soft); border-radius:var(--
 html.beta .hist-view{ display:flex; flex-direction:column; gap:6px; white-space:normal; }
 html.beta .hist-view b{ font-size:17px; color:var(--ink); }
 html.beta .hist-view-act{ display:flex; gap:12px; align-items:center; margin-top:4px; }
+
+/* ═════════ 베타: 당근(Karrot) 디자인 시스템 구조 적용 ═════════
+   색은 지금 사이트 초록 그대로 두고, 그 밖의 규칙(글자 크기·줄 간격, 모서리, 평평한 카드,
+   알약 버튼과 덮개식 hover, 포커스 링, 4px 간격, 움직임)만 당근 DESIGN.md 를 따른다. */
+html.beta{
+  --line:#E9EBEE;                 /* 당근 hairline 처럼 조금 더 보이는 구분선 */
+  --radius-lg:16px; --radius-md:8px; --radius-sm:6px; --radius-pill:9999px;
+  --shadow:none;                  /* 평평하게: 그림자 대신 구분선 */
+  --ring:0 0 0 2px #fff, 0 0 0 4px #03754B;   /* 키보드 포커스 링 (당근: 흰 2px + 진한 색 2px) */
+  --ease:cubic-bezier(.4,0,.2,1); --fast:150ms; --std:250ms;
+}
+/* 글자: 제목 700·줄 간격 135%·자간 0, 본문 줄 간격 150%·자간 -0.02em */
+html.beta body{ letter-spacing:-.02em; line-height:1.5; }
+html.beta h1, html.beta h2, html.beta h3, html.beta .ha-title, html.beta .hb-title, html.beta .hb-left h2, html.beta .ha-sub{ letter-spacing:0; line-height:1.35; font-weight:700; }
+html.beta h1.lt-title, html.beta .ha-title, html.beta .hb-title{ font-size:48px; }
+html.beta .narrow h1.lt-title{ font-size:42px; }
+html.beta .hb-left h2{ font-size:34px; }
+html.beta .ha-sub, html.beta .lt-section h2{ font-size:24px; letter-spacing:0; line-height:1.35; }
+html.beta p, html.beta .ha-body p, html.beta .copy-sub{ line-height:1.5; }
+
+/* 평평한 면: 카드·상태·카피 카드는 그림자 없이 1px 구분선 */
+html.beta .card, html.beta .status, html.beta .ad-copy, html.beta .pick-card, html.beta details.exp, html.beta .ha-card{ box-shadow:none; border:1px solid var(--line); border-radius:var(--radius-lg); }
+html.beta .lt-header{ box-shadow:0 1px 0 var(--line); backdrop-filter:none; background:#fff; }
+
+/* 버튼: 알약 모양, 색은 그대로, hover·누름은 흰 덮개(8%·12%) */
+html.beta .btn-primary{ border-radius:var(--radius-pill); height:52px; position:relative; overflow:hidden; box-shadow:none; transition:box-shadow var(--fast) var(--ease); }
+html.beta .btn-primary::before, html.beta .btn-ghost::before, html.beta .lt-cta::before{ content:""; position:absolute; inset:0; border-radius:inherit; background:#fff; opacity:0; transition:opacity var(--fast) var(--ease); pointer-events:none; }
+html.beta .btn-primary:hover:not(:disabled), html.beta .lt-cta:hover{ background:var(--accent); box-shadow:none; }
+html.beta .btn-primary:hover:not(:disabled)::before, html.beta .lt-cta:hover::before{ opacity:.08; }
+html.beta .btn-primary:active:not(:disabled)::before, html.beta .lt-cta:active::before{ opacity:.12; }
+html.beta .btn-primary:disabled{ background:#DCDEE3; color:#868B94; }
+html.beta .lt-cta{ position:relative; overflow:hidden; }
+/* 보조 버튼: 투명 바탕 + 얇은 테두리 알약, hover 는 회색 덮개 */
+html.beta .btn-ghost{ position:relative; overflow:hidden; background:transparent; color:var(--ink); border:1px solid rgba(26,28,32,.118); border-radius:var(--radius-pill); box-shadow:none; }
+html.beta .btn-ghost::before{ background:#EEEFF1; }
+html.beta .btn-ghost:hover{ background:transparent; }
+html.beta .btn-ghost:hover::before{ opacity:.6; }
+html.beta .btn-ghost:active::before{ opacity:.9; }
+html.beta .btn-ghost > *{ position:relative; }
+/* 포커스: 키보드로 옮겼을 때만 링 */
+html.beta :is(.btn-primary, .btn-ghost, .lt-cta, .btn-link, .hb-tabs button, .tool-nav a, .home-switch button, .hist-open, .hist-more):focus-visible{ outline:none; box-shadow:var(--ring); }
+
+/* 입력칸: 모서리 8px, 포커스는 2px 초록 테두리 (당근 검색칸 방식) */
+html.beta .field input[type=text], html.beta .field input[type=url], html.beta .field input[type=search], html.beta .field textarea, html.beta .hist-search input{ border:1px solid #DCDEE3; border-radius:var(--radius-md); background-color:#fff; transition:box-shadow var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+html.beta .field input:focus, html.beta .field textarea:focus, html.beta .hist-search input:focus{ outline:none; background-color:#fff; border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+
+/* 칩·배지: 6px, 키워드 칩은 알약 그대로 */
+html.beta .chip, html.beta .pill, html.beta .ha-tags span, html.beta .ha-soon{ border-radius:var(--radius-sm); }
+html.beta a.lt-chip{ border:1px solid transparent; transition:background var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+
+/* 탭: 선택은 흰 바탕 + 구분선 (그림자 없음) */
+html.beta .tool-nav, html.beta .seg, html.beta .hb-tabs{ background:#F2F3F6; }
+html.beta .tool-nav a.on, html.beta .seg label:has(input:checked), html.beta .seg button[aria-selected="true"]{ box-shadow:inset 0 0 0 1px var(--line); }
+html.beta .hb-tabs button[aria-selected=true]{ box-shadow:none; }
+
+/* 첫 화면 카드: 떠오르는 대신 안쪽 미리보기만 살짝 커진다 (당근 목록 카드 방식, 튕김 없음) */
+html.beta .ha-card{ transition:border-color var(--fast) var(--ease); }
+html.beta .ha-card:not(.soon):hover{ transform:none; box-shadow:none; border-color:#D1D4D9; }
+html.beta .ha-vis .mk, html.beta .ha-vis .ha-ico{ transition:transform var(--std) var(--ease); }
+html.beta .ha-card:not(.soon):hover .ha-vis .mk{ transform:scale(1.04); }
+html.beta .ha-card:not(.soon):focus-within{ outline:none; box-shadow:var(--ring); }
+html.beta .mk, html.beta .mk-old, html.beta .mk-new{ box-shadow:0 0 0 1px rgba(26,28,32,.06), 0 5px 10px rgba(0,0,0,.05); }
+
+/* 알림(토스트): 진한 회색 바탕, 흰 14px, 아이콘 없음 */
+html.beta .toast{ background:#1A1C20; font-weight:400; font-size:14px; border-radius:var(--radius-md); box-shadow:none; }
+
+/* 기록 목록: 평평하게 */
+html.beta .history .hist-open:hover{ background:#F7F8FA; }
+
+/* 움직임 줄이기 설정이면 모두 즉시 */
+@media (prefers-reduced-motion:reduce){ html.beta *, html.beta *::before{ transition-duration:0ms !important; animation-duration:0ms !important; } html.beta .ha-card:hover .mk{ transform:none !important; } }
+
+@media (max-width:720px){
+  html.beta h1.lt-title, html.beta .narrow h1.lt-title, html.beta .ha-title, html.beta .hb-title{ font-size:32px; }
+  html.beta .hb-left h2{ font-size:26px; }
+  html.beta .ha-sub{ font-size:22px; }
+}
