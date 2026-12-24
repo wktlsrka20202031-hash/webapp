@@ -705,3 +705,12 @@ html.beta .ha-vis.v-kw::after, html.beta .ha-vis.v-cp::after, html.beta .ha-vis.
 html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv,
 html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ aspect-ratio:auto; height:200px; }
 @media (max-width:720px){ html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ height:180px; } }
+
+/* ═════════ 행간·자간: 토스(toss.im) 기준 ═════════
+   토스 실측: 제목 48px 줄간 1.4 · 자간 -0.02em / 본문 18px 줄간 1.6 · 자간 -0.02em / 메뉴 16px 줄간 1.6 · -0.02em */
+html.beta.jp body{ letter-spacing:-0.02em; line-height:1.6; }
+html.beta.jp :is(h1, h2, h3, h4, .ha-title, .hb-title, .lt-title, .lt-section h2, .ha-body h2, .tour-title, .prog-title, .lt-summary .v, .ad-title){ letter-spacing:-0.02em; line-height:1.4; }
+html.beta.jp h1.lt-title, html.beta.jp h1.ha-title, html.beta.jp h1.hb-title, html.beta.jp .narrow h1.lt-title{ line-height:1.3 !important; }
+html.beta.jp :is(p, li, dd, label, summary, .caption, .small-note, .alert, .copy-sub, .ad-sub, .tour-text, .lt-card .v, .insight-text, .hist-txt span, .run-hint){ letter-spacing:-0.02em; line-height:1.6; }
+html.beta.jp :is(button, a, input, textarea, .chip, .pill, a.lt-chip, .mood-tags span, .ha-demo){ letter-spacing:-0.02em; }
+html.beta.jp .lt-summary .k, html.beta.jp .lt-card .k{ letter-spacing:0; }
