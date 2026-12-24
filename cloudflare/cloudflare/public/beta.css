@@ -257,3 +257,7 @@ html.beta div.helper-chip.b-only{ display:flex; width:fit-content; }
 html.beta .helper-next{ margin:0 0 10px; text-align:center; font-size:15px; color:#4E5560; }
 html.beta .helper-next b{ color:#111; }
 html.beta .card > .helper-bar, html.beta .card > .helper-update{ margin:0 0 20px; }
+/* 레퍼런스 키워드 화면도 카피 기획 화면과 같은 폭(960px)·같은 제목 크기로 — 탭을 오가도 화면이 흔들리지 않게 */
+html.beta #view-keyword.container{ max-width:960px; }
+html.beta #view-keyword h1.lt-title{ font-size:42px; }
+@media (max-width:720px){ html.beta #view-keyword h1.lt-title{ font-size:32px; } }
