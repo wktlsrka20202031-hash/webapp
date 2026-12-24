@@ -596,3 +596,7 @@ html.beta .lt-kw-desc + .kw-grp{ border-top:0; }
 html.beta .kw-grp-t{ flex:none; width:96px; padding-top:9px; }
 html.beta .kw-grp .lt-chips{ flex:1; }
 @media (max-width:560px){ html.beta .kw-grp{ flex-direction:column; gap:8px; } html.beta .kw-grp-t{ width:auto; padding-top:0; } }
+/* 검색 키워드: 회색 보조 설명 빼기 (칩에 ↗ 표시와 'OO만 검색' 버튼 이름으로 충분) */
+html.beta .lt-kw-desc{ display:none; }
+html.beta .lt-kw-head{ margin-bottom:8px; }
+html.beta #kw-keywords-sec .cap{ display:none; }
