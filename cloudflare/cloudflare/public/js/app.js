@@ -2122,3 +2122,96 @@ if (BETA && $("tour")) {
   // 왼쪽 메뉴 시안은 쓰지 않는다 (설명서와 겹쳐서)
   if (typeof setNavStyle === "function") setNavStyle("top");
 }
+
+// ============================================================ 베타: 왼쪽 진행 상황 ====
+// 입력할 때는 체크리스트(채우면 ✓), 만들기를 누르면 작업 단계, 끝나면 결과 요약·바로가기
+function progItems() {
+  const h = location.hash;
+  if (h === "#copy") {
+    const p2 = S.p2;
+    if (S.cp.running || (p2.copies && !p2.sample)) {
+      const st = p2.copies ? 3 : p2.material ? 2 : 0; // 자료를 읽으면 소구점까지 나온다
+      const rows = [["상세페이지 읽기", "cp-status"], ["소구점 찾기", "cp-material"], ["카피 쓰기", "cp-copies"]].map(([t, go], i) => ({
+        t,
+        go,
+        state: i < st ? "done" : i === st ? "now" : "",
+      }));
+      const n = (p2.copies || []).length;
+      return { title: p2.copies ? "완성됐어요" : "만드는 중이에요", rows, foot: p2.copies ? `<button type="button" class="prog-go" data-go="cp-copies">카피 ${n}개 보러 가기 →</button>` : "" };
+    }
+    const names = Boolean($("cp-brand").value.trim() && $("cp-product").value.trim());
+    const link = Boolean($("cp-link").value.trim());
+    const ref = Boolean(S.cp.refUpload || S.copyRef);
+    const ready = !$("cp-run").disabled;
+    return {
+      title: "카피 만들기",
+      rows: [
+        { t: "브랜드명·제품명", sub: "필수", state: names ? "done" : "now", go: "cp-brand" },
+        { t: "상품 링크", sub: "선택", state: link ? "done" : "", go: "cp-link" },
+        { t: "참고할 광고", sub: "선택", state: ref ? "done" : "", go: "cp-ref-up-wrap" },
+        { t: ready ? "이제 만들 수 있어요" : "만들기", state: ready ? "ready" : "", go: "cp-run" },
+      ],
+      foot: "",
+    };
+  }
+  if (h === "#keyword" || h.startsWith("#kw")) {
+    const r = S.kw.result && !S.kw.result._sample ? S.kw.result : null;
+    if (S.kw.running || r) {
+      return {
+        title: r ? "완성됐어요" : "분석하는 중이에요",
+        rows: [
+          { t: "레퍼런스 읽기", state: r ? "done" : "now", go: "kw-loading" },
+          { t: "톤앤매너 정리", state: r ? "done" : "", go: "kw-result" },
+          { t: "검색 키워드", state: r ? "done" : "", go: "kw-keywords" },
+        ],
+        foot: r ? '<button type="button" class="prog-go" data-go="kw-keywords">키워드 보러 가기 →</button>' : "",
+      };
+    }
+    const input = kwHasInput();
+    const ready = !$("kw-run").disabled;
+    return {
+      title: "레퍼런스 키워드",
+      rows: [
+        { t: S.kw.mode === "image" ? "광고 이미지" : "요청 문구", sub: "필수", state: input ? "done" : "now", go: S.kw.mode === "image" ? "kw-drop" : "kw-txt-brief" },
+        { t: "상품 링크", sub: "선택", state: $("kw-link").value.trim() ? "done" : "", go: "kw-link" },
+        { t: ready ? "이제 분석할 수 있어요" : "분석하기", state: ready ? "ready" : "", go: "kw-run" },
+      ],
+      foot: "",
+    };
+  }
+  return null;
+}
+let progLast = "";
+function renderProg() {
+  const box = $("prog");
+  const it = progItems();
+  if (!it) {
+    box.hidden = true;
+    return;
+  }
+  const html =
+    it.rows
+      .map(
+        (r, i) =>
+          `<li class="${r.state}"><button type="button" data-go="${r.go}"><span class="pn">${r.state === "done" ? "✓" : i + 1}</span><span class="pt">${esc(r.t)}${r.sub ? `<em>${esc(r.sub)}</em>` : ""}</span></button></li>`,
+      )
+      .join("") + "|" + it.title + "|" + it.foot;
+  box.hidden = false;
+  if (html === progLast) return;
+  progLast = html;
+  const [list, title, foot] = html.split("|");
+  $("prog-list").innerHTML = list;
+  $("prog-title").textContent = title;
+  $("prog-foot").innerHTML = foot;
+}
+if (BETA && $("prog")) {
+  setInterval(renderProg, 400); // 입력·진행 상태를 따라 갱신 (가벼운 비교 후 바뀔 때만 다시 그림)
+  $("prog").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    const el = b && $(b.dataset.go);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const f = el.matches("input, textarea, button") ? el : el.querySelector("input, textarea");
+    if (f && !f.disabled) setTimeout(() => f.focus({ preventScroll: true }), 350);
+  });
+}
