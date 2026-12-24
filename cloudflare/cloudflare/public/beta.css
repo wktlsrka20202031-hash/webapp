@@ -354,7 +354,7 @@ html.beta.jp .ha-card:not(.soon):hover{ border-color:#C5C7CC; }
 html.beta.jp body.has-side .side-nav{ border-color:#E5E6E9; border-radius:12px; }
 html.beta.jp body.has-side .side-nav > a[aria-current=page]{ background:#E3F8ED; color:#008552; }
 html.beta.jp body.has-side .side-nav > a[aria-current=page]::before{ background:#00C362; }
-html.beta.jp *{ transition-duration:0s !important; }
+/* (움직임 없음 규칙은 뺐어요: 마우스를 올리면 색이 부드럽게 바뀌게) */
 
 /* ═════════ 베타: 사용법 (처음 한 번, 하나씩 가리키며) ═════════ */
 .tour{ position:fixed; inset:0; z-index:300; }
@@ -568,3 +568,20 @@ html.beta.jp .lt-section .cap, html.beta.jp .history .hist-time, html.beta.jp .h
   html.beta.jp h1.lt-title, html.beta.jp .narrow h1.lt-title, html.beta.jp #view-keyword h1.lt-title, html.beta.jp .ha-title, html.beta.jp .hb-title{ font-size:30px; }
   html.beta.jp .lt-section h2, html.beta.jp .ha-sub{ font-size:22px; }
 }
+
+/* 마우스를 올리면 색이 켜지는 효과 되살리기 (잡플래닛 테마가 덮어썼던 것) */
+html.beta.jp .drop{ transition:background .15s ease, border-color .15s ease; }
+html.beta.jp .drop:hover, html.beta.jp .drop.over{ background:#E3F8ED; border-color:#00C362; }
+html.beta.jp .drop:hover .ico, html.beta.jp .drop.over .ico{ color:#008552; }
+html.beta.jp a.lt-chip, html.beta.jp a.lt-chip-broad, html.beta.jp .btn-ghost, html.beta.jp .btn-primary, html.beta.jp .ha-card, html.beta.jp .history .hist-open{ transition:background .15s ease, border-color .15s ease, color .15s ease; }
+html.beta.jp a.lt-chip:hover .ang{ color:#008552; border-color:#B8EBD0; }
+html.beta.jp a.lt-chip:hover .arr{ color:#008552; }
+html.beta.jp a.lt-chip-broad:hover{ background:#E3F8ED; }
+html.beta.jp .history .hist-open:hover{ background:#F2FBF7; }
+
+/* 레퍼런스 이미지 올리기 칸: 세로 대신 가로 한 줄 (아이콘 · 안내 · 파일 선택) */
+html.beta #kw-drop:not(.done){ min-height:0; flex-direction:row; justify-content:flex-start; gap:20px; padding:24px 28px; text-align:left; }
+html.beta #kw-drop:not(.done) > span:nth-child(2){ flex:1; }
+html.beta #kw-drop:not(.done) .ico{ flex:none; margin:0; }
+html.beta #kw-drop:not(.done) .btn-ghost{ flex:none; }
+@media (max-width:560px){ html.beta #kw-drop:not(.done){ flex-wrap:wrap; } html.beta #kw-drop:not(.done) .btn-ghost{ width:100%; justify-content:center; } }
