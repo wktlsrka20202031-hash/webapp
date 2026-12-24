@@ -600,3 +600,15 @@ html.beta .kw-grp .lt-chips{ flex:1; }
 html.beta .lt-kw-desc{ display:none; }
 html.beta .lt-kw-head{ margin-bottom:8px; }
 html.beta #kw-keywords-sec .cap{ display:none; }
+
+/* ═════════ 베타: 보조 설명 모두 빼기 — 설명은 '사용법 보기'가 맡는다 ═════════
+   남기는 것: 버튼·칸 이름, 지금 상태 안내(도우미 연결, 시작 조건), 결과 내용, 맨 아래 개인정보 한 줄 */
+html.beta p.lt-lead{ display:none !important; }             /* 제목 아래 한 줄 소개 */
+html.beta .lt-section .cap{ display:none; }                 /* 구역 제목 오른쪽 회색 설명 */
+html.beta #cp-copies .small-note{ display:none; }           /* 카피 결과 아래 '검증 필요' 안내 문단 */
+html.beta #kw-drop .s{ display:none; }                      /* 올리기 칸의 파일 형식 안내 */
+html.beta .ref-card-body > span:not(.ref-drop-hint), html.beta .ref-drop-hint{ display:none; } /* 참고 이미지 카드의 설명 */
+html.beta .tour-open{ margin-bottom:0; }
+html.beta h1.lt-title{ margin-bottom:12px; }
+/* 첫 화면 '이렇게 써요' 3단계도 빼기 — 각 화면의 사용법 안내가 대신한다 */
+html.beta .home-a .ha-sub, html.beta .home-a .ha-steps{ display:none; }
