@@ -2340,3 +2340,15 @@ if (BETA && $("top-tools")) {
   markTopTools();
   addEventListener("hashchange", markTopTools);
 }
+
+// 키워드 화면: '캡처 도우미 연결됨'을 탭(광고 이미지/요청 문구)과 같은 줄 오른쪽에
+if (BETA) {
+  const seg = document.querySelector("#view-keyword section.card .seg");
+  const chip = seg && seg.closest(".card").querySelector(":scope > .helper-chip");
+  if (seg && chip) {
+    const row = document.createElement("div");
+    row.className = "seg-row";
+    seg.before(row);
+    row.append(seg, chip);
+  }
+}
