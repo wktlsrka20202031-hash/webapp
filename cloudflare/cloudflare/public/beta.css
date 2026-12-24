@@ -579,9 +579,36 @@ html.beta.jp a.lt-chip:hover .arr{ color:#008552; }
 html.beta.jp a.lt-chip-broad:hover{ background:#E3F8ED; }
 html.beta.jp .history .hist-open:hover{ background:#F2FBF7; }
 
-/* 레퍼런스 이미지 올리기 칸: 세로 대신 가로 한 줄 (아이콘 · 안내 · 파일 선택) */
-html.beta #kw-drop:not(.done){ min-height:0; flex-direction:row; justify-content:flex-start; gap:20px; padding:24px 28px; text-align:left; }
-html.beta #kw-drop:not(.done) > span:nth-child(2){ flex:1; }
-html.beta #kw-drop:not(.done) .ico{ flex:none; margin:0; }
-html.beta #kw-drop:not(.done) .btn-ghost{ flex:none; }
-@media (max-width:560px){ html.beta #kw-drop:not(.done){ flex-wrap:wrap; } html.beta #kw-drop:not(.done) .btn-ghost{ width:100%; justify-content:center; } }
+/* (레퍼런스 올리기 칸은 원래 세로 모양 유지) */
+
+/* 검색 키워드: 분류 이름은 한 번만 쓰고, 칩은 옆으로 나란히 흐르게 */
+html.beta .kw-grp{ display:flex; flex-direction:column; gap:8px; margin:0 0 16px; }
+html.beta .kw-grp:last-child{ margin-bottom:0; }
+html.beta .kw-grp-t{ font-size:13px; font-weight:700; color:#85878C; }
+html.beta .kw-grp .lt-chips{ gap:8px; }
+html.beta .kw-grp a.lt-chip{ padding:8px 12px; gap:6px; }
+html.beta .kw-grp a.lt-chip .ang{ display:none; }
+html.beta .kw-grp a.lt-chip-broad{ padding:8px 10px; }
+/* 핀터레스트·메타를 위아래로 따로, 각 상자는 전체 폭 — 분류 이름은 왼쪽, 칩은 오른쪽으로 가로 한 줄씩 */
+html.beta .lt-kw-grid{ grid-template-columns:1fr !important; gap:20px; }
+html.beta .kw-grp{ flex-direction:row; align-items:flex-start; gap:16px; padding:12px 0; margin:0; border-top:1px solid var(--line); }
+html.beta .lt-kw-desc + .kw-grp{ border-top:0; }
+html.beta .kw-grp-t{ flex:none; width:96px; padding-top:9px; }
+html.beta .kw-grp .lt-chips{ flex:1; }
+@media (max-width:560px){ html.beta .kw-grp{ flex-direction:column; gap:8px; } html.beta .kw-grp-t{ width:auto; padding-top:0; } }
+/* 검색 키워드: 회색 보조 설명 빼기 (칩에 ↗ 표시와 'OO만 검색' 버튼 이름으로 충분) */
+html.beta .lt-kw-desc{ display:none; }
+html.beta .lt-kw-head{ margin-bottom:8px; }
+html.beta #kw-keywords-sec .cap{ display:none; }
+
+/* ═════════ 베타: 보조 설명 모두 빼기 — 설명은 '사용법 보기'가 맡는다 ═════════
+   남기는 것: 버튼·칸 이름, 지금 상태 안내(도우미 연결, 시작 조건), 결과 내용, 맨 아래 개인정보 한 줄 */
+html.beta p.lt-lead{ display:none !important; }             /* 제목 아래 한 줄 소개 */
+html.beta .lt-section .cap{ display:none; }                 /* 구역 제목 오른쪽 회색 설명 */
+html.beta #cp-copies .small-note{ display:none; }           /* 카피 결과 아래 '검증 필요' 안내 문단 */
+html.beta #kw-drop .s{ display:none; }                      /* 올리기 칸의 파일 형식 안내 */
+html.beta .ref-card-body > span:not(.ref-drop-hint), html.beta .ref-drop-hint{ display:none; } /* 참고 이미지 카드의 설명 */
+html.beta .tour-open{ margin-bottom:0; }
+html.beta h1.lt-title{ margin-bottom:12px; }
+/* 첫 화면 '이렇게 써요' 3단계도 빼기 — 각 화면의 사용법 안내가 대신한다 */
+html.beta .home-a .ha-sub, html.beta .home-a .ha-steps{ display:none; }
