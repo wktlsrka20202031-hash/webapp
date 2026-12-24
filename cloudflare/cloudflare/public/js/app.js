@@ -6,8 +6,12 @@ import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES, SAMPLE_PIC
 
 const $ = (id) => document.getElementById(id);
 // 시험 기능(디자인 시안)은 주소에 ?beta=1 이 있을 때만 보인다
-const BETA = new URLSearchParams(location.search).has("beta");
-if (BETA) document.documentElement.classList.add("beta"); // 베타 화면 (글자 크게 등): beta.css 의 html.beta 규칙
+// 새 화면(잡플래닛 테마 · 시안 A · 사용법 안내 등)이 기본. ?old=1 이면 예전 화면, ?beta=1 이면 시안 비교 줄이 보인다
+const QS = new URLSearchParams(location.search);
+const BETA = !QS.has("old");
+const LAB = QS.has("beta");
+if (BETA) document.documentElement.classList.add("beta"); // beta.css 의 html.beta 규칙
+else document.documentElement.classList.remove("beta", "jp");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const S = {
@@ -1944,11 +1948,12 @@ function setHomeVersion(v) {
   for (const b of document.querySelectorAll("[data-home]")) b.setAttribute("aria-pressed", String(b.dataset.home === v));
 }
 if (BETA && $("home-switch")) {
-  $("home-switch").hidden = false;
+  $("home-switch").hidden = !LAB;
   let v = "a";
-  try {
-    v = localStorage.getItem("cpx-home") || "a";
-  } catch {}
+  if (LAB)
+    try {
+      v = localStorage.getItem("cpx-home") || "a";
+    } catch {}
   setHomeVersion(v);
   $("home-switch").addEventListener("click", (e) => {
     const b = e.target.closest("[data-home]");
@@ -1993,10 +1998,11 @@ function markSideNav() {
   }
 }
 if (BETA && $("side-nav")) {
-  let v = new URLSearchParams(location.search).get("nav");
-  try {
-    v = v || localStorage.getItem("cpx-nav");
-  } catch {}
+  let v = LAB ? QS.get("nav") : "top";
+  if (LAB)
+    try {
+      v = v || localStorage.getItem("cpx-nav");
+    } catch {}
   setNavStyle(v === "side" ? "side" : "top");
   window.addEventListener("hashchange", markSideNav);
   $("home-switch").addEventListener("click", (e) => {
@@ -2020,10 +2026,11 @@ function setTheme(t) {
   for (const b of document.querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", String(b.dataset.theme === t));
 }
 if (BETA) {
-  let t = new URLSearchParams(location.search).get("theme");
-  try {
-    t = t || localStorage.getItem("cpx-theme");
-  } catch {}
+  let t = LAB ? QS.get("theme") : "jp";
+  if (LAB)
+    try {
+      t = t || localStorage.getItem("cpx-theme");
+    } catch {}
   setTheme(t === "karrot" ? "karrot" : "jp");
   $("home-switch")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-theme]");
