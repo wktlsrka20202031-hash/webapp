@@ -333,10 +333,15 @@ function searchCard(kind, title, desc, groups, urlFn) {
     // 베타: 분류(색감·무드…)별로 묶고, 칩은 옆으로 나란히
     const body = groups
       .map(([angle, kws]) => {
+        // 메타: 'OO만 검색' 버튼 대신 핵심 단어(예: 세럼)를 바로 옆에 보통 키워드로 넣는다 (겹치면 한 번만)
+        const seen = new Set();
         const cs = kws
-          .map((kw) => {
-            const broad = kind === "meta" && kw.label.split(/\s+/).length >= 2 ? [E.coreWord(kw), urlFn(E.coreWord(kw))] : null;
-            return chip(kw.label, urlFn(kw.label), angle, broad);
+          .flatMap((kw) => {
+            const out = [];
+            if (!seen.has(kw.label)) seen.add(kw.label), out.push(chip(kw.label, urlFn(kw.label), angle, null));
+            const core = kind === "meta" && kw.label.split(/\s+/).length >= 2 ? E.coreWord(kw) : "";
+            if (core && !seen.has(core)) seen.add(core), out.push(chip(core, urlFn(core), angle, null));
+            return out;
           })
           .join("");
         return `<div class="kw-grp"><span class="kw-grp-t">${esc(angle)}</span><div class="lt-chips">${cs}</div></div>`;
