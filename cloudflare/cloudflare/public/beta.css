@@ -404,3 +404,167 @@ html.beta .tour-open:hover{ background:#F3F3F4; }
 .prog :is(button):focus-visible{ outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px #00A866; }
 .prog-foot:empty{ display:none; }
 @media (min-width:1360px){ html.beta #cp-steps, html.beta #kw-steps{ display:none !important; } } /* 왼쪽 진행 상황과 겹치는 위쪽 단계 표시는 숨김 */
+
+/* ═════════ 베타: 글자 더 크게 (잡플래닛 테마) — 본문 18·보조 16·작은 글씨 15 ═════════ */
+html.beta.jp .lt-nav a{ font-size:17px; }
+html.beta.jp .lt-cta{ font-size:17px; }
+html.beta.jp .lt-tag{ font-size:16px; }
+html.beta.jp .tool-nav a{ font-size:18px; }
+html.beta.jp .lt-eyebrow{ font-size:15px; }
+html.beta.jp p.lt-lead{ font-size:19px; }
+html.beta.jp .lt-steps li{ font-size:17px; }
+html.beta.jp .lt-steps .n{ font-size:15px; }
+html.beta.jp .lt-section .cap{ font-size:16px; }
+html.beta.jp .lt-label{ font-size:15px; }
+html.beta.jp .mode .c{ font-size:17px; }
+html.beta.jp .mode label:has(input:checked)::after{ font-size:15px; }
+html.beta.jp .field > .lab{ font-size:17px; }
+html.beta.jp .field input[type=text], html.beta.jp .field input[type=password], html.beta.jp .field input[type=url], html.beta.jp .field textarea, html.beta.jp .pw-wrap .pw-input{ font-size:18px; }
+html.beta.jp .caption{ font-size:17px; }
+html.beta.jp .check{ font-size:17px; }
+html.beta.jp .drop .s{ font-size:16px; }
+html.beta.jp .drop.done .ico{ font-size:18px; }
+html.beta.jp .drop.done .t{ font-size:17px; }
+html.beta.jp .drop .x{ font-size:16px; }
+html.beta.jp .btn-primary{ font-size:19px; }
+html.beta.jp .btn-ghost{ font-size:17px; }
+html.beta.jp .alert{ font-size:17px; }
+html.beta.jp .lt-loading li{ font-size:18px; }
+html.beta.jp .lt-loading li .dot{ font-size:13px; }
+html.beta.jp .lt-summary .k{ font-size:15px; }
+html.beta.jp .lt-card .k{ font-size:15px; }
+html.beta.jp .lt-card .v{ font-size:19px; }
+html.beta.jp .lt-kw-head .badge{ font-size:18px; }
+html.beta.jp p.lt-kw-desc{ font-size:16px; }
+html.beta.jp a.lt-chip{ font-size:17px; }
+html.beta.jp a.lt-chip .ang{ font-size:13px; }
+html.beta.jp a.lt-chip .arr{ font-size:15px; }
+html.beta.jp a.lt-chip-broad{ font-size:15px; }
+html.beta.jp .copybox{ font-size:17px; }
+html.beta.jp .copybox .cp{ font-size:15px; }
+html.beta.jp .copybox.sm{ font-size:16px; }
+html.beta.jp .history > button{ font-size:17px; }
+html.beta.jp p.lt-empty{ font-size:17px; }
+html.beta.jp .pill{ font-size:15px; }
+html.beta.jp .copy-sub{ font-size:18px; }
+html.beta.jp .chip{ font-size:15px; }
+html.beta.jp .warn-line{ font-size:16px; }
+html.beta.jp .small-note{ font-size:16px; }
+html.beta.jp .reason{ font-size:17px; }
+html.beta.jp details.exp > summary{ font-size:17px; }
+html.beta.jp details.exp > .body{ font-size:17px; }
+html.beta.jp .pre{ font-size:16px; }
+html.beta.jp .status ul{ font-size:17px; }
+html.beta.jp a.bm{ font-size:17px; }
+html.beta.jp ol.howto{ font-size:16px; }
+html.beta.jp .lt-footer p{ font-size:16px; }
+html.beta.jp .toast{ font-size:16px; }
+html.beta.jp .pick-when{ font-size:18px; }
+html.beta.jp .pick-io dt{ font-size:16px; }
+html.beta.jp .pick-io dd{ font-size:18px; }
+html.beta.jp .pick-tip{ font-size:17px; }
+html.beta.jp .btn-link{ font-size:17px; }
+html.beta.jp .demo-line{ font-size:17px; }
+html.beta.jp .run-hint{ font-size:17px; }
+html.beta.jp .lead-note{ font-size:17px; }
+html.beta.jp .src-title{ font-size:18px; }
+html.beta.jp .src-title .n{ font-size:15px; }
+html.beta.jp .helper-update{ font-size:17px; }
+html.beta.jp .helper-on{ font-size:17px; }
+html.beta.jp .helper-promo{ font-size:17px; }
+html.beta.jp .or-line{ font-size:16px; }
+html.beta.jp .lab-sub{ font-size:16px; }
+@media (max-width:720px){ html.beta.jp .lt-cta{ font-size:16px; } }
+@media (max-width:720px){ html.beta.jp .lt-logo{ font-size:18px; } }
+@media (max-width:720px){ html.beta.jp p.lt-lead{ font-size:18px; } }
+@media (max-width:720px){ html.beta.jp .tool-nav a{ font-size:16px; } }
+@media (max-width:720px){ html.beta.jp .lt-steps li{ font-size:15px; } }
+html.beta.jp .seg label, html.beta.jp .seg button{ font-size:17px; }
+html.beta.jp .helper-bar{ font-size:17px; }
+html.beta.jp .modal-lead{ font-size:18px; }
+html.beta.jp .modal-steps{ font-size:17px; }
+html.beta.jp .modal-note{ font-size:16px; }
+html.beta.jp .insight{ font-size:19px; }
+html.beta.jp ol.appeals > li::before{ font-size:15px; }
+html.beta.jp .ap-why{ font-size:17px; }
+html.beta.jp .picks{ font-size:17px; }
+html.beta.jp .ref-used{ font-size:17px; }
+html.beta.jp .ad-label{ font-size:16px; }
+html.beta.jp .ad-sub{ font-size:18px; }
+html.beta.jp .ad-cta{ font-size:16px; }
+html.beta.jp .pick-why{ font-size:17px; }
+html.beta.jp .btn-ghost.sm{ font-size:16px; }
+html.beta.jp .ad-eyebrow{ font-size:17px; }
+html.beta.jp .ad-etc{ font-size:16px; }
+html.beta.jp .ref-slots{ font-size:16px; }
+html.beta.jp .ad-bubble{ font-size:17px; }
+html.beta.jp .ad-ph{ font-size:15px; }
+html.beta.jp .ad-promo{ font-size:18px; }
+html.beta.jp .len-row{ font-size:15px; }
+html.beta.jp .len-chip small{ font-size:13px; }
+html.beta.jp .ref-from{ font-size:15px; }
+html.beta.jp .ref-card-body b{ font-size:17px; }
+html.beta.jp .ref-card-body span{ font-size:16px; }
+html.beta.jp .sm-btn{ font-size:16px; }
+html.beta.jp .st-head b{ font-size:19px; }
+html.beta.jp .st-sub{ font-size:16px; }
+html.beta.jp .st-tip{ font-size:15px; }
+html.beta.jp .st-busy{ font-size:16px; }
+html.beta.jp .st-sec h4{ font-size:17px; }
+html.beta.jp .st-sec textarea{ font-size:17px; }
+html.beta.jp .st-row{ font-size:16px; }
+html.beta.jp .st-chk{ font-size:16px; }
+html.beta.jp .st-lab{ font-size:15px; }
+html.beta.jp .st-cap{ font-size:15px; }
+html.beta.jp .st-seg button{ font-size:16px; }
+html.beta.jp .st-layers button{ font-size:16px; }
+html.beta.jp .st-layers button span{ font-size:13px; }
+html.beta.jp .hist-txt b{ font-size:17px; }
+html.beta.jp .hist-txt span{ font-size:15px; }
+html.beta.jp .hist-time{ font-size:15px; }
+html.beta.jp .history .hist-del{ font-size:15px; }
+html.beta.jp .hist-search input{ font-size:18px; }
+html.beta.jp .cp-aside-in b{ font-size:16px; }
+html.beta.jp .cp-aside.big .cp-aside-in b{ font-size:15px; }
+html.beta.jp .cp-aside-slots{ font-size:15px; }
+html.beta.jp .btn-primary{ font-size:18px; }
+html.beta.jp .home-switch{ font-size:16px; }
+html.beta.jp .home-switch button{ font-size:16px; }
+html.beta.jp .ha-arr{ font-size:16px; }
+html.beta.jp .ha-body p{ font-size:18px; }
+html.beta.jp .ha-tags span{ font-size:15px; }
+html.beta.jp .ha-soon{ font-size:15px; }
+html.beta.jp .mk{ font-size:15px; }
+html.beta.jp .mk-chips span{ font-size:13px; }
+html.beta.jp .mk-copy b{ font-size:17px; }
+html.beta.jp .mk-bubble{ font-size:13px; }
+html.beta.jp .mk-old b{ font-size:18px; }
+html.beta.jp .mk-new b{ font-size:16px; }
+html.beta.jp .hb-tabs button{ font-size:18px; }
+html.beta.jp .hb-left p{ font-size:19px; }
+@media (max-width:720px){ html.beta.jp .hb-tabs button{ font-size:15px; } }
+/* 베타 전용 요소들도 함께 키움 */
+html.beta.jp body{ font-size:17px; }
+html.beta.jp h1.lt-title, html.beta.jp .narrow h1.lt-title, html.beta.jp #view-keyword h1.lt-title, html.beta.jp .ha-title, html.beta.jp .hb-title{ font-size:38px; }
+html.beta.jp .lt-section h2, html.beta.jp .ha-sub{ font-size:26px; }
+html.beta.jp .hb-left h2{ font-size:30px; }
+html.beta.jp p.lt-lead{ font-size:18px; }
+html.beta.jp .field .lab, html.beta.jp .ref-slot .lab{ font-size:17px; }
+html.beta.jp .field input[type=text], html.beta.jp .field input[type=url], html.beta.jp .field textarea, html.beta.jp .hist-search input{ font-size:17px; height:52px; }
+html.beta.jp .field textarea{ height:auto; }
+html.beta.jp .caption, html.beta.jp .lab-sub, html.beta.jp .small-note, html.beta.jp .run-hint{ font-size:15px; }
+html.beta.jp .caption.fine{ font-size:14px; }
+html.beta.jp .btn-primary{ font-size:18px; height:56px; }
+html.beta.jp .ha-body h2{ font-size:20px; }
+html.beta.jp .ha-body p{ font-size:17px; }
+html.beta.jp .ha-tags span, html.beta.jp .sec-count, html.beta.jp .helper-chip{ font-size:14px; }
+html.beta.jp .ha-steps b, html.beta.jp .hb-steps b{ font-size:20px; }
+html.beta.jp .ha-steps li span:not(.hs-ico), html.beta.jp .hb-steps li span:not(.hs-ico){ font-size:16px; }
+html.beta.jp .prog-title{ font-size:16px; } html.beta.jp .prog-list .pt{ font-size:15px; } html.beta.jp .prog-list .pt em{ font-size:13px; }
+html.beta.jp .tour-title{ font-size:19px; } html.beta.jp .tour-text{ font-size:16px; }
+html.beta.jp .tour-open{ font-size:14px; }
+html.beta.jp .lt-section .cap, html.beta.jp .history .hist-time, html.beta.jp .history .hist-del{ font-size:14px; }
+@media (max-width:720px){
+  html.beta.jp h1.lt-title, html.beta.jp .narrow h1.lt-title, html.beta.jp #view-keyword h1.lt-title, html.beta.jp .ha-title, html.beta.jp .hb-title{ font-size:30px; }
+  html.beta.jp .lt-section h2, html.beta.jp .ha-sub{ font-size:22px; }
+}
