@@ -701,3 +701,7 @@ html.beta .ha-vis.v-kw::after, html.beta .ha-vis.v-cp::after, html.beta .ha-vis.
 .ha-vis .hero-tile{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .35s cubic-bezier(.4,0,.2,1); }
 .ha-card:not(.soon):hover .ha-vis .hero-tile{ transform:scale(1.03); }
 @media (prefers-reduced-motion:reduce){ .ha-vis .hero-tile{ transition:none; } }
+/* 카드 그림 크기 줄이기: 원래 높이(200px)로, 아이콘이 작게 보이도록 바탕을 넓힌 이미지 */
+html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv,
+html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ aspect-ratio:auto; height:200px; }
+@media (max-width:720px){ html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ height:180px; } }
