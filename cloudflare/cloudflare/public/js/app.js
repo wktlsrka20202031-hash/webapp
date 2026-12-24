@@ -1635,6 +1635,15 @@ async function loadHistory(kind) {
     return;
   }
   H.items = r.data.items || [];
+  if (BETA) {
+    // 구역 제목 옆에 기록 개수 (검색 중이면 찾은 개수)
+    const h2 = $(kind === "keyword" ? "kw-history" : "cp-history")?.nextElementSibling?.querySelector("h2");
+    if (h2) {
+      let c = h2.querySelector(".sec-count");
+      if (!c) (c = document.createElement("b")), (c.className = "sec-count"), h2.appendChild(c);
+      c.textContent = String(H.items.length);
+    }
+  }
   if (!H.items.length && q) {
     el.innerHTML = `<p class="lt-empty">‘${esc(q)}’에 맞는 기록이 없어요. 브랜드명이나 제품명의 한 단어만 넣어 보세요.</p>`;
     return;
@@ -1935,4 +1944,43 @@ if (BETA) {
     const chip = card.querySelector(".helper-chip");
     for (const id of ids.reverse()) if ($(id)) (chip ? chip.after($(id)) : card.prepend($(id)));
   }
+}
+
+// 베타 시안: 메뉴를 위쪽 탭 / 왼쪽 아이콘 메뉴 중에서 고른다 (이 브라우저에 기억)
+function setNavStyle(v) {
+  try {
+    localStorage.setItem("cpx-nav", v);
+  } catch {}
+  const side = v === "side";
+  $("side-nav").hidden = !side;
+  document.body.classList.toggle("has-side", side);
+  for (const b of document.querySelectorAll("[data-nav]")) b.setAttribute("aria-pressed", String(b.dataset.nav === v));
+  markSideNav();
+}
+function markSideNav() {
+  const h = location.hash || "#home";
+  const cur = h === "#home" ? "home" : h === "#copy" ? "copy" : "keyword";
+  for (const a of document.querySelectorAll("[data-side]")) {
+    if (a.dataset.side === "history") continue;
+    if (a.dataset.side === cur) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
+if (BETA && $("side-nav")) {
+  let v = new URLSearchParams(location.search).get("nav");
+  try {
+    v = v || localStorage.getItem("cpx-nav");
+  } catch {}
+  setNavStyle(v === "side" ? "side" : "top");
+  window.addEventListener("hashchange", markSideNav);
+  $("home-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nav]");
+    if (b) setNavStyle(b.dataset.nav);
+  });
+  // '기록': 지금 화면의 기록으로 (처음 화면이면 카피 기록)
+  document.querySelector('[data-side="history"]').addEventListener("click", () => {
+    const h = location.hash;
+    if (h !== "#keyword" && h !== "#copy") location.hash = "#copy";
+    setTimeout(() => $(location.hash === "#keyword" ? "kw-history" : "cp-history").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  });
 }
