@@ -716,3 +716,5 @@ details.exp{ border:1px solid var(--line); border-radius:16px; background:#fff; 
 .ha-card:not(.soon):hover .ha-vis svg.glass{ transform:scale(1.05); }
 @media (prefers-reduced-motion:reduce){ .ha-vis svg.glass{ transition:none; } .ha-card:hover .ha-vis svg.glass{ transform:none; } }
 @media (max-width:720px){ .ha-vis svg.glass{ width:150px; height:125px; } }
+/* 베타 전용 짧은 문구: 정식 화면에서는 숨김 */
+.b-only{ display:none; }

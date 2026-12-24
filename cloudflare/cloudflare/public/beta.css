@@ -221,3 +221,29 @@ html.beta .history .hist-open:hover{ background:#F7F8FA; }
   html.beta .hb-left h2{ font-size:26px; }
   html.beta .ha-sub{ font-size:22px; }
 }
+
+/* ═════════ 베타: 강약 정리 — 꼭 볼 것은 진하게, 보조 설명은 연하게 · 글 줄이기 ═════════ */
+html.beta{ --ink-faint:#6B717B; }       /* 보조 설명용 연한 회색 (흰 바탕 대비 4.9:1 — 읽을 수 있는 선에서 가장 연하게) */
+html.beta .b-hide{ display:none !important; }
+html.beta p.b-only, html.beta div.b-only{ display:block; }
+html.beta span.b-only{ display:inline; }
+/* 진하게: 큰 제목, 입력칸 이름, 카드 제목, 핵심 단어 */
+html.beta h1.lt-title, html.beta .ha-title, html.beta .hb-title{ color:#111; }
+html.beta .field .lab, html.beta .ref-slot .lab{ color:#111; font-weight:700; }
+html.beta .ha-body p b, html.beta .lt-lead b{ color:#111; font-weight:700; }
+html.beta .helper-bar b, html.beta .helper-on b{ color:#111; }
+/* 보통: 한 줄 소개 */
+html.beta p.lt-lead{ color:#4E5560; font-size:18px; line-height:1.5; }
+/* 연하게: 입력칸 아래 안내, (선택), 태그, 단계 설명, 개인정보 안내 */
+html.beta .caption, html.beta .lab-sub, html.beta .small-note{ color:var(--ink-faint); font-size:14px; }
+html.beta .caption.fine{ font-size:13px; text-align:center; max-width:none; margin-top:12px; }
+html.beta .ha-tags span{ background:#F4F5F7; color:var(--ink-faint); }
+html.beta .ha-steps li span:not(.hs-ico), html.beta .hb-steps li span:not(.hs-ico){ color:var(--ink-faint); }
+html.beta .ha-body p{ color:#4E5560; }
+html.beta .drop .s, html.beta .drop.small .s{ color:var(--ink-faint); }
+html.beta .drop .s b{ color:#4E5560; }
+html.beta details.exp > summary{ color:#4E5560; font-weight:600; }
+html.beta .lt-section .cap{ color:var(--ink-faint); }
+html.beta .history .hist-time, html.beta .history .hist-del{ color:var(--ink-faint); }
+html.beta .demo-line{ text-align:center; margin-top:14px; }
+html.beta .run-hint{ color:var(--ink-faint); font-weight:500; font-size:14px; }
