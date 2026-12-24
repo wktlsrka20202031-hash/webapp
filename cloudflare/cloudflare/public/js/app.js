@@ -2326,3 +2326,17 @@ document.addEventListener("click", (e) => {
   if (!sw) return;
   navigator.clipboard?.writeText(sw.dataset.hex).then(() => toast(`${sw.dataset.hex} 복사했어요`), () => {});
 });
+
+// 위쪽 메뉴: 세 가지 작업을 항상 보여 주고 지금 화면을 표시
+function markTopTools() {
+  const h = location.hash || "#home";
+  const cur = h === "#copy" ? "copy" : h === "#home" ? "" : "keyword";
+  for (const a of document.querySelectorAll("[data-top]")) {
+    if (a.dataset.top === cur) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
+if (BETA && $("top-tools")) {
+  markTopTools();
+  addEventListener("hashchange", markTopTools);
+}
