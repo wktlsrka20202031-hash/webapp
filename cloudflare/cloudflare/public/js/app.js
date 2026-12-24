@@ -7,6 +7,7 @@ import { SAMPLE_KW, SAMPLE_COPY_INFO, SAMPLE_MATERIAL, SAMPLE_COPIES, SAMPLE_PIC
 const $ = (id) => document.getElementById(id);
 // 시험 기능(디자인 시안)은 주소에 ?beta=1 이 있을 때만 보인다
 const BETA = new URLSearchParams(location.search).has("beta");
+if (BETA) document.documentElement.classList.add("beta"); // 베타 화면 (글자 크게 등): beta.css 의 html.beta 규칙
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const S = {
@@ -70,7 +71,7 @@ function showError(el, msg) {
 /** 파일 끌어다 놓기·눌러서 선택을 한 번에 연결 */
 function wireDrop(drop, input, onFiles) {
   drop.addEventListener("click", (e) => {
-    if (e.target.closest(".x")) return;
+    if (e.target.closest(".x, .del")) return;
     input.click();
   });
   drop.addEventListener("keydown", (e) => {
@@ -203,7 +204,7 @@ function setKwFile(file) {
   if (prev.src) URL.revokeObjectURL(prev.src);
   if (file) {
     drop.className = "drop done";
-    drop.innerHTML = `<span class="ico">✓</span><span class="t">${esc(file.name || "붙여넣은 이미지")}</span><button class="x" type="button">다른 이미지로 바꾸기</button>`;
+    drop.innerHTML = `<span class="ico">✓</span><span class="t">${esc(file.name || "붙여넣은 이미지")}</span><button class="x" type="button">다른 이미지로 바꾸기</button>${BETA ? '<button class="del" type="button">삭제</button>' : ""}`;
     prev.src = URL.createObjectURL(file);
     prev.hidden = false;
   } else {
@@ -216,6 +217,7 @@ function setKwFile(file) {
 wireDrop($("kw-drop"), $("kw-file"), (files) => setKwFile(files[0]));
 $("kw-drop").addEventListener("click", (e) => {
   if (e.target.closest(".x")) $("kw-file").click();
+  if (e.target.closest(".del")) setKwFile(null);
 });
 // 이미지 붙여넣기 (Ctrl+V) — 파트 1 화면에서만
 document.addEventListener("paste", (e) => {
@@ -615,6 +617,10 @@ function renderRefSlot() {
   const img = ref ? (ref.image && ref.image.image ? `data:${ref.image.mime || "image/jpeg"};base64,${ref.image.image}` : "") : refThumbUrl;
   const title = ref ? "키워드 찾기에서 가져온 이미지" : file.name;
   const reading = ref && S.p2.handoffRunning ? " · 칸 구성을 읽는 중…" : "";
+  if (BETA) {
+    $("cp-ref-in").innerHTML = `<div class="ref-card">${img ? `<span class="ref-img-wrap"><img src="${img}" alt="참고할 광고 이미지"><button class="ref-x" type="button" data-ref="remove" aria-label="이미지 삭제" title="이미지 삭제">×</button></span>` : ""}<div class="ref-card-body"><b>${esc(title)}</b><span>이 이미지의 칸 구성(제목·배지·말풍선)과 글자 수를 따라 카피를 써요${reading}</span><div class="ref-card-act"><button class="btn-ghost sm-btn" type="button" data-ref="change">다른 이미지로 바꾸기</button><button class="btn-link inline" type="button" data-ref="remove">삭제</button></div><span class="ref-drop-hint t-desk">새 이미지를 여기로 끌어다 놓아도 바뀌어요</span></div></div>`;
+    return;
+  }
   $("cp-ref-in").innerHTML = `<div class="ref-card">${img ? `<img src="${img}" alt="참고할 광고 이미지">` : ""}<div class="ref-card-body"><b>${esc(title)}</b><span>이 이미지의 칸 구성(제목·배지·말풍선)과 글자 수를 따라 카피를 써요${reading}</span><div class="ref-card-act"><button class="btn-ghost sm-btn" type="button" data-ref="change">다른 이미지로 바꾸기</button><button class="btn-link inline" type="button" data-ref="remove">빼기</button></div></div></div>`;
 }
 $("cp-ref-in").addEventListener("click", (e) => {
@@ -624,6 +630,21 @@ $("cp-ref-in").addEventListener("click", (e) => {
   else setRefUpload(null);
 });
 wireDrop($("cp-ref-drop"), $("cp-ref-file"), (f) => setRefUpload(f[0]));
+// 베타: 이미 넣은 이미지 카드 위로 새 이미지를 끌어다 놓으면 바뀐다
+if (BETA) {
+  const box = $("cp-ref-in");
+  box.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    box.classList.add("over");
+  });
+  box.addEventListener("dragleave", () => box.classList.remove("over"));
+  box.addEventListener("drop", (e) => {
+    e.preventDefault();
+    box.classList.remove("over");
+    const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith("image/"));
+    if (f) setRefUpload(f);
+  });
+}
 
 // 캡처 이미지 (여러 장)
 function renderCaptures() {
@@ -1515,7 +1536,9 @@ function renderUsage() {
 }
 
 // ================================================================ 팀 공유 기록 (7일) ====
-const HIST = { keyword: { items: null, el: "kw-history-list" }, copy: { items: null, el: "cp-history-list" } };
+const HIST = { keyword: { items: null, el: "kw-history-list", shown: 5 }, copy: { items: null, el: "cp-history-list", shown: 5 } };
+const HIST_STEP = 5; // 베타: 기록은 5개씩 보여 주고 나머지는 '더보기'
+let openHistId = ""; // 지금 열어 본 기록 (목록에서 표시)
 
 /** 이미지 조각(base64)이나 data URL을 기록용 작은 썸네일(JPEG data URL)로 */
 async function smallThumb(src, side = 180) {
@@ -1620,9 +1643,10 @@ async function loadHistory(kind) {
     el.innerHTML = `<p class="lt-empty">아직 기록이 없어요. ${kind === "keyword" ? "레퍼런스를 분석하면" : "카피를 만들면"} 여기에 쌓이고, 팀원 모두 7일 동안 볼 수 있어요.</p>`;
     return;
   }
-  el.innerHTML = H.items
+  const list = BETA ? H.items.slice(0, H.shown) : H.items;
+  el.innerHTML = list
     .map(
-      (it) => `<div class="hist-item" data-id="${esc(it.id)}">
+      (it) => `<div class="hist-item${it.id === openHistId ? " active" : ""}" data-id="${esc(it.id)}">
         <button type="button" class="hist-open" data-hist-open="${esc(it.id)}" data-kind="${kind}">
           ${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : `<span class="hist-noimg">${kind === "keyword" ? "Aa" : "✎"}</span>`}
           <span class="hist-txt"><b>${esc(it.title || "")}</b><span>${esc(it.sub || "")}</span></span>
@@ -1632,6 +1656,8 @@ async function loadHistory(kind) {
       </div>`,
     )
     .join("");
+  const rest = H.items.length - list.length;
+  if (rest > 0) el.insertAdjacentHTML("beforeend", `<button type="button" class="hist-more" data-hist-more="${kind}">더보기 (${rest}개 더)</button>`);
 }
 
 // 기록 검색: 입력을 멈추면 0.3초 뒤에 찾는다
@@ -1640,11 +1666,19 @@ for (const [id, kind] of [["kw-history-q", "keyword"], ["cp-history-q", "copy"]]
   if (!$(id)) continue; // 화면(HTML)이 예전 것으로 남아 있어도 나머지는 동작하게
   $(id).addEventListener("input", () => {
     clearTimeout(t);
+    HIST[kind].shown = HIST_STEP;
     t = setTimeout(() => loadHistory(kind), 300);
   });
 }
 
 document.addEventListener("click", async (e) => {
+  const more = e.target.closest("[data-hist-more]");
+  if (more) {
+    HIST[more.dataset.histMore].shown += HIST_STEP;
+    return loadHistory(more.dataset.histMore);
+  }
+  const back = e.target.closest("[data-hist-back]");
+  if (back) return $(back.dataset.histBack).scrollIntoView({ behavior: "smooth", block: "start" });
   const del = e.target.closest("[data-hist-del]");
   if (del) {
     // 한 번 더 눌러야 지워진다 (실수 방지)
@@ -1673,6 +1707,8 @@ document.addEventListener("click", async (e) => {
   } catch {
     return toast("기록이 깨져서 열 수 없어요");
   }
+  openHistId = r.data.id || open.dataset.histOpen;
+  for (const it of document.querySelectorAll(".hist-item")) it.classList.toggle("active", it.dataset.id === openHistId);
   if (open.dataset.kind === "keyword") restoreKw(data, r.data);
   else restoreCopy(data, r.data);
 });
@@ -1735,6 +1771,16 @@ async function restoreCopy(data, row) {
   n.className = "alert info sample-note";
   const ago = timeAgo(row.updated);
   n.textContent = `${ago === "방금" ? "방금" : ago + "에"} 만든 기록을 불러왔어요. 이 결과는 팀원 모두 볼 수 있어요.`;
+  if (BETA) {
+    // 기록 보기 중임을 분명히: 제목 + 목록으로 돌아가기 + 새로 만들기
+    n.className = "alert info sample-note hist-view";
+    n.innerHTML = `<b>기록 보기 · ${esc(row.title || $("cp-brand").value)}</b><span>${esc(ago === "방금" ? "방금" : ago + "에")} 만든 카피예요.</span><span class="hist-view-act"><button type="button" class="btn-ghost sm-btn" data-hist-back="cp-history">← 기록 목록으로</button><button type="button" class="btn-link inline" id="hist-new">새로 만들기</button></span>`;
+    n.querySelector("#hist-new").addEventListener("click", () => {
+      openHistId = "";
+      resetCopy();
+      loadHistory("copy");
+    });
+  }
   $("cp-status").appendChild(n);
   renderMaterial();
   renderCopies();

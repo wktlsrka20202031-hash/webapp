@@ -1,0 +1,146 @@
+/* 베타 화면 (?beta=1): html.beta 일 때만 적용. 정식 반영 전 시험용 */
+
+/* 1) 글자 크기: 작은 글자(12~17px)를 한 단계씩 키운다 — 아래는 styles.css 에서 자동 생성 */
+html.beta .lt-nav a{ font-size:16px; }
+html.beta .lt-cta{ font-size:16px; }
+html.beta .lt-tag{ font-size:15px; }
+html.beta .tool-nav a{ font-size:17px; }
+html.beta .lt-eyebrow{ font-size:14px; }
+html.beta p.lt-lead{ font-size:18px; }
+html.beta .lt-steps li{ font-size:16px; }
+html.beta .lt-steps .n{ font-size:14px; }
+html.beta .lt-section .cap{ font-size:15px; }
+html.beta .lt-label{ font-size:14px; }
+html.beta .mode .c{ font-size:16px; }
+html.beta .mode label:has(input:checked)::after{ font-size:14px; }
+html.beta .field > .lab{ font-size:16px; }
+html.beta .field input[type=text], html.beta .field input[type=password], html.beta .field input[type=url], html.beta .field textarea, html.beta .pw-wrap .pw-input{ font-size:17px; }
+html.beta .caption{ font-size:16px; }
+html.beta .check{ font-size:16px; }
+html.beta .drop .s{ font-size:15px; }
+html.beta .drop.done .ico{ font-size:17px; }
+html.beta .drop.done .t{ font-size:16px; }
+html.beta .drop .x{ font-size:15px; }
+html.beta .btn-primary{ font-size:18px; }
+html.beta .btn-ghost{ font-size:16px; }
+html.beta .alert{ font-size:16px; }
+html.beta .lt-loading li{ font-size:17px; }
+html.beta .lt-loading li .dot{ font-size:13px; }
+html.beta .lt-summary .k{ font-size:14px; }
+html.beta .lt-card .k{ font-size:14px; }
+html.beta .lt-card .v{ font-size:18px; }
+html.beta .lt-kw-head .badge{ font-size:17px; }
+html.beta p.lt-kw-desc{ font-size:15px; }
+html.beta a.lt-chip{ font-size:16px; }
+html.beta a.lt-chip .ang{ font-size:13px; }
+html.beta a.lt-chip .arr{ font-size:14px; }
+html.beta a.lt-chip-broad{ font-size:14px; }
+html.beta .copybox{ font-size:16px; }
+html.beta .copybox .cp{ font-size:14px; }
+html.beta .copybox.sm{ font-size:15px; }
+html.beta .history > button{ font-size:16px; }
+html.beta p.lt-empty{ font-size:16px; }
+html.beta .pill{ font-size:14.5px; }
+html.beta .copy-sub{ font-size:17px; }
+html.beta .chip{ font-size:14.5px; }
+html.beta .warn-line{ font-size:15px; }
+html.beta .small-note{ font-size:15px; }
+html.beta .reason{ font-size:16px; }
+html.beta details.exp > summary{ font-size:16px; }
+html.beta details.exp > .body{ font-size:16px; }
+html.beta .pre{ font-size:15px; }
+html.beta .status ul{ font-size:16px; }
+html.beta a.bm{ font-size:16px; }
+html.beta ol.howto{ font-size:15px; }
+html.beta .lt-footer p{ font-size:15px; }
+html.beta .toast{ font-size:15px; }
+html.beta .pick-when{ font-size:17px; }
+html.beta .pick-io dt{ font-size:15px; }
+html.beta .pick-io dd{ font-size:17px; }
+html.beta .pick-tip{ font-size:16px; }
+html.beta .btn-link{ font-size:16px; }
+html.beta .demo-line{ font-size:16px; }
+html.beta .run-hint{ font-size:16px; }
+html.beta .lead-note{ font-size:16px; }
+html.beta .src-title{ font-size:17px; }
+html.beta .src-title .n{ font-size:14px; }
+html.beta .helper-update{ font-size:16px; }
+html.beta .helper-on{ font-size:16px; }
+html.beta .helper-promo{ font-size:16px; }
+html.beta .or-line{ font-size:15px; }
+html.beta .lab-sub{ font-size:15px; }
+@media (max-width:720px){ html.beta .lt-cta{ font-size:15px; } }
+@media (max-width:720px){ html.beta .lt-logo{ font-size:17px; } }
+@media (max-width:720px){ html.beta p.lt-lead{ font-size:17px; } }
+@media (max-width:720px){ html.beta .tool-nav a{ font-size:15px; } }
+@media (max-width:720px){ html.beta .lt-steps li{ font-size:14px; } }
+html.beta .seg label, html.beta .seg button{ font-size:16px; }
+html.beta .helper-bar{ font-size:16px; }
+html.beta .modal-lead{ font-size:17px; }
+html.beta .modal-steps{ font-size:16px; }
+html.beta .modal-note{ font-size:15px; }
+html.beta .insight{ font-size:18px; }
+html.beta ol.appeals > li::before{ font-size:14px; }
+html.beta .ap-why{ font-size:16px; }
+html.beta .picks{ font-size:16px; }
+html.beta .ref-used{ font-size:16px; }
+html.beta .ad-label{ font-size:15px; }
+html.beta .ad-sub{ font-size:17px; }
+html.beta .ad-cta{ font-size:15px; }
+html.beta .pick-why{ font-size:16px; }
+html.beta .btn-ghost.sm{ font-size:15px; }
+html.beta .ad-eyebrow{ font-size:16px; }
+html.beta .ad-etc{ font-size:15px; }
+html.beta .ref-slots{ font-size:15px; }
+html.beta .ad-bubble{ font-size:16px; }
+html.beta .ad-ph{ font-size:14px; }
+html.beta .ad-promo{ font-size:17px; }
+html.beta .len-row{ font-size:14px; }
+html.beta .len-chip small{ font-size:13px; }
+html.beta .ref-from{ font-size:14px; }
+html.beta .ref-card-body b{ font-size:16px; }
+html.beta .ref-card-body span{ font-size:15px; }
+html.beta .sm-btn{ font-size:15px; }
+html.beta .st-head b{ font-size:18px; }
+html.beta .st-sub{ font-size:15px; }
+html.beta .st-tip{ font-size:14px; }
+html.beta .st-busy{ font-size:15px; }
+html.beta .st-sec h4{ font-size:16px; }
+html.beta .st-sec textarea{ font-size:16px; }
+html.beta .st-row{ font-size:15px; }
+html.beta .st-chk{ font-size:15px; }
+html.beta .st-lab{ font-size:14px; }
+html.beta .st-cap{ font-size:14px; }
+html.beta .st-seg button{ font-size:15px; }
+html.beta .st-layers button{ font-size:15px; }
+html.beta .st-layers button span{ font-size:13px; }
+html.beta .hist-txt b{ font-size:16px; }
+html.beta .hist-txt span{ font-size:14px; }
+html.beta .hist-time{ font-size:14px; }
+html.beta .history .hist-del{ font-size:14px; }
+html.beta .hist-search input{ font-size:17px; }
+html.beta .cp-aside-in b{ font-size:15px; }
+html.beta .cp-aside.big .cp-aside-in b{ font-size:14px; }
+html.beta .cp-aside-slots{ font-size:14px; }
+html.beta .btn-primary{ font-size:17px; }
+
+/* 2) 레퍼런스 키워드: 핀터레스트 · 메타 검색 창을 노트북에서도 가로로 나란히 */
+@media (max-width:1024px) and (min-width:721px){ html.beta .lt-kw-grid{ grid-template-columns:1fr 1fr; } }
+
+/* 3) 이미지 삭제 · 끌어다 놓아 바꾸기 */
+html.beta .drop.done .del{ margin-left:8px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; color:#C4382F; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+html.beta .drop.done .del:hover{ border-color:#C4382F; }
+html.beta .ref-img-wrap{ position:relative; display:block; flex:none; }
+html.beta .ref-img-wrap img{ display:block; }
+html.beta .ref-x{ position:absolute; top:-8px; right:-8px; width:28px; height:28px; border-radius:50%; border:0; background:#111; color:#fff; font-size:18px; line-height:28px; text-align:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+html.beta .ref-x:hover{ background:#C4382F; }
+html.beta .ref-drop-hint{ margin-top:6px; font-size:13px; color:var(--ink-3); }
+html.beta #cp-ref-in.over .ref-card{ outline:2px dashed var(--accent); outline-offset:4px; background:var(--accent-soft); }
+
+/* 4) 기록: 5개씩 + 더보기, 열어 본 기록 표시, 기록 보기 머리말 */
+html.beta .hist-more{ display:block; width:100%; margin-top:8px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-md); background:#fff; font:inherit; font-size:15px; font-weight:600; color:var(--accent); cursor:pointer; }
+html.beta .hist-more:hover{ background:var(--accent-soft); }
+html.beta .hist-item.active{ background:var(--accent-soft); border-radius:var(--radius-md); box-shadow:inset 3px 0 0 var(--accent); }
+html.beta .hist-view{ display:flex; flex-direction:column; gap:6px; white-space:normal; }
+html.beta .hist-view b{ font-size:17px; color:var(--ink); }
+html.beta .hist-view-act{ display:flex; gap:12px; align-items:center; margin-top:4px; }
