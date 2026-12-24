@@ -748,3 +748,24 @@ html.beta section.card > .helper-chip{ margin:0 0 12px auto; }
 /* 버튼 위 '캡처하기만 누르세요' 안내와 버튼 아래 '…하면 시작할 수 있어요' 안내 빼기 (사용법 안내가 대신) */
 html.beta .helper-next{ display:none !important; }
 html.beta #kw-run-hint, html.beta #cp-run-hint{ display:none !important; }
+
+/* ═════════ 키워드 결과 탭: 분석 결과 · 검색 키워드 · 분석 기록 ═════════ */
+html.beta .kw-tabs{ display:flex; gap:4px; position:sticky; top:72px; z-index:20; margin:0 0 24px; padding:8px 0 0; background:#fff; border-bottom:1px solid var(--line); }
+html.beta .kw-tabs button{ position:relative; height:48px; padding:0 18px; border:0; background:none; font:inherit; font-size:17px; font-weight:600; color:#85878C; cursor:pointer; letter-spacing:-0.02em; }
+html.beta .kw-tabs button:hover{ color:#242628; }
+html.beta .kw-tabs button[aria-selected=true]{ color:#191B1D; font-weight:700; }
+html.beta .kw-tabs button[aria-selected=true]::after{ content:""; position:absolute; left:12px; right:12px; bottom:-1px; height:3px; border-radius:3px 3px 0 0; background:#00C362; }
+html.beta .kw-tabs button:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px #00A866; border-radius:8px; }
+/* 탭이 있을 때: 구역 제목은 탭이 대신하고, 고른 것만 보인다 */
+html.beta #view-keyword[data-kwtab] #kw-result-sec, html.beta #view-keyword[data-kwtab] #kw-keywords-sec, html.beta #view-keyword[data-kwtab] #kw-hist-block .lt-section{ display:none; }
+html.beta #view-keyword[data-kwtab] #kw-result-wrap > .gap-64, html.beta #view-keyword[data-kwtab] #kw-hist-block > .gap-64, html.beta #view-keyword[data-kwtab] #kw-go-copy-wrap > .gap-64{ display:none; }
+html.beta #view-keyword[data-kwtab]:not([data-kwtab=result]) #kw-result-body,
+html.beta #view-keyword[data-kwtab]:not([data-kwtab=keywords]) #kw-keywords,
+html.beta #view-keyword[data-kwtab]:not([data-kwtab=history]) #kw-hist-block,
+html.beta #view-keyword[data-kwtab=history] #kw-go-copy-wrap{ display:none; }
+html.beta #view-keyword[data-kwtab] #kw-go-copy-wrap{ margin-top:32px; }
+html.beta #view-keyword[data-kwtab] #kw-go-copy-wrap .lt-section{ display:none; }
+html.beta #view-keyword[data-kwtab=history] #kw-hist-block{ display:block; }
+html.beta #view-keyword[data-kwtab] #kw-result-wrap{ min-height:60vh; }
+@media (max-width:720px){ html.beta .kw-tabs{ top:60px; } html.beta .kw-tabs button{ padding:0 10px; font-size:15px; } }
+html.beta #view-keyword[data-kwtab=history] #kw-result-wrap{ min-height:0; }
