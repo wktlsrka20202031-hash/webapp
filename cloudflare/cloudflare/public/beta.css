@@ -644,3 +644,8 @@ html.beta .ha-vis.v-cp svg.glass, html.beta .ha-vis.v-dv svg.glass{ filter:drop-
 /* 카드 그림: 물결 줄무늬 빼기, 입체 아이콘 */
 html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ display:none; }
 html.beta .ha-vis svg.g3d{ width:170px; height:160px; filter:drop-shadow(0 14px 18px rgba(20,90,60,.28)) !important; }
+
+/* 첫 화면 카드 그림: 한 가지 초록(#56C596)만, 위로 갈수록 흰색으로 연해지게 — 세 카드 모두 같게 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw,
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp,
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
