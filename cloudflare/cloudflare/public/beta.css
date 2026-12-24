@@ -376,3 +376,31 @@ html.beta.jp *{ transition-duration:0s !important; }
 html.beta .tour-open{ display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; font:inherit; font-size:13px; font-weight:600; color:#57595B; cursor:pointer; }
 html.beta .tour-open::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:#E3F8ED; color:#008552; font-size:11px; font-weight:800; }
 html.beta .tour-open:hover{ background:#F3F3F4; }
+
+/* ═════════ 베타: 왼쪽 진행 상황 (넓은 PC 1360px 이상) ═════════ */
+.prog{ display:none; }
+@media (min-width:1360px){
+  html.beta .prog:not([hidden]){ display:flex; flex-direction:column; gap:12px; position:fixed; z-index:50; top:120px; width:200px;
+    left:max(16px, calc(50% - 440px - 32px - 200px)); padding:18px 14px 16px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+}
+.prog-title{ font-size:15px; font-weight:700; color:#242628; padding:0 6px; }
+.prog-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; position:relative; }
+.prog-list li button{ width:100%; display:flex; align-items:center; gap:10px; padding:8px 6px; border:0; border-radius:8px; background:none; font:inherit; text-align:left; cursor:pointer; color:#686A6D; }
+.prog-list li button:hover{ background:#F3F3F4; }
+.prog-list .pn{ flex:none; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; background:#F3F3F4; color:#85878C; }
+.prog-list .pt{ font-size:14px; font-weight:600; line-height:1.35; }
+.prog-list .pt em{ display:block; font-style:normal; font-size:12px; font-weight:500; color:#A4A6AD; }
+.prog-list li.done .pn{ background:#E3F8ED; color:#008552; }
+.prog-list li.done .pt{ color:#323438; }
+.prog-list li.now .pn{ background:#fff; color:#008552; box-shadow:inset 0 0 0 2px #00C362; }
+.prog-list li.now .pt{ color:#242628; }
+.prog-list li.ready .pn{ background:#008552; color:#fff; }
+.prog-list li.ready .pt{ color:#008552; }
+.prog-list li.now .pn{ animation:prog-pulse 1.6s ease-in-out infinite; }
+@keyframes prog-pulse{ 50%{ box-shadow:inset 0 0 0 2px #00C362, 0 0 0 4px rgba(0,195,98,.15); } }
+@media (prefers-reduced-motion:reduce){ .prog-list li.now .pn{ animation:none; } }
+.prog-go{ width:100%; height:40px; border:0; border-radius:8px; background:#008552; color:#fff; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.prog-go:hover{ background:#006633; }
+.prog :is(button):focus-visible{ outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px #00A866; }
+.prog-foot:empty{ display:none; }
+@media (min-width:1360px){ html.beta #cp-steps, html.beta #kw-steps{ display:none !important; } } /* 왼쪽 진행 상황과 겹치는 위쪽 단계 표시는 숨김 */
