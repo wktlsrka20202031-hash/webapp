@@ -1984,3 +1984,23 @@ if (BETA && $("side-nav")) {
     setTimeout(() => $(location.hash === "#keyword" ? "kw-history" : "cp-history").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   });
 }
+
+// 베타: 디자인 테마 비교 (잡플래닛 / 당근). 기본은 잡플래닛, 이 브라우저에 기억
+function setTheme(t) {
+  try {
+    localStorage.setItem("cpx-theme", t);
+  } catch {}
+  document.documentElement.classList.toggle("jp", t === "jp");
+  for (const b of document.querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", String(b.dataset.theme === t));
+}
+if (BETA) {
+  let t = new URLSearchParams(location.search).get("theme");
+  try {
+    t = t || localStorage.getItem("cpx-theme");
+  } catch {}
+  setTheme(t === "karrot" ? "karrot" : "jp");
+  $("home-switch")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme]");
+    if (b) setTheme(b.dataset.theme);
+  });
+}

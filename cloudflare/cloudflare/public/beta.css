@@ -299,3 +299,59 @@ body.has-side .tool-nav{ display:none; }                 /* 위쪽 탭 대신 �
   body.has-side main.container, body.has-side main.container.narrow, body.has-side #view-keyword.container{ padding-left:20px; padding-bottom:110px; }
 }
 html.beta .card > .helper-bar + .seg, html.beta .card > .helper-update + .seg{ margin-top:20px; }
+
+/* ═════════ 베타 테마: 잡플래닛 (html.beta.jp) ═════════
+   흰 바탕 · 얇은 회색 테두리의 평평한 패널 · 모서리 6/8/12 · 제목 32/22/15 · 글자색 #323438 ·
+   초록 칩(#e3f8ed/#008552) · 입력칸 초록 은은한 빛 · 움직임 없음.
+   버튼 초록은 흰 글씨가 읽히도록 잡플래닛 팔레트의 진한 초록(#008552)을 쓴다. */
+html.beta.jp{
+  --bg:#FFFFFF; --card:#FFFFFF; --ink:#242628; --ink-2:#323438; --ink-3:#686A6D; --line:#E5E6E9; --ink-faint:#85878C;
+  --accent:#008552; --accent-hover:#006633; --accent-soft:#E3F8ED; --brand:#00C362;
+  --radius-lg:12px; --radius-md:8px; --radius-sm:6px;
+  --ring:0 0 0 2px #fff, 0 0 0 4px #00A866;
+}
+html.beta.jp body{ background:#fff; color:#323438; letter-spacing:0; }
+html.beta.jp .home-switch button[data-theme][aria-pressed=true]{ background:#6B5313; border-color:#6B5313; color:#fff; }
+/* 제목: 큰 제목 32/700 · 구역 22/700 · 카드 제목 16/600 */
+html.beta.jp h1.lt-title, html.beta.jp .narrow h1.lt-title, html.beta.jp #view-keyword h1.lt-title, html.beta.jp .ha-title, html.beta.jp .hb-title{ font-size:32px; line-height:1.375; color:#242628; }
+html.beta.jp .hb-left h2{ font-size:26px; }
+html.beta.jp .lt-section h2, html.beta.jp .ha-sub{ font-size:22px; line-height:1.36; }
+html.beta.jp .ha-body h2{ font-size:17px; font-weight:600; }
+html.beta.jp p.lt-lead{ font-size:16px; color:#686A6D; }
+html.beta.jp .caption, html.beta.jp .lab-sub, html.beta.jp .lt-section .cap, html.beta.jp .history .hist-time{ color:#85878C; }
+/* 패널: 흰 바탕 + 1px #e5e6e9, 그림자 없음 */
+html.beta.jp .card, html.beta.jp .status, html.beta.jp .ad-copy, html.beta.jp .ha-card, html.beta.jp details.exp, html.beta.jp .pick-card{ border:1px solid #E5E6E9; border-radius:12px; box-shadow:none; }
+html.beta.jp .lt-header{ box-shadow:0 1px 0 #E5E6E9; }
+/* 버튼: 모서리 8px, 움직임 없음 */
+html.beta.jp .btn-primary{ border-radius:8px; height:52px; font-size:16px; font-weight:600; transition:none; }
+html.beta.jp .btn-primary::before, html.beta.jp .btn-ghost::before, html.beta.jp .lt-cta::before{ display:none; }
+html.beta.jp .btn-primary:hover:not(:disabled){ background:#006633; }
+html.beta.jp .btn-primary:disabled{ background:#F3F3F4; color:#A4A6AD; }
+html.beta.jp .btn-ghost{ border-radius:8px; border:1px solid #E5E6E9; background:#fff; color:#323438; transition:none; }
+html.beta.jp .btn-ghost:hover{ background:#F3F3F4; }
+html.beta.jp .lt-cta{ border-radius:8px; }
+/* 입력칸: 모서리 8px, 누르면 초록 테두리 + 은은한 초록 빛 (잡플래닛 검색칸) */
+html.beta.jp .field input[type=text], html.beta.jp .field input[type=url], html.beta.jp .field textarea, html.beta.jp .hist-search input{ border:1px solid #E5E6E9; border-radius:8px; color:#242628; transition:none; }
+html.beta.jp .field input::placeholder, html.beta.jp .hist-search input::placeholder{ color:#A4A6AD; }
+html.beta.jp .field input:focus, html.beta.jp .field textarea:focus, html.beta.jp .hist-search input:focus{ border-color:#00C362; box-shadow:0 0 24px rgba(184,235,208,.5), 0 0 0 1px #00C362; }
+/* 올리기 칸·탭: 회색 면 #f3f3f4 */
+html.beta.jp .drop{ background:#F9F9FB; border-color:#E5E6E9; border-radius:12px; }
+html.beta.jp .tool-nav, html.beta.jp .seg, html.beta.jp .hb-tabs{ background:#F3F3F4; border-radius:12px; }
+html.beta.jp .tool-nav a, html.beta.jp .seg label, html.beta.jp .hb-tabs button{ border-radius:8px; }
+/* 칩·배지: 연초록 바탕 + 진한 초록 글씨 */
+html.beta.jp .pill.ok, html.beta.jp .sec-count, html.beta.jp .helper-chip, html.beta.jp .mk-chips span{ background:#E3F8ED; color:#008552; }
+html.beta.jp .ha-tags span, html.beta.jp .chip{ background:#F3F3F4; color:#57595B; border-radius:6px; }
+html.beta.jp a.lt-chip{ background:#fff; border:1px solid #E5E6E9; border-radius:8px; }
+html.beta.jp a.lt-chip:hover{ background:#E3F8ED; border-color:#00C362; color:#008552; }
+html.beta.jp .lt-section h2::after{ background:#00C362; }
+/* 첫 화면 카드 그림: 잡플래닛 초록 · 하늘색 */
+html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(135deg,#2FDD78 0%,#00A85D 100%); }
+html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(135deg,#40B6FF 0%,#0994FF 100%); }
+html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(135deg,#A4A6AD 0%,#686A6D 100%); }
+html.beta.jp .ha-card:not(.soon):hover .ha-vis svg.glass, html.beta.jp .ha-card:not(.soon):hover .ha-vis .mk{ transform:none; }
+html.beta.jp .ha-card:not(.soon):hover{ border-color:#C5C7CC; }
+/* 왼쪽 메뉴 */
+html.beta.jp body.has-side .side-nav{ border-color:#E5E6E9; border-radius:12px; }
+html.beta.jp body.has-side .side-nav > a[aria-current=page]{ background:#E3F8ED; color:#008552; }
+html.beta.jp body.has-side .side-nav > a[aria-current=page]::before{ background:#00C362; }
+html.beta.jp *{ transition-duration:0s !important; }
