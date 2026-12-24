@@ -649,3 +649,7 @@ html.beta .ha-vis svg.g3d{ width:170px; height:160px; filter:drop-shadow(0 14px 
 html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw,
 html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp,
 html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
+/* 첫 화면 카드 그림: 오른쪽 세 색(#56C596 → #7BE495 → #CFF4D2)으로 아래에서 위로 점점 연하게 — 세 카드 모두 같게 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw,
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp,
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(0deg,#56C596 0%,#7BE495 55%,#CFF4D2 100%); }
