@@ -644,3 +644,64 @@ html.beta .ha-vis.v-cp svg.glass, html.beta .ha-vis.v-dv svg.glass{ filter:drop-
 /* 카드 그림: 물결 줄무늬 빼기, 입체 아이콘 */
 html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ display:none; }
 html.beta .ha-vis svg.g3d{ width:170px; height:160px; filter:drop-shadow(0 14px 18px rgba(20,90,60,.28)) !important; }
+
+/* 첫 화면 카드 그림: 한 가지 초록(#56C596)만, 위로 갈수록 흰색으로 연해지게 — 세 카드 모두 같게 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw,
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp,
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
+/* 첫 화면 카드 그림: 오른쪽 세 색(#56C596 → #7BE495 → #CFF4D2)으로 아래에서 위로 점점 연하게 — 세 카드 모두 같게 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw,
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp,
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(0deg,#56C596 0%,#7BE495 55%,#CFF4D2 100%); }
+/* 첫 화면 카드 그림: 카드마다 한 색씩 (#56C596 · #7BE495 · #CFF4D2), 위로 갈수록 흰색으로 연하게 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#FFFFFF 0%,#7BE495 100%); }
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#CFF4D2 100%); }
+/* 카드 색 반대로: 왼쪽부터 #CFF4D2 · #7BE495 · #56C596 (위로 갈수록 흰색), 아이콘도 카드 색에 맞춤 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#FFFFFF 0%,#CFF4D2 100%); }
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#FFFFFF 0%,#7BE495 100%); }
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
+html.beta .ha-vis.v-kw svg.g3d{ filter:drop-shadow(0 14px 18px rgba(79,174,126,.30)) !important; }
+html.beta .ha-vis.v-cp svg.g3d{ filter:drop-shadow(0 14px 18px rgba(47,154,92,.30)) !important; }
+html.beta .ha-vis.v-dv svg.g3d{ filter:drop-shadow(0 14px 18px rgba(31,122,82,.32)) !important; }
+/* 첫 화면 카드: 제목 크게(24px) · 설명 한 줄 · 회색 태그 빼기 · 예시 결과 보기 유지 */
+html.beta .ha-body h2, html.beta.jp .ha-body h2{ font-size:24px; font-weight:700; line-height:1.35; margin-bottom:10px; color:#242628; }
+html.beta .ha-arr{ width:30px; height:30px; font-size:16px; }
+html.beta .ha-tags{ display:none; }
+html.beta .ha-body p, html.beta.jp .ha-body p{ margin-bottom:0; }
+html.beta .ha-demo{ margin-top:auto; padding-top:18px; }
+html.beta .ha-card.soon .ha-body h2{ color:#57595B; }
+@media (max-width:720px){ html.beta .ha-body h2, html.beta.jp .ha-body h2{ font-size:21px; } }
+/* 첫 화면 카드 글자 정리: 제목 · 한 줄 설명 · 아래 구분선 + 예시 보기, 화살표 원 빼기 */
+html.beta .ha-body{ padding:24px 26px 0; }
+html.beta .ha-body h2, html.beta.jp .ha-body h2{ font-size:22px; font-weight:700; line-height:1.35; letter-spacing:-.01em; margin:0 0 8px; color:#191B1D; }
+html.beta .ha-arr{ display:none; }
+html.beta .ha-body p, html.beta.jp .ha-body p{ font-size:16px; line-height:1.5; color:#6B717B; margin:0 0 22px; word-break:keep-all; }
+html.beta .ha-soon{ font-size:12px; padding:3px 8px; margin-left:4px; }
+html.beta .ha-demo{ position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; width:calc(100% + 52px); margin:auto -26px 0; padding:16px 26px; border:0; border-top:1px solid var(--line); background:none; font:inherit; font-size:15px; font-weight:600; color:#57595B; cursor:pointer; text-align:left; }
+html.beta .ha-demo::after{ content:"\203A"; font-size:20px; line-height:1; color:#A4A6AD; }
+html.beta .ha-demo:hover{ background:#F7F8FA; color:#008552; }
+html.beta .ha-demo:hover::after{ color:#008552; }
+html.beta .ha-demo:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px #00A866; }
+html.beta .ha-card.soon .ha-body{ padding-bottom:24px; }
+html.beta .ha-card:not(.soon):hover .ha-body h2{ color:#008552; }
+/* 첫 화면 아래 안내도 짧게 한 줄 */
+html.beta #view-home .lt-footer{ display:block; font-size:13px; color:#A4A6AD; }
+html.beta #view-home .lt-footer p:first-child{ display:none; }
+html.beta #view-home .lt-footer p br{ display:none; }
+/* 첫 화면 카드 아이콘: 보내주신 유리 질감 입체 아이콘 */
+.ha-vis .hero-ico{ width:150px; height:150px; object-fit:contain; filter:drop-shadow(0 12px 18px rgba(30,110,70,.18)); transition:transform .25s cubic-bezier(.4,0,.2,1); }
+.ha-card:not(.soon):hover .ha-vis .hero-ico{ transform:scale(1.04); }
+@media (prefers-reduced-motion:reduce){ .ha-vis .hero-ico{ transition:none; } }
+@media (max-width:720px){ .ha-vis .hero-ico{ width:130px; height:130px; } }
+/* 첫 화면 카드 그림: 보내주신 타일 이미지(바탕 + 입체 아이콘)를 그대로 */
+html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv,
+html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ background:#CFF4D2; height:auto; aspect-ratio:650/546; }
+html.beta .ha-vis.v-kw::after, html.beta .ha-vis.v-cp::after, html.beta .ha-vis.v-dv::after{ display:none; }
+.ha-vis .hero-tile{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .35s cubic-bezier(.4,0,.2,1); }
+.ha-card:not(.soon):hover .ha-vis .hero-tile{ transform:scale(1.03); }
+@media (prefers-reduced-motion:reduce){ .ha-vis .hero-tile{ transition:none; } }
+/* 카드 그림 크기 줄이기: 원래 높이(200px)로, 아이콘이 작게 보이도록 바탕을 넓힌 이미지 */
+html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv,
+html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ aspect-ratio:auto; height:200px; }
+@media (max-width:720px){ html.beta .ha-card .ha-vis.v-kw, html.beta .ha-card .ha-vis.v-cp, html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ height:180px; } }
