@@ -657,3 +657,10 @@ html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:
 html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
 html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#FFFFFF 0%,#7BE495 100%); }
 html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#CFF4D2 100%); }
+/* 카드 색 반대로: 왼쪽부터 #CFF4D2 · #7BE495 · #56C596 (위로 갈수록 흰색), 아이콘도 카드 색에 맞춤 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#FFFFFF 0%,#CFF4D2 100%); }
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#FFFFFF 0%,#7BE495 100%); }
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#FFFFFF 0%,#56C596 100%); }
+html.beta .ha-vis.v-kw svg.g3d{ filter:drop-shadow(0 14px 18px rgba(79,174,126,.30)) !important; }
+html.beta .ha-vis.v-cp svg.g3d{ filter:drop-shadow(0 14px 18px rgba(47,154,92,.30)) !important; }
+html.beta .ha-vis.v-dv svg.g3d{ filter:drop-shadow(0 14px 18px rgba(31,122,82,.32)) !important; }
