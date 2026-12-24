@@ -629,3 +629,15 @@ html.beta .sw-text{ font-size:15px; font-weight:500; color:#57595B; }
 @media (max-width:1024px){ html.beta .lt-grid{ grid-template-columns:1fr 1fr; } }
 @media (max-width:720px){ html.beta .lt-grid{ grid-template-columns:1fr; } html.beta .lt-card.wide-2{ grid-column:auto; } }
 html.beta .lt-grid .lt-card.wide{ grid-column:span 2; } @media (max-width:720px){ html.beta .lt-grid .lt-card.wide{ grid-column:auto; } }
+
+/* 첫 화면 카드 그림: 세 가지 초록(#CFF4D2 · #7BE495 · #56C596)으로 위에서 아래로 점점 진해지게,
+   카드도 왼쪽에서 오른쪽으로 갈수록 진해진다 */
+html.beta .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-kw{ background:linear-gradient(180deg,#CFF4D2 0%,#7BE495 100%); }
+html.beta .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-cp{ background:linear-gradient(180deg,#7BE495 0%,#56C596 100%); }
+html.beta .ha-card .ha-vis.v-dv, html.beta.jp .ha-card .ha-vis.v-dv{ background:linear-gradient(180deg,#56C596 0%,#3FA97C 100%); }
+html.beta .ha-vis.v-kw::before, html.beta .ha-vis.v-cp::before, html.beta .ha-vis.v-dv::before{ opacity:.22; }
+/* 밝은 바탕에서도 유리 아이콘이 보이게: 테두리를 진한 초록으로, 그림자도 초록빛 */
+html.beta .ha-vis.v-kw svg.glass{ filter:drop-shadow(0 10px 18px rgba(30,110,70,.35)); }
+html.beta .ha-vis.v-kw svg.glass :is(rect, circle, path){ stroke:#2F9E70; }
+html.beta .ha-vis.v-kw svg.glass path[stroke-width="15"]{ stroke:#2F9E70; }
+html.beta .ha-vis.v-cp svg.glass, html.beta .ha-vis.v-dv svg.glass{ filter:drop-shadow(0 10px 18px rgba(20,90,60,.35)); }
