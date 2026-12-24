@@ -377,11 +377,14 @@ function renderKwResult() {
   }));
   $("kw-go-copy-wrap").hidden = Boolean(r._sample);
   const a = r.attributes || {};
-  const cards = [resultCard("업종", a.industry || ""), resultCard("무드", a.mood || ""), resultCard("컬러", a.colorPalette || ""), resultCard("레이아웃", a.layout || "")];
+  const cards = BETA
+    ? [colorCard(a.colorPalette || ""), moodCard(a.mood || ""), resultCard("업종", a.industry || ""), resultCard("레이아웃", a.layout || "").replace('class="lt-card"', 'class="lt-card wide-2"')]
+    : [resultCard("업종", a.industry || ""), resultCard("무드", a.mood || ""), resultCard("컬러", a.colorPalette || ""), resultCard("레이아웃", a.layout || "")];
   if (a.copyStyle) cards.push(resultCard("카피 · 타이포", a.copyStyle, true));
   $("kw-result-body").innerHTML =
     `<div class="lt-summary"><span class="k">Analysis Summary</span><span class="v">${esc(r.summary || "")}</span></div>` +
     `<div class="lt-grid">${cards.join("")}</div>`;
+  if (BETA) fillPalette(r);
 
   const kwEl = $("kw-keywords");
   kwEl.innerHTML =
@@ -2233,3 +2236,81 @@ if (BETA && $("prog")) {
     if (f && !f.disabled) setTimeout(() => f.focus({ preventScroll: true }), 350);
   });
 }
+
+// ============================================================ 베타: 분석 결과를 팔레트로 ====
+// 컬러: 레퍼런스 이미지에서 주요 색 5개를 직접 뽑아 색 칩으로 (이미지가 없으면 색 이름으로 짐작)
+const COLOR_WORDS = [
+  ["연핑크", "#F6C9D0"], ["핑크", "#F29BB0"], ["코랄", "#F48A72"], ["레드", "#D9363E"], ["빨강", "#D9363E"], ["버건디", "#7A1F2B"],
+  ["오렌지", "#F28C28"], ["주황", "#F28C28"], ["옐로", "#F5D547"], ["노랑", "#F5D547"], ["머스타드", "#D4A72C"], ["크림", "#F5EBD7"],
+  ["아이보리", "#F7F2E6"], ["베이지", "#E3D3BC"], ["브라운", "#8A5A3C"], ["갈색", "#8A5A3C"], ["카키", "#7C7A4F"], ["올리브", "#7A7F3A"],
+  ["민트", "#BDE7D9"], ["그린", "#2FA36B"], ["초록", "#2FA36B"], ["스카이 블루", "#8CCBF0"], ["하늘", "#8CCBF0"], ["블루", "#2F6FE0"],
+  ["파랑", "#2F6FE0"], ["네이비", "#1F2C56"], ["라벤더", "#C9B8F0"], ["퍼플", "#7B4FC9"], ["보라", "#7B4FC9"], ["화이트", "#FFFFFF"],
+  ["흰", "#FFFFFF"], ["실버", "#C8CCD2"], ["그레이", "#9AA0A6"], ["회색", "#9AA0A6"], ["차콜", "#3A3D42"], ["블랙", "#1A1A1A"], ["검정", "#1A1A1A"], ["골드", "#C9A24A"],
+];
+function guessColors(text) {
+  const t = String(text || "");
+  const out = [];
+  for (const [w, hex] of COLOR_WORDS) if (t.includes(w) && !out.includes(hex)) out.push(hex);
+  return out.slice(0, 5);
+}
+function swatches(hexes) {
+  return `<div class="sw-row">${hexes.map((h) => `<button type="button" class="sw" data-hex="${h}" title="${h} 복사" style="--c:${h}"><span class="sw-dot"></span><span class="sw-hex">${h.replace("#", "")}</span></button>`).join("")}</div>`;
+}
+function colorCard(text) {
+  const g = guessColors(text);
+  return `<div class="lt-card wide-2 color-card"><div class="k">컬러</div><div class="sw-wrap">${g.length ? swatches(g) : ""}</div><div class="v sw-text">${esc(text)}</div></div>`;
+}
+function moodCard(text) {
+  const words = String(text || "").split(/[,·、]|\s및\s/).map((x) => x.trim()).filter(Boolean);
+  return `<div class="lt-card"><div class="k">무드</div><div class="mood-tags">${words.map((w) => `<span>${esc(w)}</span>`).join("")}</div></div>`;
+}
+/** 이미지에서 주요 색 뽑기: 64px로 줄여 색을 묶고, 많이 쓰인 순서로 서로 다른 색 5개 */
+function paletteFromImage(src) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const W = 64, H = Math.max(1, Math.round((64 * img.height) / img.width));
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.drawImage(img, 0, 0, W, H);
+      const d = x.getImageData(0, 0, W, H).data;
+      const bins = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) continue;
+        const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+        const b = bins.get(k) || [0, 0, 0, 0];
+        b[0] += d[i]; b[1] += d[i + 1]; b[2] += d[i + 2]; b[3]++;
+        bins.set(k, b);
+      }
+      const cols = [...bins.values()].map((b) => [b[0] / b[3], b[1] / b[3], b[2] / b[3], b[3]]).sort((p, q) => q[3] - p[3]);
+      const pick = [];
+      for (const col of cols) {
+        if (pick.every((p) => Math.hypot(p[0] - col[0], p[1] - col[1], p[2] - col[2]) > 48)) pick.push(col);
+        if (pick.length === 5) break;
+      }
+      res(pick.map((p) => "#" + p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()));
+    };
+    img.onerror = () => res([]);
+    img.src = src;
+  });
+}
+async function fillPalette(r) {
+  const ref = r._ref || {};
+  let src = "";
+  if (ref.image && ref.image.image) src = `data:${ref.image.mime || "image/jpeg"};base64,${ref.image.image}`;
+  else if (S.kw.mode === "image" && S.kw.file && !r._sample) src = URL.createObjectURL(S.kw.file);
+  if (!src) return;
+  const hexes = await paletteFromImage(src);
+  const wrap = document.querySelector("#kw-result-body .color-card .sw-wrap");
+  if (wrap && hexes.length) {
+    wrap.innerHTML = swatches(hexes);
+    wrap.closest(".color-card").querySelector(".k").textContent = "컬러 · 레퍼런스에서 뽑은 색";
+  }
+}
+document.addEventListener("click", (e) => {
+  const sw = e.target.closest(".sw[data-hex]");
+  if (!sw) return;
+  navigator.clipboard?.writeText(sw.dataset.hex).then(() => toast(`${sw.dataset.hex} 복사했어요`), () => {});
+});

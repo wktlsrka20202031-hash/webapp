@@ -612,3 +612,20 @@ html.beta .tour-open{ margin-bottom:0; }
 html.beta h1.lt-title{ margin-bottom:12px; }
 /* 첫 화면 '이렇게 써요' 3단계도 빼기 — 각 화면의 사용법 안내가 대신한다 */
 html.beta .home-a .ha-sub, html.beta .home-a .ha-steps{ display:none; }
+
+/* ═════════ 베타: 분석 결과 팔레트 — 컬러는 색 칩, 무드는 태그 ═════════ */
+html.beta .lt-grid{ grid-template-columns:repeat(4, 1fr); }
+html.beta .lt-card.wide-2{ grid-column:span 2; }
+html.beta .lt-grid .lt-card{ border:1px solid var(--line); box-shadow:none; }
+.sw-row{ display:flex; gap:10px; flex-wrap:wrap; margin:2px 0 12px; }
+.sw{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:0; border:0; background:none; cursor:pointer; font:inherit; }
+.sw-dot{ width:48px; height:48px; border-radius:12px; background:var(--c); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); transition:transform .15s ease; }
+.sw:hover .sw-dot{ transform:translateY(-2px); }
+.sw-hex{ font-size:12px; font-weight:600; color:#85878C; letter-spacing:.02em; }
+.sw:focus-visible{ outline:none; } .sw:focus-visible .sw-dot{ box-shadow:0 0 0 2px #fff, 0 0 0 4px #00A866; }
+html.beta .sw-text{ font-size:15px; font-weight:500; color:#57595B; }
+.mood-tags{ display:flex; flex-wrap:wrap; gap:6px; }
+.mood-tags span{ padding:6px 12px; border-radius:999px; background:#E3F8ED; color:#008552; font-size:15px; font-weight:600; }
+@media (max-width:1024px){ html.beta .lt-grid{ grid-template-columns:1fr 1fr; } }
+@media (max-width:720px){ html.beta .lt-grid{ grid-template-columns:1fr; } html.beta .lt-card.wide-2{ grid-column:auto; } }
+html.beta .lt-grid .lt-card.wide{ grid-column:span 2; } @media (max-width:720px){ html.beta .lt-grid .lt-card.wide{ grid-column:auto; } }
