@@ -967,3 +967,6 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 
 /* 화면 맨 아래 안내 문구(크롤링 금지·Gemini 사용) 숨김 */
 html.beta .lt-footer{ display:none !important; }
+
+/* 오른쪽 참고한 레퍼런스 창: 위는 연한 초록, 아래로 갈수록 흰빛 (사이트 초록 톤) */
+html.beta .cp-aside-in{ background:linear-gradient(170deg, #EAF7EF 0%, #F1F7F4 45%, #F9FAFB 100%) !important; }
