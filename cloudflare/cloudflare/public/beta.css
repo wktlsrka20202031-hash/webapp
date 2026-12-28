@@ -890,3 +890,7 @@ html.beta.jp .lt-card .v, html.beta.jp .ad-meta .ad-title{ color:#191F28; }
 html.beta.jp p, html.beta.jp .lt-card .v{ font-size:17px; }
 html.beta.jp .top-tools a, html.beta.jp .top-tools .top-soon{ font-size:15px !important; font-weight:600 !important; color:#6B7684 !important; }
 html.beta.jp .top-tools a[aria-current=page]{ color:#191F28 !important; font-weight:700 !important; }
+
+/* 레퍼런스 칸·글자 수 표시 숨김 (카피는 그대로 레퍼런스 구성에 맞춰 써요) */
+html.beta .ref-slots, html.beta .cp-aside-slots{ display:none !important; }
+@media (min-width:1300px){ html.beta .cp-split .ref-used{ display:none; } } /* 넓은 화면은 오른쪽에 이미지가 있으니 위 상자는 뺀다 */
