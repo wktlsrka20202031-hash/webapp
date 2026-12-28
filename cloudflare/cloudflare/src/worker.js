@@ -226,6 +226,12 @@ async function historyTable(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS history (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT, sub TEXT, thumb TEXT, data TEXT, created INTEGER, updated INTEGER)"),
     db.prepare("CREATE INDEX IF NOT EXISTS history_updated ON history (updated)"),
   ]);
+  // 목록 카드용 미리보기(카피 제목 몇 개·사는 이유 한 줄). 예전 표에는 칸이 없어서 한 번 더한다
+  try {
+    await db.prepare("ALTER TABLE history ADD COLUMN peek TEXT").run();
+  } catch {
+    /* 이미 있음 */
+  }
   historyReady = true;
 }
 async function history(request, env, url) {
@@ -248,7 +254,7 @@ async function history(request, env, url) {
       where.push("(title || ' ' || IFNULL(sub, '')) LIKE ? ESCAPE '\\'");
       args.push("%" + w.replace(/[\\%_]/g, (c) => "\\" + c) + "%");
     }
-    const q = db.prepare(`SELECT id, kind, title, sub, thumb, created, updated FROM history WHERE ${where.join(" AND ")} ORDER BY updated DESC LIMIT 60`).bind(...args);
+    const q = db.prepare(`SELECT id, kind, title, sub, thumb, peek, created, updated FROM history WHERE ${where.join(" AND ")} ORDER BY updated DESC LIMIT 60`).bind(...args);
     const { results } = await q.all();
     return json({ items: results || [] }, 200, { "cache-control": "no-store" });
   }
@@ -266,10 +272,11 @@ async function history(request, env, url) {
     const rid = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || "")) ? b.id : crypto.randomUUID().replace(/-/g, "");
     const data = typeof b.data === "string" ? b.data : JSON.stringify(b.data || {});
     const thumb = String(b.thumb || "").startsWith("data:image/") && String(b.thumb).length < 120_000 ? b.thumb : "";
+    const peek = typeof b.peek === "string" && b.peek.length <= 2000 ? b.peek : "";
     await db.batch([
       db
-        .prepare("INSERT INTO history (id, kind, title, sub, thumb, data, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, sub = excluded.sub, thumb = excluded.thumb, data = excluded.data, updated = excluded.updated")
-        .bind(rid, kind, String(b.title || "").slice(0, 120), String(b.sub || "").slice(0, 200), thumb, data, now, now),
+        .prepare("INSERT INTO history (id, kind, title, sub, thumb, data, created, updated, peek) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, sub = excluded.sub, thumb = excluded.thumb, data = excluded.data, updated = excluded.updated, peek = excluded.peek")
+        .bind(rid, kind, String(b.title || "").slice(0, 120), String(b.sub || "").slice(0, 200), thumb, data, now, now, peek),
       db.prepare("DELETE FROM history WHERE updated < ?").bind(now - KEEP_MS),
     ]);
     return json({ ok: true, id: rid });

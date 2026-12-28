@@ -811,3 +811,31 @@ html.beta .ad-meta .pill.first::before{ content:"★ "; }
 }
 html.beta .ref-zoom{ position:fixed; inset:0; z-index:200; background:rgba(17,17,17,.72); display:flex; align-items:center; justify-content:center; padding:32px; cursor:zoom-out; }
 html.beta .ref-zoom img{ max-width:min(92vw, 900px); max-height:90vh; object-fit:contain; border-radius:12px; background:#fff; }
+
+/* 카피 기록: 가게 카드처럼 (제목·시간 / 레퍼런스+카피 미리보기 줄 / 사는 이유 한 줄) */
+html.beta .history .hist-item.hc-card{ position:relative; display:block; border:0; border-bottom:1px solid var(--line); padding:4px 0; }
+html.beta .history .hc-card .hist-open{ display:flex; flex-direction:column; align-items:stretch; gap:0; width:100%; padding:20px 4px; border-radius:12px; }
+html.beta .history .hc-card.active{ box-shadow:none; background:none; }
+html.beta .history .hc-card.active .hist-open{ background:#F2FBF7; }
+html.beta .hc-head{ display:flex; align-items:baseline; gap:8px; padding-right:72px; min-width:0; }
+html.beta .hc-title{ font-size:19px; font-weight:700; color:#1B1D1F; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.beta .hc-cat{ flex:0 0 auto; font-size:14px; color:#8A8D91; }
+html.beta .hc-meta{ margin-top:4px; font-size:14px; color:#8A8D91; }
+html.beta .hc-row{ display:flex; gap:6px; margin-top:14px; overflow-x:auto; scrollbar-width:none; }
+html.beta .hc-row::-webkit-scrollbar{ display:none; }
+html.beta .hc-tile{ position:relative; flex:0 0 auto; width:136px; height:104px; border-radius:10px; overflow:hidden; background:#F2F3F5; }
+html.beta .hc-tile:first-child{ border-radius:12px 10px 10px 12px; }
+html.beta .hc-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+html.beta .hc-copy{ display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px; text-align:center; }
+html.beta .hc-copy b{ font-size:15px; line-height:1.35; color:#1B1D1F; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all; }
+html.beta .hc-copy small{ font-size:12.5px; color:#8A8D91; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.beta .hc-copy.pick{ background:#E3F8ED; }
+html.beta .hc-star{ position:absolute; top:6px; left:8px; font-style:normal; font-size:12px; color:#008552; }
+html.beta .hc-intro{ display:block; margin-top:10px; padding:10px 14px; border-radius:10px; background:#F7F8FA; font-size:15px; color:#323438; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.beta .hc-intro b{ margin-right:8px; font-weight:700; color:#1B1D1F; }
+html.beta .history .hc-card .hist-del{ position:absolute; top:22px; right:4px; }
+@media (max-width:720px){ html.beta .hc-tile{ width:112px; height:88px; } html.beta .hc-title{ font-size:17px; } }
+html.beta .history .hist-item.hc-card, html.beta .history .hc-card .hist-open{ min-width:0; max-width:100%; box-sizing:border-box; }
+html.beta .history .hc-card .hist-open{ overflow:hidden; }
+html.beta .hc-row, html.beta .hc-intro{ min-width:0; max-width:100%; box-sizing:border-box; }
+html.beta .hc-copy.pick{ padding-top:18px; }

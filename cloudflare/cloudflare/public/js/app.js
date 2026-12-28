@@ -1632,9 +1632,18 @@ async function saveCopyHistory() {
     refImage: refPart ? await smallThumb(refPart, 900) : "",
     refName: S.cp.refUpload && S.cp.refUpload.name ? S.cp.refUpload.name : "",
   };
+  // 목록 카드에 보여 줄 미리보기: 카피 제목들(먼저 테스트 표시) + 사는 이유 첫 문장
+  const pickSet = new Set((p2.picks || []).map((x) => x.appeal));
+  const ins = String((p2.material && p2.material.insight) || "");
+  const peek = JSON.stringify({
+    copies: p2.copies.slice(0, 6).map((c) => ({ t: String(c.main_title || "").slice(0, 40), a: String(c.appeal || "").slice(0, 30), pick: pickSet.has(c.appeal) })),
+    insight: ((ins.match(/^.*?[.!?](?=\s|$)/) || [ins])[0] || "").trim().slice(0, 140),
+    ref: !!p2.refUsed,
+  });
   const id = await postHistory({
     id: p2.historyId,
     kind: "copy",
+    peek,
     title: [p2.brand, p2.product].filter(Boolean).join(" ") || "카피 기획",
     sub: `카피 ${p2.copies.length}세트` + (p2.refUsed ? " · 레퍼런스 구조 반영" : ""),
     thumb,
@@ -1684,6 +1693,12 @@ async function loadHistory(kind) {
     return;
   }
   const list = BETA ? H.items.slice(0, H.shown) : H.items;
+  if (BETA && kind === "copy") {
+    el.innerHTML = list.map((it) => copyHistCard(it)).join("");
+    const rest = H.items.length - list.length;
+    if (rest > 0) el.insertAdjacentHTML("beforeend", `<button type="button" class="hist-more" data-hist-more="${kind}">더보기 (${rest}개 더)</button>`);
+    return;
+  }
   el.innerHTML = list
     .map(
       (it) => `<div class="hist-item${it.id === openHistId ? " active" : ""}" data-id="${esc(it.id)}">
@@ -1698,6 +1713,30 @@ async function loadHistory(kind) {
     .join("");
   const rest = H.items.length - list.length;
   if (rest > 0) el.insertAdjacentHTML("beforeend", `<button type="button" class="hist-more" data-hist-more="${kind}">더보기 (${rest}개 더)</button>`);
+}
+
+/** 카피 기록 카드: 제목·시간 / 레퍼런스+카피 미리보기 줄 / 사는 이유 한 줄 */
+function copyHistCard(it) {
+  let pk = {};
+  try {
+    pk = JSON.parse(it.peek || "{}") || {};
+  } catch {
+    pk = {};
+  }
+  const cps = Array.isArray(pk.copies) ? pk.copies : [];
+  const n = (String(it.sub || "").match(/카피 (\d+)/) || [])[1] || (cps.length ? String(cps.length) : "");
+  let row = "";
+  if (it.thumb) row += `<span class="hc-tile hc-img"><img src="${esc(it.thumb)}" alt=""></span>`;
+  for (const c of cps) row += `<span class="hc-tile hc-copy${c.pick ? " pick" : ""}">${c.pick ? '<i class="hc-star">★</i>' : ""}<b>${esc(c.t)}</b><small>${esc(c.a)}</small></span>`;
+  return `<div class="hist-item hc-card${it.id === openHistId ? " active" : ""}" data-id="${esc(it.id)}">
+    <button type="button" class="hist-open" data-hist-open="${esc(it.id)}" data-kind="copy">
+      <span class="hc-head"><b class="hc-title">${esc(it.title || "")}</b>${pk.ref ? '<span class="hc-cat">레퍼런스 반영</span>' : ""}</span>
+      <span class="hc-meta">${timeAgo(it.updated)}${n ? ` · 카피 ${n}개` : ""}</span>
+      ${row ? `<span class="hc-row">${row}</span>` : ""}
+      ${pk.insight ? `<span class="hc-intro"><b>사는 이유</b>${esc(pk.insight)}</span>` : ""}
+    </button>
+    <button type="button" class="hist-del" data-hist-del="${esc(it.id)}" data-kind="copy" aria-label="이 기록 지우기">지우기</button>
+  </div>`;
 }
 
 // 기록 검색: 입력을 멈추면 0.3초 뒤에 찾는다
