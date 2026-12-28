@@ -969,4 +969,18 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 html.beta .lt-footer{ display:none !important; }
 
 /* 한 줄 요약: 위는 연한 초록, 아래로 갈수록 옅어지게 (아래 끝은 아주 연한 초록에서 멈춤) */
-html.beta .lt-summary{ background:linear-gradient(160deg, #D3F0DF 0%, #E6F6EC 45%, #F5FAF7 100%); }
+html.beta .lt-summary{ background:linear-gradient(150deg, #B7E9CD 0%, #D6F2E2 50%, #EFF9F3 100%); }
+
+/* 모서리 둥글기 3단계로 통일: 큰 상자 20px · 안쪽 상자 14px · 버튼·입력칸·태그 8px */
+html.beta :is(section.card, .ha-card, .lt-summary, .lt-card, .ad-copy, .prog, .cp-aside-in, .tour-box){ border-radius:20px !important; }
+html.beta :is(.ad-preview, .drop, .seg, details.exp, .cp-aside-in img){ border-radius:14px !important; }
+html.beta :is(input, textarea, .btn-primary, .btn-ghost, .helper-bar, .pill.hook, .ad-title){ border-radius:8px; }
+html.beta .ha-card .ha-vis{ border-radius:20px 20px 0 0; }
+
+/* 카피 화면: 카피 카드만 상자, 접힌 줄(다른 버전·제품 분석·사용한 AI)은 테두리 없이 구분선만 */
+html.beta #cp-copies details.exp, html.beta #cp-usage details.exp, html.beta #view-copy[data-cptab] #cp-material .insight{ border:0 !important; border-top:1px solid #E8E9EB !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+html.beta #cp-copies details.exp{ margin-top:4px; }
+html.beta #cp-copies details.exp > summary, html.beta #cp-usage details.exp > summary{ padding-left:4px; padding-right:4px; }
+html.beta #view-copy[data-cptab] #cp-material .ins-more{ padding-left:4px; padding-right:4px; }
+html.beta #cp-usage .gap-24{ height:0; }
+html.beta .ha-card{ overflow:hidden; } html.beta .ha-card .hero-tile{ border-radius:0; }
