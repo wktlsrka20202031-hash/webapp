@@ -1483,7 +1483,19 @@ function renderCopies() {
     head.textContent = `${i + 1}. ${c.appeal}`;
     sec.appendChild(head);
     const pick = picks.find((p) => p.appeal === c.appeal) || null;
-    sec.appendChild(copyCard(c, { pick }));
+    const main = copyCard(c, { pick });
+    if (BETA) {
+      // 제목(소구점)을 카드 안 왼쪽 위로: 굵은 제목 + 회색 소구 방식, 오른쪽 위에 ★ 먼저 테스트
+      const meta = main.querySelector(".ad-meta");
+      if (meta) {
+        const t = document.createElement("b");
+        t.className = "ad-title";
+        t.textContent = head.textContent;
+        meta.prepend(t);
+        head.hidden = true;
+      }
+    }
+    sec.appendChild(main);
     if (c.alts && c.alts.length) {
       const d = document.createElement("details");
       d.className = "exp";

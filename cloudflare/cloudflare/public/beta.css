@@ -811,3 +811,13 @@ html.beta .ad-meta .pill.first::before{ content:"★ "; }
 }
 html.beta .ref-zoom{ position:fixed; inset:0; z-index:200; background:rgba(17,17,17,.72); display:flex; align-items:center; justify-content:center; padding:32px; cursor:zoom-out; }
 html.beta .ref-zoom img{ max-width:min(92vw, 900px); max-height:90vh; object-fit:contain; border-radius:12px; background:#fff; }
+
+/* 카피 카드 머리: 왼쪽 위 굵은 제목 + 회색 소구 방식 / 오른쪽 위 ★ 먼저 테스트 (가게 카드처럼) */
+html.beta .ad-meta{ align-items:baseline; gap:4px 10px; margin-bottom:16px; }
+html.beta .ad-meta .ad-title{ order:0; font-size:21px; font-weight:700; line-height:1.4; color:#1B1D1F; }
+html.beta .ad-meta .pill.hook{ font-size:16px; font-weight:500; color:#8A8D91; }
+html.beta .ad-meta .pill.first{ font-size:17px; font-weight:700; color:#1B1D1F; }
+html.beta .ad-meta .pill.first::before{ content:"★"; color:#FF6B00; margin-right:4px; font-size:18px; }
+html.beta .ad-meta .pill.warn{ align-self:center; }
+/* 글자 수 비교 줄은 숨김 */
+html.beta .ad-copy .len-row{ display:none; }
