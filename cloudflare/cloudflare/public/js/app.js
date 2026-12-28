@@ -332,8 +332,9 @@ function chip(label, url, angle, broad) {
   );
 }
 
-function searchCard(kind, title, desc, groups, urlFn) {
+function searchCard(kind, title, desc, groups, urlFn, mapLabel) {
   if (BETA) {
+    const ml = mapLabel || ((x) => x);
     // 베타: 분류(색감·무드…)별로 묶고, 칩은 옆으로 나란히
     const body = groups
       .map(([angle, kws]) => {
@@ -342,7 +343,8 @@ function searchCard(kind, title, desc, groups, urlFn) {
         const cs = kws
           .flatMap((kw) => {
             const out = [];
-            if (!seen.has(kw.label)) seen.add(kw.label), out.push(chip(kw.label, urlFn(kw.label), angle, null));
+            const lb = ml(kw.label);
+            if (!seen.has(lb)) seen.add(lb), out.push(chip(lb, urlFn(lb), angle, null));
             const core = kind === "meta" && kw.label.split(/\s+/).length >= 2 ? E.coreWord(kw) : "";
             if (core && !seen.has(core)) seen.add(core), out.push(chip(core, urlFn(core), angle, null));
             return out;
@@ -396,27 +398,69 @@ function renderKwResult() {
     `<div class="lt-grid">${cards.join("")}</div>`;
   if (BETA) fillPalette(r);
 
+  renderKwKeywords(r);
+}
+
+// 찾을 레퍼런스 종류: 광고 소재 / 상세페이지 / 기획전 (핀터레스트 검색어 끝말을 바꾼다. 메타 광고 라이브러리는 광고만 있어서 광고 소재일 때만)
+var REF_TYPES = [
+  ["ad", "광고 소재", ""],
+  ["detail", "상세페이지", "상세페이지"],
+  ["promo", "기획전", "기획전"],
+];
+function refType() {
+  try {
+    return localStorage.getItem("cpx-ref-type") || "ad";
+  } catch {
+    return "ad";
+  }
+}
+function typedLabel(label, type) {
+  const t = REF_TYPES.find((x) => x[0] === type);
+  if (!t || !t[2]) return label;
+  let base = label.trim();
+  for (let i = 0; i < 3; i++) base = base.replace(/\s*(광고\s*배너|배너\s*디자인|광고\s*디자인|광고|배너|디자인|포스터|소재)$/, "").trim();
+  return `${base || label} ${t[2]}`;
+}
+function renderKwKeywords(r) {
   const kwEl = $("kw-keywords");
-  kwEl.innerHTML =
-    '<div class="lt-kw-grid">' +
-    searchCard("pin", "Pinterest에서 검색", "색감·레이아웃·무드 같은 시각 스타일 기준 검색어입니다. 누르면 새 탭에서 검색 결과가 열립니다.", E.groupByAngle(r.keywords || [], E.PIN_ANGLE_ORDER), E.pinUrl) +
-    searchCard(
-      "meta",
-      "Meta 광고 라이브러리에서 검색",
-      "실제 광고 문구에 쓰이는 업종·프로모션 단어입니다. 국내 집행 광고 기준입니다. 결과가 적으면 옆의 'OO만 검색'을 눌러 핵심 단어 하나로 다시 찾아보세요.",
-      E.groupByAngle(r.metaKeywords || [], E.META_ANGLE_ORDER),
-      E.metaUrl,
-    ) +
-    "</div>";
-  const all = [...(r.keywords || []), ...(r.metaKeywords || [])].map((k) => k.label);
-  if (all.length) {
+  const type = BETA ? refType() : "ad";
+  const map = (l) => typedLabel(l, type);
+  const seg = BETA
+    ? `<div class="ref-type" role="radiogroup" aria-label="찾을 레퍼런스">${REF_TYPES.map(([k, n]) => `<button type="button" role="radio" data-reftype="${k}" aria-checked="${k === type}">${n}</button>`).join("")}</div>`
+    : "";
+  const pin = searchCard("pin", "Pinterest에서 검색", "색감·레이아웃·무드 같은 시각 스타일 기준 검색어입니다. 누르면 새 탭에서 검색 결과가 열립니다.", E.groupByAngle(r.keywords || [], E.PIN_ANGLE_ORDER), E.pinUrl, map);
+  const meta =
+    type === "ad"
+      ? searchCard(
+          "meta",
+          "Meta 광고 라이브러리에서 검색",
+          "실제 광고 문구에 쓰이는 업종·프로모션 단어입니다. 국내 집행 광고 기준입니다. 결과가 적으면 옆의 'OO만 검색'을 눌러 핵심 단어 하나로 다시 찾아보세요.",
+          E.groupByAngle(r.metaKeywords || [], E.META_ANGLE_ORDER),
+          E.metaUrl,
+        )
+      : '<p class="ref-type-note">Meta 광고 라이브러리에는 광고만 있어서, 광고 소재를 고르면 보여요.</p>';
+  kwEl.innerHTML = seg + '<div class="lt-kw-grid">' + pin + meta + "</div>";
+  const uniq = [...new Set([...(r.keywords || []).map((k) => map(k.label)), ...(type === "ad" ? (r.metaKeywords || []).map((k) => k.label) : [])])];
+  if (uniq.length) {
     const gap = document.createElement("div");
     gap.className = "gap-24";
     const lab = document.createElement("div");
     lab.className = "lt-label";
     lab.textContent = "키워드 전체 복사";
-    kwEl.append(gap, lab, copyBox(all.join(", ")));
+    kwEl.append(gap, lab, copyBox(uniq.join(", ")));
   }
+}
+if (BETA) {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-reftype]");
+    if (!b || !S.kw.result) return;
+    try {
+      localStorage.setItem("cpx-ref-type", b.dataset.reftype);
+    } catch {}
+    renderKwKeywords(S.kw.result);
+    const nb = document.querySelector(`[data-reftype="${b.dataset.reftype}"]`);
+    if (nb) nb.focus({ preventScroll: true });
+  });
 }
 
 function renderKwHistory() {
