@@ -2396,3 +2396,32 @@ if (BETA && $("cp-tabs")) {
     if (scrollY > top) window.scrollTo({ top, behavior: "smooth" });
   });
 }
+
+// 카피 결과: '이 제품을 사는 이유' 한 줄 + 자세히(누르면 사는 이유·제품 사실·소구점 펼침)
+if (BETA) {
+  const mat = $("cp-material");
+  const addToggle = () => {
+    const ins = mat.querySelector(".insight");
+    if (!ins || ins.querySelector(".ins-more")) return;
+    mat.classList.remove("open");
+    // 접혀 있을 때는 첫 문장만 (펼치면 전체)
+    const tx = ins.querySelector(".insight-text");
+    const full = tx ? tx.textContent : "";
+    const first = (full.match(/^.*?(?:[.!?。]|[요다][.!]?)(?=\s|$)/) || [full])[0].trim();
+    if (tx) tx.textContent = first;
+    ins.insertAdjacentHTML("afterbegin", '<span class="ins-label">💡 이 제품을 사는 이유</span>');
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ins-more";
+    b.textContent = "자세히";
+    b.setAttribute("aria-expanded", "false");
+    b.onclick = () => {
+      const open = mat.classList.toggle("open");
+      if (tx) tx.textContent = open ? full : first;
+      b.textContent = open ? "접기" : "자세히";
+      b.setAttribute("aria-expanded", String(open));
+    };
+    ins.appendChild(b);
+  };
+  new MutationObserver(addToggle).observe(mat, { childList: true });
+}
