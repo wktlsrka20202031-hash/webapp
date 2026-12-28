@@ -352,7 +352,7 @@ function searchCard(kind, title, desc, groups, urlFn) {
       })
       .join("");
     return (
-      `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+      `<div class="lt-kw-card kw-${kind}"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
       `<p class="lt-kw-desc">${esc(desc)}</p>${body}</div>`
     );
   }
@@ -366,7 +366,7 @@ function searchCard(kind, title, desc, groups, urlFn) {
     )
     .join("");
   return (
-    `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+    `<div class="lt-kw-card kw-${kind}"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
     `<p class="lt-kw-desc">${esc(desc)}</p><div class="lt-chips">${chips}</div></div>`
   );
 }
@@ -2217,7 +2217,7 @@ function progItems() {
   const h = location.hash;
   if (h === "#copy") {
     const p2 = S.p2;
-    if (S.cp.running || (p2.copies && !p2.sample)) {
+    if (S.cp.running || (p2.copies && (BETA || !p2.sample))) { // 베타: 예시 결과를 볼 때도 '완성됐어요'
       const st = p2.copies ? 3 : p2.material ? 2 : 0; // 자료를 읽으면 소구점까지 나온다
       const rows = [["상세페이지 읽기", "cp-status"], ["소구점 찾기", "cp-material"], ["카피 쓰기", "cp-copies"]].map(([t, go], i) => ({
         t,
@@ -2243,7 +2243,7 @@ function progItems() {
     };
   }
   if (h === "#keyword" || h.startsWith("#kw")) {
-    const r = S.kw.result && !S.kw.result._sample ? S.kw.result : null;
+    const r = S.kw.result && (BETA || !S.kw.result._sample) ? S.kw.result : null;
     if (S.kw.running || r) {
       return {
         title: r ? "완성됐어요" : "분석하는 중이에요",

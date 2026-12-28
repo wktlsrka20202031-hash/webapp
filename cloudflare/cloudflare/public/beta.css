@@ -967,3 +967,53 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 
 /* 화면 맨 아래 안내 문구(크롤링 금지·Gemini 사용) 숨김 */
 html.beta .lt-footer{ display:none !important; }
+
+/* 한 줄 요약: 위는 연한 초록, 아래로 갈수록 옅어지게 (아래 끝은 아주 연한 초록에서 멈춤) */
+html.beta .lt-summary{ background:linear-gradient(150deg, #B7E9CD 0%, #D6F2E2 50%, #EFF9F3 100%); }
+
+/* 모서리 둥글기 3단계로 통일: 큰 상자 20px · 안쪽 상자 14px · 버튼·입력칸·태그 8px */
+html.beta :is(section.card, .ha-card, .lt-summary, .lt-card, .ad-copy, .prog, .cp-aside-in, .tour-box){ border-radius:20px !important; }
+html.beta :is(.ad-preview, .drop, .seg, details.exp, .cp-aside-in img){ border-radius:14px !important; }
+html.beta :is(input, textarea, .btn-primary, .btn-ghost, .helper-bar, .pill.hook, .ad-title){ border-radius:8px; }
+html.beta .ha-card .ha-vis{ border-radius:20px 20px 0 0; }
+
+/* 카피 화면: 카피 카드만 상자, 접힌 줄(다른 버전·제품 분석·사용한 AI)은 테두리 없이 구분선만 */
+html.beta #cp-copies details.exp, html.beta #cp-usage details.exp, html.beta #view-copy[data-cptab] #cp-material .insight{ border:0 !important; border-top:1px solid #E8E9EB !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+html.beta #cp-copies details.exp{ margin-top:4px; }
+html.beta #cp-copies details.exp > summary, html.beta #cp-usage details.exp > summary{ padding-left:4px; padding-right:4px; }
+html.beta #view-copy[data-cptab] #cp-material .ins-more{ padding-left:4px; padding-right:4px; }
+html.beta #cp-usage .gap-24{ height:0; }
+html.beta .ha-card{ overflow:hidden; } html.beta .ha-card .hero-tile{ border-radius:0; }
+
+/* 검색 키워드: Pinterest | Meta 를 가로로 나란히, 각각 한 덩어리 상자 */
+/* 위아래로 쌓기 */
+html.beta #kw-keywords .lt-kw-grid{ display:flex !important; flex-direction:column !important; gap:16px !important; }
+html.beta #kw-keywords .lt-kw-card{ background:#fff !important; border:1px solid #E8E9EB !important; border-radius:20px !important; padding:0 !important; overflow:hidden; box-shadow:none !important; }
+html.beta #kw-keywords .lt-kw-head{ display:flex; align-items:center; gap:10px; margin:0 !important; padding:18px 22px; border-bottom:1px solid #E8E9EB; background:#F9FAFB; }
+html.beta #kw-keywords .lt-kw-head h3{ margin:0; font-size:18px; font-weight:700; color:#191F28; }
+html.beta #kw-keywords .lt-kw-head .badge{ width:28px; height:28px; border-radius:8px; font-size:15px; }
+html.beta #kw-keywords .kw-grp{ display:block !important; padding:14px 22px !important; border:0 !important; }
+html.beta #kw-keywords .kw-grp + .kw-grp{ border-top:1px solid #F2F4F6 !important; }
+html.beta #kw-keywords .kw-grp-t{ display:block !important; width:auto !important; margin:0 0 8px !important; font-size:13px; font-weight:600; color:#6B7684; }
+html.beta #kw-keywords .lt-chips{ gap:6px !important; }
+html.beta #kw-keywords .lt-chip{ font-size:15px; }
+html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:20px !important; }
+
+/* Pinterest / Meta 색으로 구분: 위쪽 색 띠 + 연한 색 머리 + 키워드 화살표 색 */
+html.beta #kw-keywords .lt-kw-card.kw-pin{ border-top:4px solid #E60023 !important; }
+html.beta #kw-keywords .lt-kw-card.kw-meta{ border-top:4px solid #0866FF !important; }
+html.beta #kw-keywords .kw-pin .lt-kw-head{ background:#FFF1F2; border-bottom-color:#FBE0E3; }
+html.beta #kw-keywords .kw-meta .lt-kw-head{ background:#EEF4FF; border-bottom-color:#DCE7FB; }
+html.beta #kw-keywords .kw-pin .lt-kw-head h3{ color:#B8001C; }
+html.beta #kw-keywords .kw-meta .lt-kw-head h3{ color:#0550CC; }
+html.beta #kw-keywords .kw-pin .lt-chip .arr{ color:#E60023; }
+html.beta #kw-keywords .kw-meta .lt-chip .arr{ color:#0866FF; }
+html.beta #kw-keywords .kw-pin .lt-chip:hover{ border-color:#F5A3AE; background:#FFF7F8; }
+html.beta #kw-keywords .kw-meta .lt-chip:hover{ border-color:#9DBEF8; background:#F5F9FF; }
+
+/* 묶음 이름은 왼쪽, 키워드는 오른쪽 한 줄 (휴대폰은 이름 위·키워드 아래) */
+@media (min-width:721px){
+  html.beta #kw-keywords .kw-grp{ display:grid !important; grid-template-columns:96px 1fr; align-items:center; column-gap:16px; padding:10px 22px !important; }
+  html.beta #kw-keywords .kw-grp-t{ margin:0 !important; font-size:14px; line-height:1.4; }
+  html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:14px !important; }
+}
