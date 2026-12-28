@@ -1591,13 +1591,7 @@ function renderCopies() {
       `<div class="cp-aside-in"><b>참고한 레퍼런스</b><img src="${rs.img}" alt="참고한 레퍼런스 이미지">` +
       (p2.refSlots && p2.refSlots.length
         ? BETA
-          ? (() => {
-              // 접힌 '칸 구성 N개' 한 줄, 펼치면 '소제목 · 메인 타이틀 · 말풍선 2 …' (같은 칸은 개수로 묶음)
-              const cnt = new Map();
-              for (const x of p2.refSlots) cnt.set(x.role, (cnt.get(x.role) || 0) + 1);
-              const line = [...cnt].map(([r, n]) => `<span>${n > 1 ? `${esc(r)} ${n}` : esc(r)}</span>`).join(" · ");
-              return `<details class="cp-aside-fold"><summary>칸 구성 ${p2.refSlots.length}개</summary><p>${line}</p></details>`;
-            })()
+          ? `<details class="cp-aside-fold"><summary>칸 구성 ${p2.refSlots.length}개</summary><ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol></details>` // 접어 두고, 펼치면 원래 목록
           : `<ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol>`
         : "") +
       "</div>";

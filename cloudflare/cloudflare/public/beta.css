@@ -963,3 +963,4 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
   html.beta .cp-aside-fold p{ margin:8px 2px 0; font-size:15px; line-height:1.6; color:#191F28; word-break:keep-all; }
 }
 @media (min-width:1300px){ html.beta .cp-aside-fold p span{ white-space:nowrap; } }
+@media (min-width:1300px){ html.beta .cp-aside-fold .cp-aside-slots{ margin:8px 0 0; } }
