@@ -967,3 +967,6 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 
 /* 화면 맨 아래 안내 문구(크롤링 금지·Gemini 사용) 숨김 */
 html.beta .lt-footer{ display:none !important; }
+
+/* 한 줄 요약: 위는 연한 초록, 아래로 갈수록 옅어지게 (아래 끝은 아주 연한 초록에서 멈춤) */
+html.beta .lt-summary{ background:linear-gradient(160deg, #D3F0DF 0%, #E6F6EC 45%, #F5FAF7 100%); }
