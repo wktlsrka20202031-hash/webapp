@@ -857,3 +857,36 @@ html.beta main.working .demo-line{ display:none; }
   html.beta .top-tools a[aria-current=page]{ font-weight:700; color:#1B1D1F; }
   html.beta .top-tools a[aria-current=page]::after{ display:none; }
 }
+
+/* 분석 결과 글: 두 줄 이상이면 줄 길이를 비슷하게, 낱말 중간에서는 안 끊기게 */
+html.beta .lt-summary .v, html.beta .lt-card .v, html.beta .mood-tags span{ text-wrap:balance; word-break:keep-all; overflow-wrap:break-word; }
+html.beta .mood-tags span{ max-width:100%; box-sizing:border-box; }
+html.beta .mood-tags span{ flex:0 0 auto; }
+
+/* 분석 결과: 연한 덩어리(타일)로 묶기 · 요약은 연한 초록 · 무드도 다른 칸과 같은 글 */
+html.beta .lt-summary{ background:#EAF8F0; color:#1B1D1F; padding:32px 36px; border-radius:20px; margin-bottom:10px; gap:10px; }
+html.beta .lt-summary .k{ color:#008552; letter-spacing:.06em; }
+html.beta .lt-summary .v{ color:#1B1D1F; font-size:26px; }
+html.beta .lt-grid{ gap:10px; }
+html.beta .lt-grid .lt-card{ background:#F7F8FA; border:0; border-radius:20px; padding:24px 26px; }
+html.beta .lt-grid .lt-card .k{ color:#8A8D91; font-weight:600; letter-spacing:0; margin-bottom:12px; }
+html.beta .lt-grid .lt-card .v{ color:#1B1D1F; font-weight:600; line-height:1.55; }
+html.beta .lt-grid .color-card .sw-text{ margin-top:14px; font-size:17px; font-weight:500; color:#323438; }
+@media (max-width:720px){ html.beta .lt-summary{ padding:24px; } html.beta .lt-summary .v{ font-size:21px; } html.beta .lt-grid .lt-card{ padding:20px 22px; } }
+html.beta .mood-card .v + .v{ margin-top:6px; }
+/* 타일은 흰색 + 연한 테두리 */
+html.beta .lt-grid .lt-card{ background:#fff; border:1px solid #E8E9EB; }
+html.beta .lt-summary .k{ text-transform:none; letter-spacing:0; }
+
+
+/* toss.tech에 맞춤: 자간 0, 제목 행간 1.35, 본문 1.6, 글자색, 본문 17px, 메뉴 15px */
+html.beta.jp{ --ink:#191F28 !important; --ink-2:#4E5968 !important; --ink-3:#6B7684 !important; --ink-faint:#8B95A1 !important; }
+html.beta.jp, html.beta.jp *{ letter-spacing:0 !important; }
+html.beta.jp body{ color:#191F28; }
+html.beta.jp :is(p, li, .lt-card .v, .insight-text, .small-note, .tour-text, .ad-sub){ line-height:1.6 !important; }
+html.beta.jp :is(h1, h2, h3, .ha-title, .lt-title, .lt-section h2, .lt-summary .v){ line-height:1.35 !important; color:#191F28; }
+html.beta.jp :is(.lt-card .k, .hc-meta, .ad-meta .pill.hook, .hist-time, .cap){ color:#6B7684 !important; }
+html.beta.jp .lt-card .v, html.beta.jp .ad-meta .ad-title{ color:#191F28; }
+html.beta.jp p, html.beta.jp .lt-card .v{ font-size:17px; }
+html.beta.jp .top-tools a, html.beta.jp .top-tools .top-soon{ font-size:15px !important; font-weight:600 !important; color:#6B7684 !important; }
+html.beta.jp .top-tools a[aria-current=page]{ color:#191F28 !important; font-weight:700 !important; }
