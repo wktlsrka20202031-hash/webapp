@@ -1493,6 +1493,20 @@ function renderCopies() {
         t.textContent = head.textContent;
         meta.prepend(t);
         head.hidden = true;
+        // 먼저 테스트하는 이유: 평소엔 숨기고, '먼저 테스트'에 마우스를 올리거나 누르면 도움말처럼
+        const first = meta.querySelector(".pill.first");
+        const why = main.querySelector(".pick-why");
+        if (first && why) {
+          const tip = document.createElement("span");
+          tip.className = "pick-tip";
+          tip.setAttribute("role", "tooltip");
+          tip.id = `pick-tip-${i}`;
+          tip.textContent = why.textContent.replace(/^먼저 테스트하는 이유\s*/, "");
+          first.tabIndex = 0;
+          first.setAttribute("aria-describedby", tip.id);
+          first.appendChild(tip);
+          why.remove();
+        }
       }
     }
     sec.appendChild(main);
@@ -1527,7 +1541,7 @@ function renderCopies() {
   const gap = document.createElement("div");
   gap.className = "gap-16";
   const dl = document.createElement("button");
-  dl.className = "btn-ghost";
+  dl.className = "btn-ghost cp-csv";
   dl.textContent = "엑셀(CSV)로 받기 — 대안 포함";
   dl.onclick = () => {
     const blob = new Blob([E.copiesToCsv(copies, picks)], { type: "text/csv;charset=utf-8" });
