@@ -392,7 +392,7 @@ function renderKwResult() {
     : [resultCard("업종", a.industry || ""), resultCard("무드", a.mood || ""), resultCard("컬러", a.colorPalette || ""), resultCard("레이아웃", a.layout || "")];
   if (a.copyStyle) cards.push(resultCard("카피 · 타이포", a.copyStyle, true));
   $("kw-result-body").innerHTML =
-    `<div class="lt-summary"><span class="k">Analysis Summary</span><span class="v">${esc(r.summary || "")}</span></div>` +
+    `<div class="lt-summary"><span class="k">${BETA ? "한 줄 요약" : "Analysis Summary"}</span><span class="v">${esc(r.summary || "")}</span></div>` +
     `<div class="lt-grid">${cards.join("")}</div>`;
   if (BETA) fillPalette(r);
 
