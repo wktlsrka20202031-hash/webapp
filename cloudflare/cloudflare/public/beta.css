@@ -874,3 +874,5 @@ html.beta .lt-grid .lt-card .v{ color:#1B1D1F; font-weight:600; line-height:1.55
 html.beta .lt-grid .color-card .sw-text{ margin-top:14px; font-size:17px; font-weight:500; color:#323438; }
 @media (max-width:720px){ html.beta .lt-summary{ padding:24px; } html.beta .lt-summary .v{ font-size:21px; } html.beta .lt-grid .lt-card{ padding:20px 22px; } }
 html.beta .mood-card .v + .v{ margin-top:6px; }
+/* 타일은 흰색 + 연한 테두리 */
+html.beta .lt-grid .lt-card{ background:#fff; border:1px solid #E8E9EB; }
