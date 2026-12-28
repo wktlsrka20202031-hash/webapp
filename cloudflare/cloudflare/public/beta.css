@@ -929,3 +929,7 @@ html.beta .ad-meta .pill.warn, html.beta .ad-copy .warn-line{ display:none; }
 
 /* 예시 결과는 첫 화면에서만 연다: 화면 안의 '예시 결과 먼저 보기'와 '예시 결과예요 · 직접 해보기' 상자 숨김 */
 html.beta #view-keyword .demo-line, html.beta #view-copy .demo-line, html.beta .sample-note{ display:none !important; }
+
+/* 보조 창(왼쪽 진행 상황, 오른쪽 참고한 레퍼런스)은 테두리 없는 연회색 · 본문은 흰색 · 사용법 창은 흰색 그대로 */
+html.beta .prog, html.beta #prog{ background:#F9FAFB !important; border:0 !important; box-shadow:none !important; border-radius:20px !important; }
+html.beta .cp-aside-in{ background:#F9FAFB !important; border:0 !important; box-shadow:none !important; border-radius:20px !important; }
