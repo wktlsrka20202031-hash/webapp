@@ -837,3 +837,7 @@ html.beta .ad-meta{ align-items:center; gap:6px; }
 html.beta .ad-meta .ad-title, html.beta .ad-meta .pill.hook{ display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; font-size:15px; font-weight:600; line-height:1; }
 html.beta .ad-meta .ad-title{ background:#E3F8ED; color:#008552; }
 html.beta .ad-meta .pill.hook{ background:#F2F3F5; color:#57595B; }
+
+/* 기록 보기 안내 상자 숨김 · 직접 진행 중이면 '예시 결과 먼저 보기' 숨김 (첫 화면은 그대로) */
+html.beta .hist-view{ display:none !important; }
+html.beta main.working .demo-line{ display:none; }
