@@ -352,7 +352,7 @@ function searchCard(kind, title, desc, groups, urlFn) {
       })
       .join("");
     return (
-      `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+      `<div class="lt-kw-card kw-${kind}"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
       `<p class="lt-kw-desc">${esc(desc)}</p>${body}</div>`
     );
   }
@@ -366,7 +366,7 @@ function searchCard(kind, title, desc, groups, urlFn) {
     )
     .join("");
   return (
-    `<div class="lt-kw-card"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
+    `<div class="lt-kw-card kw-${kind}"><div class="lt-kw-head"><span class="badge ${kind}">${kind === "pin" ? "P" : "M"}</span><h3>${esc(title)}</h3></div>` +
     `<p class="lt-kw-desc">${esc(desc)}</p><div class="lt-chips">${chips}</div></div>`
   );
 }

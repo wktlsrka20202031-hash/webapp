@@ -999,3 +999,15 @@ html.beta #kw-keywords .kw-grp-t{ display:block !important; width:auto !importan
 html.beta #kw-keywords .lt-chips{ gap:6px !important; }
 html.beta #kw-keywords .lt-chip{ font-size:15px; }
 html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:20px !important; }
+
+/* Pinterest / Meta 색으로 구분: 위쪽 색 띠 + 연한 색 머리 + 키워드 화살표 색 */
+html.beta #kw-keywords .lt-kw-card.kw-pin{ border-top:4px solid #E60023 !important; }
+html.beta #kw-keywords .lt-kw-card.kw-meta{ border-top:4px solid #0866FF !important; }
+html.beta #kw-keywords .kw-pin .lt-kw-head{ background:#FFF1F2; border-bottom-color:#FBE0E3; }
+html.beta #kw-keywords .kw-meta .lt-kw-head{ background:#EEF4FF; border-bottom-color:#DCE7FB; }
+html.beta #kw-keywords .kw-pin .lt-kw-head h3{ color:#B8001C; }
+html.beta #kw-keywords .kw-meta .lt-kw-head h3{ color:#0550CC; }
+html.beta #kw-keywords .kw-pin .lt-chip .arr{ color:#E60023; }
+html.beta #kw-keywords .kw-meta .lt-chip .arr{ color:#0866FF; }
+html.beta #kw-keywords .kw-pin .lt-chip:hover{ border-color:#F5A3AE; background:#FFF7F8; }
+html.beta #kw-keywords .kw-meta .lt-chip:hover{ border-color:#9DBEF8; background:#F5F9FF; }
