@@ -2425,3 +2425,21 @@ if (BETA) {
   };
   new MutationObserver(addToggle).observe(mat, { childList: true });
 }
+
+// 오른쪽 참고 레퍼런스 이미지를 누르면 화면 가운데 크게 (넓은 화면)
+if (BETA) {
+  document.addEventListener("click", (e) => {
+    const img = e.target.closest(".cp-aside-in img");
+    if (!img || !matchMedia("(min-width:1300px)").matches) return;
+    const z = document.createElement("div");
+    z.className = "ref-zoom";
+    z.setAttribute("role", "dialog");
+    z.setAttribute("aria-label", "참고한 레퍼런스 크게 보기");
+    z.innerHTML = `<img src="${img.src}" alt="참고한 레퍼런스 이미지">`;
+    const close = () => { z.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = (ev) => { if (ev.key === "Escape") close(); };
+    z.onclick = close;
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(z);
+  });
+}

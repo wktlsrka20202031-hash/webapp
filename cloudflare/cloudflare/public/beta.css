@@ -803,3 +803,11 @@ html.beta .ad-meta .pill.hook{ order:1; background:none; padding:0; font-size:15
 html.beta .ad-meta .pill.warn{ order:2; font-size:13px; padding:3px 8px; }
 html.beta .ad-meta .pill.first{ order:3; margin-left:auto; background:none; padding:0; font-size:14px; font-weight:700; color:#008552; }
 html.beta .ad-meta .pill.first::before{ content:"★ "; }
+/* 오른쪽 참고 레퍼런스: 여백을 꽉 채워 크게 + 누르면 화면 가운데 크게 보기 */
+@media (min-width:1300px){
+  html.beta .cp-aside, html.beta .cp-aside.big{ left:calc(50% + 440px + 20px); width:min(420px, calc((100vw - 880px) / 2 - 36px)); }
+  html.beta .cp-aside-in{ padding:10px; }
+  html.beta .cp-aside-in img{ max-height:calc(100vh - 280px); cursor:zoom-in; }
+}
+html.beta .ref-zoom{ position:fixed; inset:0; z-index:200; background:rgba(17,17,17,.72); display:flex; align-items:center; justify-content:center; padding:32px; cursor:zoom-out; }
+html.beta .ref-zoom img{ max-width:min(92vw, 900px); max-height:90vh; object-fit:contain; border-radius:12px; background:#fff; }
