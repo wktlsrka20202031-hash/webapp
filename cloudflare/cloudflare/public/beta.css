@@ -776,6 +776,21 @@ html.beta .cp-tabs{ margin-top:48px; }
 html.beta #view-copy[data-cptab] #cp-material > .gap-48:first-child, html.beta #view-copy[data-cptab] #cp-material > .lt-section:nth-child(2),
 html.beta #view-copy[data-cptab] #cp-copies > .gap-48:first-child, html.beta #view-copy[data-cptab] #cp-copies > .lt-section:nth-child(2),
 html.beta #view-copy[data-cptab] #cp-hist-block > .gap-64, html.beta #view-copy[data-cptab] #cp-hist-block > .lt-section{ display:none; }
-html.beta #view-copy[data-cptab]:not([data-cptab=material]) #cp-material,
+html.beta #view-copy[data-cptab=history] #cp-material,
 html.beta #view-copy[data-cptab]:not([data-cptab=copies]) #cp-copies,
 html.beta #view-copy[data-cptab]:not([data-cptab=history]) #cp-hist-block{ display:none; }
+
+/* 카피 결과 간단하게: 이유 한 줄 + 자세히, 레퍼런스 설명·먼저 테스트 상자·회색 안내 빼기 */
+html.beta #view-copy[data-cptab] #cp-material > .small-note, html.beta #view-copy[data-cptab] #cp-material > .gap-48{ display:none; }
+html.beta #view-copy[data-cptab] #cp-material:not(.open) > details, html.beta #view-copy[data-cptab] #cp-material:not(.open) > .alert{ display:none; }
+html.beta #view-copy[data-cptab] #cp-material.open > details{ margin-top:8px; }
+html.beta #view-copy[data-cptab] #cp-material .insight{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin:0 0 20px; padding:16px 20px; border-radius:12px; background:#F7F8FA; border:1px solid var(--line); }
+html.beta #view-copy[data-cptab] #cp-material .insight-text{ flex:1 1 100%; order:2; margin:0; font-size:16px; line-height:1.6; color:#323438; }
+html.beta .ins-label{ order:1; font-size:14px; font-weight:700; color:#008552; }
+html.beta .ins-more{ order:1; margin-left:auto; border:0; background:none; font:inherit; font-size:14px; font-weight:600; color:#57595B; cursor:pointer; padding:4px 0; }
+html.beta .ins-more::after{ content:" \203A"; }
+html.beta #cp-material.open .ins-more::after{ content:""; }
+html.beta .ins-more:hover{ color:#008552; }
+html.beta #view-copy[data-cptab] #cp-copies .ref-used .ref-body > p{ display:none; }
+html.beta #view-copy[data-cptab] #cp-copies .picks{ display:none; }
+html.beta #view-copy[data-cptab] #cp-copies .lt-section, html.beta #view-copy[data-cptab] #cp-copies .gap-48{ display:none; }
