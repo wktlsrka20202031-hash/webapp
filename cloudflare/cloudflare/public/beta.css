@@ -984,3 +984,18 @@ html.beta #cp-copies details.exp > summary, html.beta #cp-usage details.exp > su
 html.beta #view-copy[data-cptab] #cp-material .ins-more{ padding-left:4px; padding-right:4px; }
 html.beta #cp-usage .gap-24{ height:0; }
 html.beta .ha-card{ overflow:hidden; } html.beta .ha-card .hero-tile{ border-radius:0; }
+
+/* 검색 키워드: Pinterest | Meta 를 가로로 나란히, 각각 한 덩어리 상자 */
+@media (min-width:900px){
+  html.beta #kw-keywords .lt-kw-grid{ display:grid !important; grid-template-columns:1fr 1fr !important; gap:12px !important; align-items:start; }
+}
+html.beta #kw-keywords .lt-kw-card{ background:#fff !important; border:1px solid #E8E9EB !important; border-radius:20px !important; padding:0 !important; overflow:hidden; box-shadow:none !important; }
+html.beta #kw-keywords .lt-kw-head{ display:flex; align-items:center; gap:10px; margin:0 !important; padding:18px 22px; border-bottom:1px solid #E8E9EB; background:#F9FAFB; }
+html.beta #kw-keywords .lt-kw-head h3{ margin:0; font-size:18px; font-weight:700; color:#191F28; }
+html.beta #kw-keywords .lt-kw-head .badge{ width:28px; height:28px; border-radius:8px; font-size:15px; }
+html.beta #kw-keywords .kw-grp{ display:block !important; padding:14px 22px !important; border:0 !important; }
+html.beta #kw-keywords .kw-grp + .kw-grp{ border-top:1px solid #F2F4F6 !important; }
+html.beta #kw-keywords .kw-grp-t{ display:block !important; width:auto !important; margin:0 0 8px !important; font-size:13px; font-weight:600; color:#6B7684; }
+html.beta #kw-keywords .lt-chips{ gap:6px !important; }
+html.beta #kw-keywords .lt-chip{ font-size:15px; }
+html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:20px !important; }
