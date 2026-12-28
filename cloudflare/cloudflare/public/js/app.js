@@ -1589,7 +1589,11 @@ function renderCopies() {
     aside.setAttribute("aria-label", "참고한 레퍼런스");
     aside.innerHTML =
       `<div class="cp-aside-in"><b>참고한 레퍼런스</b><img src="${rs.img}" alt="참고한 레퍼런스 이미지">` +
-      (p2.refSlots && p2.refSlots.length ? `<ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol>` : "") +
+      (p2.refSlots && p2.refSlots.length
+        ? BETA
+          ? `<details class="cp-aside-fold"><summary>칸 구성 ${p2.refSlots.length}개</summary><ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol></details>` // 접어 두고, 펼치면 원래 목록
+          : `<ol class="cp-aside-slots">${p2.refSlots.map((x) => `<li>${esc(x.role)} <small>${x.chars}자${x.lines > 1 ? ` · ${x.lines}줄` : ""}</small></li>`).join("")}</ol>`
+        : "") +
       "</div>";
     aside.querySelector("img").addEventListener("click", () => aside.classList.toggle("big")); // 작은 화면: 누르면 크게/작게
     split.append(main, aside);
