@@ -1499,19 +1499,33 @@ function renderCopies() {
         t.textContent = c.appeal;
         meta.prepend(t);
         head.hidden = true;
-        // 먼저 테스트하는 이유: 평소엔 숨기고, '먼저 테스트'에 마우스를 올리거나 누르면 도움말처럼
-        const first = meta.querySelector(".pill.first");
+        // 도움말은 오른쪽 위 한 곳에만: 먼저 테스트면 그 옆 ⓘ(이유+근거), 아니면 같은 자리에 ⓘ만(근거)
+        let first = meta.querySelector(".pill.first");
         const why = main.querySelector(".pick-why");
-        if (first && why) {
+        const reason = why ? why.textContent.replace(/^먼저 테스트하는 이유\s*/, "").trim() : "";
+        if (why) why.remove();
+        const lines = [];
+        if (first && reason) lines.push(`먼저 테스트하는 이유: ${reason}`);
+        if (c.evidence) lines.push(`근거: “${c.evidence}”`);
+        if (lines.length) {
+          if (!first) {
+            first = document.createElement("span");
+            first.className = "pill first only-help";
+            first.setAttribute("aria-label", "이 카피 도움말");
+            meta.appendChild(first);
+          }
           const tip = document.createElement("span");
           tip.className = "pick-tip";
           tip.setAttribute("role", "tooltip");
           tip.id = `pick-tip-${i}`;
-          tip.textContent = why.textContent.replace(/^먼저 테스트하는 이유\s*/, "");
+          for (const [k, l] of lines.entries()) {
+            if (k) tip.appendChild(document.createElement("br"));
+            tip.appendChild(document.createTextNode(l));
+          }
+          first.classList.add("has-tip");
           first.tabIndex = 0;
           first.setAttribute("aria-describedby", tip.id);
           first.appendChild(tip);
-          why.remove();
         }
       }
     }
@@ -2434,31 +2448,27 @@ if (BETA && $("cp-tabs")) {
   });
 }
 
-// 카피 결과: '이 제품을 사는 이유' 한 줄 + 자세히(누르면 사는 이유·제품 사실·소구점 펼침)
+// 카피 결과: '이 제품을 사는 이유'는 카피 아래 접힌 '제품 분석 보기'로 (누르면 사는 이유·제품 사실·소구점)
 if (BETA) {
   const mat = $("cp-material");
+  const cps = $("cp-copies");
+  if (mat && cps) cps.after(mat); // 카피가 먼저 보이게 순서를 바꾼다
   const addToggle = () => {
     const ins = mat.querySelector(".insight");
     if (!ins || ins.querySelector(".ins-more")) return;
     mat.classList.remove("open");
-    // 접혀 있을 때는 첫 문장만 (펼치면 전체)
-    const tx = ins.querySelector(".insight-text");
-    const full = tx ? tx.textContent : "";
-    const first = (full.match(/^.*?(?:[.!?。]|[요다][.!]?)(?=\s|$)/) || [full])[0].trim();
-    if (tx) tx.textContent = first;
     ins.insertAdjacentHTML("afterbegin", '<span class="ins-label">💡 이 제품을 사는 이유</span>');
     const b = document.createElement("button");
     b.type = "button";
     b.className = "ins-more";
-    b.textContent = "자세히";
+    b.textContent = "제품 분석 보기";
     b.setAttribute("aria-expanded", "false");
     b.onclick = () => {
       const open = mat.classList.toggle("open");
-      if (tx) tx.textContent = open ? full : first;
-      b.textContent = open ? "접기" : "자세히";
+      b.textContent = "제품 분석 보기"; // 화살표 방향으로 열림·닫힘을 보여 준다
       b.setAttribute("aria-expanded", String(open));
     };
-    ins.appendChild(b);
+    ins.prepend(b);
   };
   new MutationObserver(addToggle).observe(mat, { childList: true });
 }

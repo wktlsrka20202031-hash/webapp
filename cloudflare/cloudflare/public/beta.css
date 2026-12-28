@@ -890,3 +890,36 @@ html.beta.jp .lt-card .v, html.beta.jp .ad-meta .ad-title{ color:#191F28; }
 html.beta.jp p, html.beta.jp .lt-card .v{ font-size:17px; }
 html.beta.jp .top-tools a, html.beta.jp .top-tools .top-soon{ font-size:15px !important; font-weight:600 !important; color:#6B7684 !important; }
 html.beta.jp .top-tools a[aria-current=page]{ color:#191F28 !important; font-weight:700 !important; }
+
+/* 레퍼런스 칸·글자 수 표시 숨김 (카피는 그대로 레퍼런스 구성에 맞춰 써요) */
+html.beta .ref-slots{ display:none !important; }
+@media (min-width:1300px){ html.beta .cp-split .ref-used{ display:none; } } /* 넓은 화면은 오른쪽에 이미지가 있으니 위 상자는 뺀다 */
+
+/* 칸 구성은 오른쪽 이미지 아래에 다시 보이기 */
+@media (min-width:1300px){ html.beta .cp-aside-slots{ display:block !important; } }
+
+/* 제품 분석 보기: 카피 아래 접힌 한 줄 (펼치면 사는 이유·제품 사실·소구점) */
+html.beta #view-copy[data-cptab] #cp-material .insight{ display:block; margin:16px 0 0; padding:0; background:#fff; border:1px solid #E8E9EB; border-radius:16px; overflow:hidden; }
+html.beta #view-copy[data-cptab] #cp-material .ins-more{ display:flex; align-items:center; width:100%; margin:0; padding:16px 20px; font-size:16px; font-weight:600; color:#4E5968; text-align:left; }
+html.beta #view-copy[data-cptab] #cp-material .ins-more::before{ content:"\203A"; display:inline-block; margin-right:10px; transition:transform .15s; }
+html.beta #view-copy[data-cptab] #cp-material .ins-more::after{ content:none; }
+html.beta #view-copy[data-cptab] #cp-material.open .ins-more::before{ transform:rotate(90deg); }
+html.beta #view-copy[data-cptab] #cp-material:not(.open) .ins-label, html.beta #view-copy[data-cptab] #cp-material:not(.open) .insight-text{ display:none; }
+html.beta #view-copy[data-cptab] #cp-material.open .ins-label{ display:block; padding:0 20px; }
+html.beta #view-copy[data-cptab] #cp-material.open .insight-text{ display:block; padding:6px 20px 18px; }
+
+/* 마우스 도움말: 작은 ⓘ 표시 + 물음표 커서, 글자는 본문보다 작게 */
+html.beta .has-tip{ position:relative; cursor:help; }
+html.beta .has-tip::after{ content:"i"; display:inline-grid; place-items:center; width:14px; height:14px; margin-left:6px; border:1.3px solid currentColor; border-radius:50%; font-size:9.5px; font-weight:700; font-style:normal; line-height:1; opacity:.45; vertical-align:1px; }
+html.beta .has-tip:hover::after, html.beta .has-tip:focus::after{ opacity:.85; }
+html.beta .has-tip:focus-visible{ outline:none; box-shadow:var(--ring); }
+html.beta .pick-tip{ font-size:13px !important; line-height:1.5 !important; padding:8px 12px; max-width:min(280px, 80vw); font-weight:500; }
+html.beta .pick-tip.tip-left{ right:auto; left:-4px; }
+html.beta .pick-tip.tip-left::before{ right:auto; left:18px; }
+html.beta .ad-title.has-tip:hover .pick-tip, html.beta .ad-title.has-tip:focus .pick-tip{ opacity:1; visibility:visible; transform:none; }
+html.beta .ad-title .pick-tip{ color:#fff; }
+
+/* 먼저 테스트가 아닌 카피: 같은 자리에 ⓘ만 */
+html.beta .ad-meta .pill.first.only-help::before{ content:none; }
+html.beta .ad-meta .pill.first.only-help::after{ margin-left:0; }
+html.beta .ad-meta .pill.first.only-help{ color:#6B7684; }
