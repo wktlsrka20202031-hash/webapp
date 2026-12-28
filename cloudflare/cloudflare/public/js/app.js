@@ -1948,6 +1948,19 @@ function loadCopySample() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-demo]");
   if (!b) return;
+  if (BETA && typeof startTour === "function") {
+    // 첫 화면에서 '예시 결과 보기': 그 화면으로 가서 사용법을 먼저 짚어 주고, 끝나면 아래에 예시 결과를 보여 준다
+    const kind = b.dataset.demo === "kw" ? "keyword" : "copy";
+    if (location.hash !== "#" + kind) location.hash = "#" + kind;
+    else route();
+    setTimeout(() => {
+      window.scrollTo({ top: 0 });
+      TOUR.onDone = kind === "keyword" ? loadKwSample : loadCopySample;
+      TOUR.demo = true;
+      startTour(kind);
+    }, 350);
+    return;
+  }
   if (b.dataset.demo === "kw") loadKwSample();
   else loadCopySample();
 });
@@ -2107,7 +2120,7 @@ const TOURS = {
     { el: () => $("kw-run"), t: "분석하기를 누르면 끝", d: "톤앤매너와 핀터레스트·메타 검색 키워드가 나와요." },
   ],
 };
-const TOUR = { kind: "", i: 0, el: null };
+const TOUR = { kind: "", i: 0, el: null, demo: false, onDone: null };
 function tourSeen(kind) {
   try {
     return localStorage.getItem("cpx-tour-" + kind) === "1";
@@ -2124,6 +2137,10 @@ function startTour(kind) {
   showTourStep();
 }
 function endTour() {
+  const done = TOUR.onDone; // 예시 결과 보기로 시작한 안내면, 끝나거나 건너뛰면 예시 결과를 보여 준다
+  TOUR.onDone = null;
+  TOUR.demo = false;
+  if (done) setTimeout(done, 120);
   try {
     localStorage.setItem("cpx-tour-" + TOUR.kind, "1");
   } catch {}
@@ -2141,7 +2158,8 @@ function showTourStep() {
   $("tour-step").textContent = `${TOUR.i + 1} / ${steps.length}`;
   $("tour-title").textContent = st.t;
   $("tour-text").textContent = st.d;
-  $("tour-next").textContent = TOUR.i === steps.length - 1 ? "시작하기" : "다음";
+  $("tour-next").textContent = TOUR.i === steps.length - 1 ? (TOUR.demo ? "예시 결과 보기" : "시작하기") : "다음";
+  $("tour-skip").textContent = TOUR.demo ? "바로 결과 보기" : "건너뛰기";
   TOUR.el.scrollIntoView({ block: "center" });
   placeTour();
   $("tour-next").focus({ preventScroll: true });

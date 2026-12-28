@@ -969,7 +969,7 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 html.beta .lt-footer{ display:none !important; }
 
 /* 한 줄 요약: 위는 연한 초록, 아래로 갈수록 옅어지게 (아래 끝은 아주 연한 초록에서 멈춤) */
-html.beta .lt-summary{ background:linear-gradient(150deg, #B7E9CD 0%, #D6F2E2 50%, #EFF9F3 100%); }
+html.beta .lt-summary{ background:#EAF8F0; } /* 그라데이션 없이 연한 초록 한 가지 */
 
 /* 모서리 둥글기 3단계로 통일: 큰 상자 20px · 안쪽 상자 14px · 버튼·입력칸·태그 8px */
 html.beta :is(section.card, .ha-card, .lt-summary, .lt-card, .ad-copy, .prog, .cp-aside-in, .tour-box){ border-radius:20px !important; }
@@ -1017,3 +1017,8 @@ html.beta #kw-keywords .kw-meta .lt-chip:hover{ border-color:#9DBEF8; background
   html.beta #kw-keywords .kw-grp-t{ margin:0 !important; font-size:14px; line-height:1.4; }
   html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:14px !important; }
 }
+
+/* Pinterest·Meta 차분하게: 머리는 연회색·제목 검정, 색은 P·M 표시와 화살표에만 */
+html.beta #kw-keywords .lt-kw-card.kw-pin, html.beta #kw-keywords .lt-kw-card.kw-meta{ border-top:1px solid #E8E9EB !important; }
+html.beta #kw-keywords .kw-pin .lt-kw-head, html.beta #kw-keywords .kw-meta .lt-kw-head{ background:#F9FAFB !important; border-bottom-color:#E8E9EB !important; }
+html.beta #kw-keywords .kw-pin .lt-kw-head h3, html.beta #kw-keywords .kw-meta .lt-kw-head h3{ color:#191F28 !important; }
