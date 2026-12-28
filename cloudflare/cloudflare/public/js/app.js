@@ -374,6 +374,7 @@ function searchCard(kind, title, desc, groups, urlFn) {
 function renderKwResult() {
   const r = S.kw.result;
   $("kw-result-wrap").hidden = !r;
+  if (BETA) setKwTab(r ? "result" : "");
   renderKwHistory();
   kwRefresh();
   if (!r) return;
@@ -2351,4 +2352,21 @@ if (BETA) {
     seg.before(row);
     row.append(seg, chip);
   }
+}
+
+// 키워드 결과: 분석 결과 · 검색 키워드 · 분석 기록을 탭으로 (한 번에 하나만 보여서 스크롤이 짧다)
+function setKwTab(t) {
+  const v = $("view-keyword");
+  if (!t) delete v.dataset.kwtab;
+  else v.dataset.kwtab = t;
+  for (const b of document.querySelectorAll("[data-kwtab]")) b.setAttribute("aria-selected", String(b.dataset.kwtab === t));
+}
+if (BETA && $("kw-tabs")) {
+  $("kw-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kwtab]");
+    if (!b) return;
+    setKwTab(b.dataset.kwtab);
+    const top = $("kw-tabs").getBoundingClientRect().top + scrollY - 88;
+    if (scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+  });
 }
