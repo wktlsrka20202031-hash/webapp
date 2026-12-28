@@ -2626,6 +2626,12 @@ if (BETA) {
   for (const id of ["kw-keywords", "kw-hist-block", "cp-copies", "cp-hist-block"]) if ($(id)) new MutationObserver(later).observe($(id), { childList: true, subtree: true });
   recount();
   document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cptab-go]");
+    if (c) {
+      setCpResultTab(c.dataset.cptabGo);
+      window.scrollTo({ top: $("cp-tabs").getBoundingClientRect().top + scrollY - 88, behavior: "smooth" });
+      return;
+    }
     const b = e.target.closest("[data-kwtab-go]");
     if (!b) return;
     setKwTab(b.dataset.kwtabGo);

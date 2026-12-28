@@ -1046,3 +1046,6 @@ html.beta #view-keyword:not([data-kwtab=result]) .kw-next{ display:none !importa
 html.beta .kw-next-btn{ display:inline-flex; align-items:center; gap:8px; height:48px; padding:0 24px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:16px; font-weight:600; color:#191F28; cursor:pointer; }
 html.beta .kw-next-btn:hover{ border-color:#008552; color:#008552; }
 html.beta .kw-next-btn:focus-visible{ outline:none; box-shadow:var(--ring); }
+/* 카피 만들기: 광고 카피 맨 아래 '카피 기록 보기' (광고 카피 탭에서만) */
+html.beta #view-copy:not([data-cptab=copies]) .cp-next{ display:none !important; }
+html.beta #cp-reset-wrap:not([hidden]){ display:flex; justify-content:center; } html.beta #cp-reset-wrap .gap-16{ display:none; } html.beta #cp-reset-wrap #cp-reset{ margin-top:8px; border:0; background:none; color:#6B7684; font-size:15px; text-decoration:underline; text-underline-offset:3px; }
