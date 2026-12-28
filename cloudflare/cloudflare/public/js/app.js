@@ -1483,7 +1483,33 @@ function renderCopies() {
     head.textContent = `${i + 1}. ${c.appeal}`;
     sec.appendChild(head);
     const pick = picks.find((p) => p.appeal === c.appeal) || null;
-    sec.appendChild(copyCard(c, { pick }));
+    const main = copyCard(c, { pick });
+    if (BETA) {
+      // 제목(소구점)을 카드 안 왼쪽 위로: 굵은 제목 + 회색 소구 방식, 오른쪽 위에 ★ 먼저 테스트
+      const meta = main.querySelector(".ad-meta");
+      if (meta) {
+        const t = document.createElement("b");
+        t.className = "ad-title";
+        t.textContent = c.appeal;
+        meta.prepend(t);
+        head.hidden = true;
+        // 먼저 테스트하는 이유: 평소엔 숨기고, '먼저 테스트'에 마우스를 올리거나 누르면 도움말처럼
+        const first = meta.querySelector(".pill.first");
+        const why = main.querySelector(".pick-why");
+        if (first && why) {
+          const tip = document.createElement("span");
+          tip.className = "pick-tip";
+          tip.setAttribute("role", "tooltip");
+          tip.id = `pick-tip-${i}`;
+          tip.textContent = why.textContent.replace(/^먼저 테스트하는 이유\s*/, "");
+          first.tabIndex = 0;
+          first.setAttribute("aria-describedby", tip.id);
+          first.appendChild(tip);
+          why.remove();
+        }
+      }
+    }
+    sec.appendChild(main);
     if (c.alts && c.alts.length) {
       const d = document.createElement("details");
       d.className = "exp";
@@ -1515,7 +1541,7 @@ function renderCopies() {
   const gap = document.createElement("div");
   gap.className = "gap-16";
   const dl = document.createElement("button");
-  dl.className = "btn-ghost";
+  dl.className = "btn-ghost cp-csv";
   dl.textContent = "엑셀(CSV)로 받기 — 대안 포함";
   dl.onclick = () => {
     const blob = new Blob([E.copiesToCsv(copies, picks)], { type: "text/csv;charset=utf-8" });
