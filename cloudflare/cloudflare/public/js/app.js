@@ -1475,7 +1475,13 @@ function renderCopies() {
   if (p2.dropped) h += `<p class="small-note">레퍼런스 문구와 너무 비슷해서 ${p2.dropped}개는 자동으로 뺐어요.</p>`;
   h += '<p class="small-note">\'검증 필요\' 카피는 이유를 확인한 뒤 쓰세요. 이 표시는 걸러내는 보조 장치이니 최종 확인은 사람이 해주세요.</p>';
   el.innerHTML = h;
-  copies.forEach((c, i) => {
+  // 먼저 테스트할 카피를 맨 앞에 (고른 순서대로), 나머지는 원래 순서
+  const pickRank = (c) => {
+    const k = picks.findIndex((p) => p.appeal === c.appeal);
+    return k < 0 ? picks.length : k;
+  };
+  const ordered = copies.map((c, i) => [c, i]).sort((a, b) => pickRank(a[0]) - pickRank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  ordered.forEach((c, i) => {
     const sec = document.createElement("section");
     sec.className = "ad-block";
     const head = document.createElement("div");
