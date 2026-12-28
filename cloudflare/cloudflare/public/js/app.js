@@ -1425,8 +1425,8 @@ function copyCard(c, { pick = null, alt = false } = {}) {
   cp.textContent = "복사";
   cp.onclick = () => copyText(E.formatCopy(c));
   tools.appendChild(cp);
-  if (BETA) {
-    // 시험 기능: ?beta=1 주소에서만 보인다
+  if (LAB && QS.has("studio")) {
+    // 디자인 시안 만들기: 지금은 숨김 (다음에 다시). ?beta=1&studio=1 에서만 보인다
     const ds = document.createElement("button");
     ds.type = "button";
     ds.className = "btn-ghost sm design-btn";
