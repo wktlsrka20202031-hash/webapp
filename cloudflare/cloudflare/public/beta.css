@@ -769,3 +769,13 @@ html.beta #view-keyword[data-kwtab=history] #kw-hist-block{ display:block; }
 html.beta #view-keyword[data-kwtab] #kw-result-wrap{ min-height:60vh; }
 @media (max-width:720px){ html.beta .kw-tabs{ top:60px; } html.beta .kw-tabs button{ padding:0 10px; font-size:15px; } }
 html.beta #view-keyword[data-kwtab=history] #kw-result-wrap{ min-height:0; }
+
+/* ═════════ 카피 결과 탭: 광고 카피 · 구매 인사이트 · 카피 기록 ═════════ */
+html.beta .cp-tabs[hidden]{ display:none !important; }
+html.beta .cp-tabs{ margin-top:48px; }
+html.beta #view-copy[data-cptab] #cp-material > .gap-48:first-child, html.beta #view-copy[data-cptab] #cp-material > .lt-section:nth-child(2),
+html.beta #view-copy[data-cptab] #cp-copies > .gap-48:first-child, html.beta #view-copy[data-cptab] #cp-copies > .lt-section:nth-child(2),
+html.beta #view-copy[data-cptab] #cp-hist-block > .gap-64, html.beta #view-copy[data-cptab] #cp-hist-block > .lt-section{ display:none; }
+html.beta #view-copy[data-cptab]:not([data-cptab=material]) #cp-material,
+html.beta #view-copy[data-cptab]:not([data-cptab=copies]) #cp-copies,
+html.beta #view-copy[data-cptab]:not([data-cptab=history]) #cp-hist-block{ display:none; }

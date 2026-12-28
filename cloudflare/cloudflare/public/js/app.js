@@ -2370,3 +2370,29 @@ if (BETA && $("kw-tabs")) {
     if (scrollY > top) window.scrollTo({ top, behavior: "smooth" });
   });
 }
+
+// 카피 결과도 탭으로: 광고 카피 · 구매 인사이트 · 카피 기록 (카피가 나오면 탭이 생기고 '광고 카피'가 먼저)
+function setCpResultTab(t) {
+  const v = $("view-copy");
+  if (!t) delete v.dataset.cptab;
+  else v.dataset.cptab = t;
+  $("cp-tabs").hidden = !t;
+  for (const b of document.querySelectorAll("[data-cptab]")) b.setAttribute("aria-selected", String(b.dataset.cptab === t));
+}
+if (BETA && $("cp-tabs")) {
+  const sync = () => {
+    const has = $("cp-copies").children.length > 0;
+    const cur = $("view-copy").dataset.cptab;
+    if (has && !cur) setCpResultTab("copies");
+    if (!has && cur) setCpResultTab("");
+  };
+  new MutationObserver(sync).observe($("cp-copies"), { childList: true });
+  sync();
+  $("cp-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cptab]");
+    if (!b) return;
+    setCpResultTab(b.dataset.cptab);
+    const top = $("cp-tabs").getBoundingClientRect().top + scrollY - 88;
+    if (scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+  });
+}
