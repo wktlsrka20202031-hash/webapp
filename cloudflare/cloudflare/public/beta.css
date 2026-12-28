@@ -857,3 +857,8 @@ html.beta main.working .demo-line{ display:none; }
   html.beta .top-tools a[aria-current=page]{ font-weight:700; color:#1B1D1F; }
   html.beta .top-tools a[aria-current=page]::after{ display:none; }
 }
+
+/* 분석 결과 글: 두 줄 이상이면 줄 길이를 비슷하게, 낱말 중간에서는 안 끊기게 */
+html.beta .lt-summary .v, html.beta .lt-card .v, html.beta .mood-tags span{ text-wrap:balance; word-break:keep-all; overflow-wrap:break-word; }
+html.beta .mood-tags span{ max-width:100%; box-sizing:border-box; }
+html.beta .mood-tags span{ flex:0 0 auto; }

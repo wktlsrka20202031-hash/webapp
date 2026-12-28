@@ -2500,3 +2500,54 @@ if (BETA) {
     upd();
   }
 }
+
+// 분석 결과의 긴 글: 두 줄이 되면 비슷한 길이로, 되도록 '~과/~고/~를' 같은 말 끝에서 줄을 바꾼다
+if (BETA) {
+  const GOOD_END = /(과|와|고|며|서|을|를|은|에|로|이|가|및|,|·)$/;
+  const BAD_END = /(한|인|의|된|운|던|적|는)$/; // 꾸며 주는 말 뒤(예: "청량한 | 블루")에서는 되도록 안 끊는다
+  const BAD_START = /^[,·)]/;
+  const cv = document.createElement("canvas").getContext("2d");
+  const breakNice = (e) => {
+    if (e.dataset.raw == null) {
+      if ([...e.children].some((c) => c.tagName !== "BR")) return; // 안에 다른 태그가 있으면 건드리지 않는다
+      e.dataset.raw = [...e.childNodes].map((n) => (n.nodeName === "BR" ? " " : n.textContent)).join("").replace(/\s+/g, " ");
+    }
+    const t = e.dataset.raw.trim();
+    e.textContent = t;
+    const cs = getComputedStyle(e);
+    // 글에 맞춰 크기가 정해지는 칩은 칩이 아니라 칩을 담은 칸의 폭을 기준으로 본다
+    const chipLike = e.matches(".mood-tags span");
+    const pcs = getComputedStyle(e.parentElement);
+    const outer = chipLike ? e.parentElement.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight) : e.clientWidth;
+    const avail = outer - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (chipLike ? parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) : 0) - 1;
+    if (!t || avail <= 0) return;
+    cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const ls = parseFloat(cs.letterSpacing) || 0;
+    const W = (s) => cv.measureText(s).width + ls * s.length;
+    const total = W(t);
+    if (total <= avail || total > avail * 1.95) return; // 한 줄이면 그대로, 세 줄 이상이면 브라우저 균형 줄바꿈에 맡긴다
+    let best = null;
+    for (let i = t.indexOf(" "); i > 0; i = t.indexOf(" ", i + 1)) {
+      const a = t.slice(0, i), b = t.slice(i + 1);
+      const wa = W(a), wb = W(b);
+      if (wa > avail || wb > avail) continue;
+      const score = Math.abs(wa - wb) / avail + (GOOD_END.test(a) ? 0 : BAD_END.test(a) ? 0.25 : 0.15) + (BAD_START.test(b) ? 1 : 0);
+      if (!best || score < best.score) best = { a, b, score };
+    }
+    if (best) e.replaceChildren(best.a, document.createElement("br"), best.b);
+  };
+  const SEL = "#view-keyword .lt-summary .v, #view-keyword .lt-card .v, #view-keyword .mood-tags span";
+  const run = () => document.querySelectorAll(SEL).forEach(breakNice);
+  let tm = null;
+  const later = () => {
+    clearTimeout(tm);
+    tm = setTimeout(run, 60);
+  };
+  const box = $("view-keyword");
+  if (box) new MutationObserver((ms) => { if (ms.some((m) => ![...m.addedNodes].every((n) => n.nodeName === "BR" || n.nodeType === 3))) later(); }).observe(box, { childList: true, subtree: true });
+  addEventListener("resize", () => {
+    clearTimeout(tm);
+    tm = setTimeout(run, 150);
+  });
+  if (document.fonts) document.fonts.ready.then(run);
+}
