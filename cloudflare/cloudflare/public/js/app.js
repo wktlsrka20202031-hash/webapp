@@ -2475,3 +2475,28 @@ if (BETA) {
     document.body.appendChild(z);
   });
 }
+
+// 카피 만들기·레퍼런스 키워드에서 직접 입력을 시작했거나 결과가 있으면 '예시 결과 먼저 보기'를 숨긴다
+if (BETA) {
+  const watch = [
+    ["view-copy", ["cp-brand", "cp-product", "cp-link"], ["cp-copies", "cp-material", "cp-ref-in", "cp-cap-thumbs"]],
+    ["view-keyword", ["kw-img-product", "kw-img-extra", "kw-txt-product", "kw-txt-brief", "kw-link"], ["kw-result", "kw-preview"]],
+  ];
+  for (const [vid, fields, boxes] of watch) {
+    const v = $(vid);
+    if (!v) continue;
+    const upd = () => {
+      const typed = fields.some((id) => $(id) && $(id).value.trim());
+      const filled = boxes.some((id) => {
+        const b = $(id);
+        if (!b || b.hidden || b.closest("[hidden]")) return false;
+        return b.tagName === "IMG" ? !!b.getAttribute("src") : !!(b.querySelector("img") || b.children.length);
+      });
+      v.classList.toggle("working", !!(typed || filled));
+    };
+    v.addEventListener("input", upd);
+    v.addEventListener("change", upd);
+    for (const id of boxes) if ($(id)) new MutationObserver(upd).observe($(id), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "src"] });
+    upd();
+  }
+}
