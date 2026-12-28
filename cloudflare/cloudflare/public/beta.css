@@ -1034,3 +1034,15 @@ html.beta .bt-sub{ margin:0 0 24px; font-size:18px; line-height:1.6; color:#6B76
   html.beta.jp .ha-card .ha-vis.v-kw, html.beta.jp .ha-card .ha-vis.v-cp, html.beta.jp .ha-card .ha-vis.v-dv{ height:clamp(200px, calc(100vh - 560px), 320px) !important; }
   html.beta .ha-vis .hero-tile{ object-position:center 45%; }
 }
+
+/* 결과 탭: 위 입력 상자와 넉넉히 떨어지게, 탭 옆 개수는 작은 회색 숫자 */
+html.beta #kw-tabs, html.beta #cp-tabs{ margin-top:48px !important; }
+html.beta .kw-tabs .tab-n{ margin-left:6px; font-size:14px; font-weight:600; color:#8B95A1; }
+html.beta .kw-tabs [aria-selected=true] .tab-n{ color:#008552; }
+html.beta .kw-tabs .tab-n:empty{ display:none; }
+/* 분석 결과 맨 아래: 검색 키워드 보기 */
+html.beta div.kw-next{ display:flex; justify-content:center; margin-top:32px; }
+html.beta #view-keyword:not([data-kwtab=result]) .kw-next{ display:none !important; }
+html.beta .kw-next-btn{ display:inline-flex; align-items:center; gap:8px; height:48px; padding:0 24px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:16px; font-weight:600; color:#191F28; cursor:pointer; }
+html.beta .kw-next-btn:hover{ border-color:#008552; color:#008552; }
+html.beta .kw-next-btn:focus-visible{ outline:none; box-shadow:var(--ring); }

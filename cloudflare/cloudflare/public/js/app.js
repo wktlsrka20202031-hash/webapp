@@ -2592,3 +2592,43 @@ if (BETA) {
   });
   if (document.fonts) document.fonts.ready.then(run);
 }
+
+// 결과 탭: 탭 옆에 개수(검색 키워드 14 · 분석 기록 5), 분석 결과 맨 아래 '검색 키워드 보기' 버튼
+if (BETA) {
+  const tabCount = (sel, n) => {
+    const b = document.querySelector(sel);
+    if (!b) return;
+    let s = b.querySelector(".tab-n");
+    if (!s) {
+      s = document.createElement("span");
+      s.className = "tab-n";
+      b.appendChild(s);
+    }
+    s.textContent = n ? String(n) : "";
+  };
+  const histN = (blockId) => {
+    const blk = $(blockId);
+    if (!blk) return 0;
+    const more = blk.querySelector(".hist-more");
+    return blk.querySelectorAll(".hist-item").length + (more ? Number((more.textContent.match(/(\d+)개 더/) || [0, 0])[1]) : 0);
+  };
+  const recount = () => {
+    tabCount('[data-kwtab="keywords"]', document.querySelectorAll("#kw-keywords .lt-chip").length);
+    tabCount('[data-kwtab="history"]', histN("kw-hist-block"));
+    tabCount('[data-cptab="copies"]', document.querySelectorAll("#cp-copies .ad-block").length);
+    tabCount('[data-cptab="history"]', histN("cp-hist-block"));
+  };
+  let rt = null;
+  const later = () => {
+    clearTimeout(rt);
+    rt = setTimeout(recount, 80);
+  };
+  for (const id of ["kw-keywords", "kw-hist-block", "cp-copies", "cp-hist-block"]) if ($(id)) new MutationObserver(later).observe($(id), { childList: true, subtree: true });
+  recount();
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kwtab-go]");
+    if (!b) return;
+    setKwTab(b.dataset.kwtabGo);
+    window.scrollTo({ top: $("kw-tabs").getBoundingClientRect().top + scrollY - 88, behavior: "smooth" });
+  });
+}
