@@ -951,3 +951,15 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
   html.beta .cp-aside-slots{ padding-left:20px; line-height:1.9; }
   html.beta .cp-aside-in img{ border-radius:14px; }
 }
+
+/* 오른쪽 레퍼런스 창: 칸 구성은 접힌 한 줄로 */
+.cp-aside-fold{ display:none; }
+@media (min-width:1300px){
+  html.beta .cp-aside-fold{ display:block; }
+  html.beta .cp-aside-fold summary{ list-style:none; cursor:pointer; font-size:15px; font-weight:600; color:#4E5968; padding:2px; }
+  html.beta .cp-aside-fold summary::-webkit-details-marker{ display:none; }
+  html.beta .cp-aside-fold summary::after{ content:" \203A"; display:inline-block; margin-left:4px; transition:transform .15s; }
+  html.beta .cp-aside-fold[open] summary::after{ transform:rotate(90deg); }
+  html.beta .cp-aside-fold p{ margin:8px 2px 0; font-size:15px; line-height:1.6; color:#191F28; word-break:keep-all; }
+}
+@media (min-width:1300px){ html.beta .cp-aside-fold p span{ white-space:nowrap; } }
