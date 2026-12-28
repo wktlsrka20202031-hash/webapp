@@ -862,3 +862,15 @@ html.beta main.working .demo-line{ display:none; }
 html.beta .lt-summary .v, html.beta .lt-card .v, html.beta .mood-tags span{ text-wrap:balance; word-break:keep-all; overflow-wrap:break-word; }
 html.beta .mood-tags span{ max-width:100%; box-sizing:border-box; }
 html.beta .mood-tags span{ flex:0 0 auto; }
+
+/* 분석 결과: 연한 덩어리(타일)로 묶기 · 요약은 연한 초록 · 무드도 다른 칸과 같은 글 */
+html.beta .lt-summary{ background:#EAF8F0; color:#1B1D1F; padding:32px 36px; border-radius:20px; margin-bottom:10px; gap:10px; }
+html.beta .lt-summary .k{ color:#008552; letter-spacing:.06em; }
+html.beta .lt-summary .v{ color:#1B1D1F; font-size:26px; }
+html.beta .lt-grid{ gap:10px; }
+html.beta .lt-grid .lt-card{ background:#F7F8FA; border:0; border-radius:20px; padding:24px 26px; }
+html.beta .lt-grid .lt-card .k{ color:#8A8D91; font-weight:600; letter-spacing:0; margin-bottom:12px; }
+html.beta .lt-grid .lt-card .v{ color:#1B1D1F; font-weight:600; line-height:1.55; }
+html.beta .lt-grid .color-card .sw-text{ margin-top:14px; font-size:17px; font-weight:500; color:#323438; }
+@media (max-width:720px){ html.beta .lt-summary{ padding:24px; } html.beta .lt-summary .v{ font-size:21px; } html.beta .lt-grid .lt-card{ padding:20px 22px; } }
+html.beta .mood-card .v + .v{ margin-top:6px; }

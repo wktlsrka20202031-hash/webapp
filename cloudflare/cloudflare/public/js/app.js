@@ -2306,6 +2306,11 @@ function colorCard(text) {
   return `<div class="lt-card wide-2 color-card"><div class="k">컬러</div><div class="sw-wrap">${g.length ? swatches(g) : ""}</div><div class="v sw-text">${esc(text)}</div></div>`;
 }
 function moodCard(text) {
+  if (BETA) {
+    // 다른 칸과 같은 글 모양, 무드마다 한 줄씩
+    const ws = String(text || "").split(/[,·、]|\s및\s/).map((x) => x.trim()).filter(Boolean);
+    return `<div class="lt-card mood-card"><div class="k">무드</div>${ws.map((w) => `<div class="v">${esc(w)}</div>`).join("")}</div>`;
+  }
   const words = String(text || "").split(/[,·、]|\s및\s/).map((x) => x.trim()).filter(Boolean);
   return `<div class="lt-card"><div class="k">무드</div><div class="mood-tags">${words.map((w) => `<span>${esc(w)}</span>`).join("")}</div></div>`;
 }
