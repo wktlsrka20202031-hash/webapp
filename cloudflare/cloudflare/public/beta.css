@@ -841,3 +841,19 @@ html.beta .ad-meta .pill.hook{ background:#F2F3F5; color:#57595B; }
 /* 기록 보기 안내 상자 숨김 · 직접 진행 중이면 '예시 결과 먼저 보기' 숨김 (첫 화면은 그대로) */
 html.beta .hist-view{ display:none !important; }
 html.beta main.working .demo-line{ display:none; }
+
+/* 상단: 토스처럼 메뉴를 가운데, 지금 화면은 굵은 검정, 나머지는 회색 (밑줄 없음) */
+@media (min-width:721px){
+  html.beta .lt-header .inner{ position:relative; }
+  html.beta .top-tools{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); margin:0; gap:8px; }
+  html.beta .top-tools a, html.beta .top-tools .top-soon{ padding:0 12px; font-size:16px; font-weight:500; color:#8A8D91; }
+  html.beta .top-tools a:hover{ background:none; color:#1B1D1F; }
+  html.beta .top-tools a[aria-current=page]{ font-weight:700; color:#1B1D1F; }
+  html.beta .top-tools a[aria-current=page]::after{ display:none; }
+  html.beta .top-tools .top-soon{ color:#B0B3B8; }
+}
+@media (max-width:720px){
+  html.beta .top-tools a, html.beta .top-tools .top-soon{ font-weight:500; color:#8A8D91; }
+  html.beta .top-tools a[aria-current=page]{ font-weight:700; color:#1B1D1F; }
+  html.beta .top-tools a[aria-current=page]::after{ display:none; }
+}
