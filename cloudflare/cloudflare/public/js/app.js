@@ -1507,6 +1507,8 @@ function renderCopies() {
         const lines = [];
         if (first && reason) lines.push(`먼저 테스트하는 이유: ${reason}`);
         if (c.evidence) lines.push(`근거: “${c.evidence}”`);
+        // 검증 필요 표시는 겉에서 빼고, 확인할 점만 도움말 맨 아래에 (수치·할인·1위 같은 걸 지어냈을 때)
+        for (const r of (c.reasons || []).slice(0, 2)) lines.push(`확인 필요: ${r.replace(/^AI 검수:\s*/, "")}`);
         if (lines.length) {
           if (!first) {
             first = document.createElement("span");

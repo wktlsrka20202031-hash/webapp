@@ -923,3 +923,6 @@ html.beta .ad-title .pick-tip{ color:#fff; }
 html.beta .ad-meta .pill.first.only-help::before{ content:none; }
 html.beta .ad-meta .pill.first.only-help::after{ margin-left:0; }
 html.beta .ad-meta .pill.first.only-help{ color:#6B7684; }
+
+/* 검증 필요 배지·경고 줄은 숨김 (확인할 점은 ⓘ 도움말 안에) */
+html.beta .ad-meta .pill.warn, html.beta .ad-copy .warn-line{ display:none; }
