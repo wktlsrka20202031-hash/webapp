@@ -972,6 +972,8 @@ async function makeCopies(st) {
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
   Object.assign(p2, { copies, dropped, usage, copyError: null, picks: extra.picks, refApplied: extra.refApplied, refUsed: Boolean(refStruct && Object.keys(refStruct).length), refSlots: (refStruct && refStruct.slots) || null, refShown: refStruct && Object.keys(refStruct).length ? refShownInfo(p2) : null, refLayout });
   saveCopyHistory();
+  // 완성되면 광고 카피 탭으로 자동으로 내려간다 (키워드 분석처럼)
+  if (BETA) setTimeout(() => { const t = $("cp-tabs"); if (t && !t.hidden) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 88, behavior: "smooth" }); }, 150); // 상단 메뉴 바로 아래에 탭이 오게
 }
 
 /** "[브랜드] 제품명 | 쇼핑몰" 같은 페이지 제목에서 브랜드명·제품명을 고른다 */
