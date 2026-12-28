@@ -1010,3 +1010,10 @@ html.beta #kw-keywords .kw-pin .lt-chip .arr{ color:#E60023; }
 html.beta #kw-keywords .kw-meta .lt-chip .arr{ color:#0866FF; }
 html.beta #kw-keywords .kw-pin .lt-chip:hover{ border-color:#F5A3AE; background:#FFF7F8; }
 html.beta #kw-keywords .kw-meta .lt-chip:hover{ border-color:#9DBEF8; background:#F5F9FF; }
+
+/* 묶음 이름은 왼쪽, 키워드는 오른쪽 한 줄 (휴대폰은 이름 위·키워드 아래) */
+@media (min-width:721px){
+  html.beta #kw-keywords .kw-grp{ display:grid !important; grid-template-columns:96px 1fr; align-items:center; column-gap:16px; padding:10px 22px !important; }
+  html.beta #kw-keywords .kw-grp-t{ margin:0 !important; font-size:14px; line-height:1.4; }
+  html.beta #kw-keywords .lt-kw-card > :last-child{ padding-bottom:14px !important; }
+}
