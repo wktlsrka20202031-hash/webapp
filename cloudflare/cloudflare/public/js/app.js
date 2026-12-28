@@ -1490,7 +1490,7 @@ function renderCopies() {
       if (meta) {
         const t = document.createElement("b");
         t.className = "ad-title";
-        t.textContent = head.textContent;
+        t.textContent = c.appeal;
         meta.prepend(t);
         head.hidden = true;
         // 먼저 테스트하는 이유: 평소엔 숨기고, '먼저 테스트'에 마우스를 올리거나 누르면 도움말처럼

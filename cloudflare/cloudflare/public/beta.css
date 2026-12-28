@@ -831,3 +831,9 @@ html.beta .pick-tip{ position:absolute; z-index:20; top:calc(100% + 10px); right
 html.beta .pick-tip::before{ content:""; position:absolute; top:-6px; right:20px; width:12px; height:12px; background:#1B1D1F; transform:rotate(45deg); border-radius:2px; }
 html.beta .pill.first:hover .pick-tip, html.beta .pill.first:focus .pick-tip{ opacity:1; visibility:visible; transform:none; }
 @media (prefers-reduced-motion:reduce){ html.beta .pick-tip{ transition:none; } }
+
+/* 소구점·소구 방식을 작은 태그로 (연초록 / 연회색) */
+html.beta .ad-meta{ align-items:center; gap:6px; }
+html.beta .ad-meta .ad-title, html.beta .ad-meta .pill.hook{ display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; font-size:15px; font-weight:600; line-height:1; }
+html.beta .ad-meta .ad-title{ background:#E3F8ED; color:#008552; }
+html.beta .ad-meta .pill.hook{ background:#F2F3F5; color:#57595B; }
