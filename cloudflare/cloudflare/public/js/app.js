@@ -1499,32 +1499,33 @@ function renderCopies() {
         t.textContent = c.appeal;
         meta.prepend(t);
         head.hidden = true;
-        // 소구점 태그에 마우스를 대면 이 카피의 근거(상세페이지 문구)
-        if (c.evidence) {
-          const tip = document.createElement("span");
-          tip.className = "pick-tip tip-left";
-          tip.setAttribute("role", "tooltip");
-          tip.id = `ev-tip-${i}`;
-          tip.textContent = `근거: “${c.evidence}”`;
-          t.classList.add("has-tip");
-          t.tabIndex = 0;
-          t.setAttribute("aria-describedby", tip.id);
-          t.appendChild(tip);
-        }
-        // 먼저 테스트하는 이유: 평소엔 숨기고, '먼저 테스트'에 마우스를 올리거나 누르면 도움말처럼
-        const first = meta.querySelector(".pill.first");
+        // 도움말은 오른쪽 위 한 곳에만: 먼저 테스트면 그 옆 ⓘ(이유+근거), 아니면 같은 자리에 ⓘ만(근거)
+        let first = meta.querySelector(".pill.first");
         const why = main.querySelector(".pick-why");
-        if (first && why) {
+        const reason = why ? why.textContent.replace(/^먼저 테스트하는 이유\s*/, "").trim() : "";
+        if (why) why.remove();
+        const lines = [];
+        if (first && reason) lines.push(`먼저 테스트하는 이유: ${reason}`);
+        if (c.evidence) lines.push(`근거: “${c.evidence}”`);
+        if (lines.length) {
+          if (!first) {
+            first = document.createElement("span");
+            first.className = "pill first only-help";
+            first.setAttribute("aria-label", "이 카피 도움말");
+            meta.appendChild(first);
+          }
           const tip = document.createElement("span");
           tip.className = "pick-tip";
           tip.setAttribute("role", "tooltip");
           tip.id = `pick-tip-${i}`;
-          tip.textContent = why.textContent.replace(/^먼저 테스트하는 이유\s*/, "");
+          for (const [k, l] of lines.entries()) {
+            if (k) tip.appendChild(document.createElement("br"));
+            tip.appendChild(document.createTextNode(l));
+          }
           first.classList.add("has-tip");
           first.tabIndex = 0;
           first.setAttribute("aria-describedby", tip.id);
           first.appendChild(tip);
-          why.remove();
         }
       }
     }

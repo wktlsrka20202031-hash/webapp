@@ -918,3 +918,9 @@ html.beta .pick-tip.tip-left{ right:auto; left:-4px; }
 html.beta .pick-tip.tip-left::before{ right:auto; left:18px; }
 html.beta .ad-title.has-tip:hover .pick-tip, html.beta .ad-title.has-tip:focus .pick-tip{ opacity:1; visibility:visible; transform:none; }
 html.beta .ad-title .pick-tip{ color:#fff; }
+
+/* 먼저 테스트가 아닌 카피: 같은 자리에 ⓘ만 */
+html.beta .ad-meta .pill.first.only-help::before{ content:none; }
+html.beta .ad-meta .pill.first.only-help::after{ margin-left:0; }
+html.beta .ad-meta .pill.first.only-help{ color:#6B7684; }
+html.beta.jp .ad-meta b.ad-title{ color:#008552; }
