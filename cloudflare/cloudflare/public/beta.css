@@ -1046,3 +1046,16 @@ html.beta #view-keyword:not([data-kwtab=result]) .kw-next{ display:none !importa
 html.beta .kw-next-btn{ display:inline-flex; align-items:center; gap:8px; height:48px; padding:0 24px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:16px; font-weight:600; color:#191F28; cursor:pointer; }
 html.beta .kw-next-btn:hover{ border-color:#008552; color:#008552; }
 html.beta .kw-next-btn:focus-visible{ outline:none; box-shadow:var(--ring); }
+/* 카피 만들기: 광고 카피 맨 아래 '카피 기록 보기' (광고 카피 탭에서만) */
+html.beta #view-copy:not([data-cptab=copies]) .cp-next{ display:none !important; }
+html.beta #cp-reset-wrap:not([hidden]){ display:flex; justify-content:center; } html.beta #cp-reset-wrap .gap-16{ display:none; } html.beta #cp-reset-wrap #cp-reset{ margin-top:8px; border:0; background:none; color:#6B7684; font-size:15px; text-decoration:underline; text-underline-offset:3px; }
+
+/* 두 기능 화면을 같은 틀로: 제목 줄 높이, 입력 상자 안쪽 여백, 안내 띠 위아래 간격 통일 */
+html.beta .bt-title{ line-height:1.3 !important; }
+html.beta #view-keyword section.card, html.beta #view-copy section.card{ padding:40px !important; }
+@media (max-width:720px){ html.beta #view-keyword section.card, html.beta #view-copy section.card{ padding:24px !important; } }
+html.beta section.card > .helper-bar{ margin-top:0 !important; margin-bottom:24px !important; }
+html.beta.jp h1.bt-title, html.beta h1.bt-title{ line-height:1.3 !important; height:auto; }
+html.beta #view-keyword h1.bt-title, html.beta #view-copy h1.bt-title{ line-height:1.3 !important; }
+html.beta #view-copy p.caption.fine{ display:none !important; } /* 키워드 화면엔 없는 회색 안내라 두 화면을 맞추려고 숨김 */
+html.beta #cp-copies > .ad-block:first-of-type{ margin-top:0 !important; padding-top:0 !important; } html.beta #cp-copies > .ad-block:first-of-type > .ad-copy{ margin-top:0 !important; }
