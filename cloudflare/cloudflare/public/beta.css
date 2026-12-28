@@ -926,3 +926,6 @@ html.beta .ad-meta .pill.first.only-help{ color:#6B7684; }
 
 /* 검증 필요 배지·경고 줄은 숨김 (확인할 점은 ⓘ 도움말 안에) */
 html.beta .ad-meta .pill.warn, html.beta .ad-copy .warn-line{ display:none; }
+
+/* 예시 결과는 첫 화면에서만 연다: 화면 안의 '예시 결과 먼저 보기'와 '예시 결과예요 · 직접 해보기' 상자 숨김 */
+html.beta #view-keyword .demo-line, html.beta #view-copy .demo-line, html.beta .sample-note{ display:none !important; }
