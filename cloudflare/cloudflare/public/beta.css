@@ -1022,3 +1022,12 @@ html.beta #kw-keywords .kw-meta .lt-chip:hover{ border-color:#9DBEF8; background
 html.beta #kw-keywords .lt-kw-card.kw-pin, html.beta #kw-keywords .lt-kw-card.kw-meta{ border-top:1px solid #E8E9EB !important; }
 html.beta #kw-keywords .kw-pin .lt-kw-head, html.beta #kw-keywords .kw-meta .lt-kw-head{ background:#F9FAFB !important; border-bottom-color:#E8E9EB !important; }
 html.beta #kw-keywords .kw-pin .lt-kw-head h3, html.beta #kw-keywords .kw-meta .lt-kw-head h3{ color:#191F28 !important; }
+
+/* 화면 제목: 기능 이름만 크게, 아래 한 줄 설명 (메뉴·첫 화면 카드와 같은 이름) */
+html.beta h1.b-only{ display:block; }
+html.beta .bt-title{ margin-bottom:8px !important; }
+html.beta .bt-sub{ margin:0 0 20px; font-size:18px; line-height:1.6; color:#6B7684; }
+/* 첫 화면: 화면 높이에 맞춰 위아래 여백을 늘려, 내용이 가운데보다 살짝 위에 오게 (PC만) */
+@media (min-width:721px){
+  html.beta #view-home .home-a{ margin-top:clamp(0px, calc((100vh - 593px) * 0.42 - 47px), 200px) !important; }
+}
