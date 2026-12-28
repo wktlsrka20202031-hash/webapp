@@ -871,7 +871,7 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
       return { appeal: copies.some((c) => c.appeal === a) ? a : closeMatch(a, copies.map((c) => c.appeal), 0.3) || a, reason: String(p.reason || "").trim() };
     })
     .slice(0, 2);
-  meta.audit = await auditCopies(factLines, copies.flatMap((c) => [c, ...c.alts]), brand, product, onWait);
+  // AI 검수는 쓰지 않음: 요약과 비교해 향·느낌 표현까지 잡는 오탐이 많았음. 원문 대조 규칙 검사(checkCopy)로 충분
   return [copies, meta, dropped, { picks, refApplied: String(data.ref_applied || "").trim() }];
 }
 
