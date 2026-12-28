@@ -877,3 +877,16 @@ html.beta .mood-card .v + .v{ margin-top:6px; }
 /* 타일은 흰색 + 연한 테두리 */
 html.beta .lt-grid .lt-card{ background:#fff; border:1px solid #E8E9EB; }
 html.beta .lt-summary .k{ text-transform:none; letter-spacing:0; }
+
+
+/* toss.tech에 맞춤: 자간 0, 제목 행간 1.35, 본문 1.6, 글자색, 본문 17px, 메뉴 15px */
+html.beta.jp{ --ink:#191F28 !important; --ink-2:#4E5968 !important; --ink-3:#6B7684 !important; --ink-faint:#8B95A1 !important; }
+html.beta.jp, html.beta.jp *{ letter-spacing:0 !important; }
+html.beta.jp body{ color:#191F28; }
+html.beta.jp :is(p, li, .lt-card .v, .insight-text, .small-note, .tour-text, .ad-sub){ line-height:1.6 !important; }
+html.beta.jp :is(h1, h2, h3, .ha-title, .lt-title, .lt-section h2, .lt-summary .v){ line-height:1.35 !important; color:#191F28; }
+html.beta.jp :is(.lt-card .k, .hc-meta, .ad-meta .pill.hook, .hist-time, .cap){ color:#6B7684 !important; }
+html.beta.jp .lt-card .v, html.beta.jp .ad-meta .ad-title{ color:#191F28; }
+html.beta.jp p, html.beta.jp .lt-card .v{ font-size:17px; }
+html.beta.jp .top-tools a, html.beta.jp .top-tools .top-soon{ font-size:15px !important; font-weight:600 !important; color:#6B7684 !important; }
+html.beta.jp .top-tools a[aria-current=page]{ color:#191F28 !important; font-weight:700 !important; }
