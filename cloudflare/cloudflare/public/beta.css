@@ -964,3 +964,6 @@ html.beta .prog-list li button:hover{ background:none; color:#191F28; }
 }
 @media (min-width:1300px){ html.beta .cp-aside-fold p span{ white-space:nowrap; } }
 @media (min-width:1300px){ html.beta .cp-aside-fold .cp-aside-slots{ margin:8px 0 0; } }
+
+/* 화면 맨 아래 안내 문구(크롤링 금지·Gemini 사용) 숨김 */
+html.beta .lt-footer{ display:none !important; }
