@@ -1146,3 +1146,6 @@ html.beta .ref-type button[aria-checked=true], html.beta .seg label:has(input:ch
 html.beta .seg label{ padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }
 html.beta .seg label input{ position:absolute; opacity:0; pointer-events:none; }
 @media (max-width:720px){ html.beta .ref-type{ display:flex !important; } html.beta .ref-type button, html.beta .seg label > span, html.beta .tg-box .tg-chips button{ height:40px; padding:0 12px; font-size:14px; white-space:nowrap; } }
+/* 고른 옵션: 토스처럼 테두리 없이 연한 초록 배경 + 초록 굵은 글자 */
+html.beta .ref-type button[aria-checked=true], html.beta .seg label:has(input:checked) > span, html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#EAF8F0 !important; background:#EAF8F0 !important; color:#008552 !important; box-shadow:none !important; font-weight:700 !important; }
+html.beta .ref-type button:focus-visible, html.beta .tg-box .tg-chips button:focus-visible, html.beta .seg label:has(input:focus-visible) > span{ outline:2px solid #00C362; outline-offset:2px; }
