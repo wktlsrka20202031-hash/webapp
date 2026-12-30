@@ -575,12 +575,14 @@ function cpRefresh() {
   const hasMaterial = Boolean($("cp-link").value.trim() || clip || S.cp.captures.length || manual.trim());
   const link = $("cp-link").value.trim();
   const namesOk = Boolean((product && (brand || clip)) || (link && copyMode() === "helper"));
-  const ready = namesOk && (copyMode() !== "manual" || hasMaterial);
+  const ageOk = !LAB || Boolean(document.querySelector("#cp-age [aria-pressed=true]")); // 실험: 타깃 연령대는 필수
+  const ready = namesOk && ageOk && (copyMode() !== "manual" || hasMaterial);
   $("cp-run").disabled = S.cp.running || !ready;
   const hint = $("cp-run-hint");
   hint.hidden = S.cp.running || ready;
   hint.textContent = !namesOk
     ? !brand && !product ? "브랜드명과 제품명을 적으면 시작할 수 있어요." : !product ? "제품명을 적으면 시작할 수 있어요." : "브랜드명을 적으면 시작할 수 있어요."
+    : !ageOk ? "타깃 연령대를 고르면 시작할 수 있어요."
     : "상품 페이지 링크를 붙여넣거나 상세페이지 캡처를 올리면 시작할 수 있어요.";
   $("cp-reset-wrap").hidden = !p2.material;
 }
@@ -2691,6 +2693,7 @@ if (LAB) {
   if (age) age.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    cpRefresh();
   });
   const gen = $("cp-gender");
   if (gen) gen.addEventListener("click", (e) => {
