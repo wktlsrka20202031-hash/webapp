@@ -887,6 +887,15 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     c.alts = alts;
     copies.push(c);
   }
+  // 제목이 레퍼런스 칸보다 길면 그 제목만 한 번 더 줄인다 (실패하거나 여전히 길면 원래 제목 그대로)
+  if (wantSlots) {
+    try {
+      const m2 = await fitTitles(copies.flatMap((c) => [c, ...c.alts]), refStructure.slots, materialText, refText, onWait);
+      if (m2 && onNote) onNote("레퍼런스 칸에 맞춰 긴 제목을 줄였어요");
+    } catch {
+      /* 줄이기 실패는 무시: 원래 카피를 쓴다 */
+    }
+  }
   const picks = (data.test_picks || [])
     .filter((p) => p && p.appeal)
     .map((p) => {
@@ -911,6 +920,52 @@ function syncSlotFields(c) {
     } else extra.push(`${x.role}: ${x.text}`);
   }
   c.extra = extra.join(" / ");
+}
+
+const TITLE_FIT_SYSTEM = `광고 카피의 메인 타이틀이 디자인 칸보다 길어서 글자 수를 줄입니다.
+- 각 타이틀을 target 글자 수(공백 제외)에 맞춰 다시 씁니다. 차이는 1자 이내여야 합니다.
+- 줄 수는 lines와 같게 하고, 줄바꿈은 \\n으로 표시합니다. 줄 길이는 비슷하게 나눕니다.
+- 같은 소구점·같은 후킹 방식(질문형이면 질문형, 비교형이면 비교형)·같은 말투를 지킵니다. 핵심 낱말을 남기고 군더더기를 뺍니다.
+- 원래 타이틀에 없는 사실·숫자·효과를 새로 넣지 않습니다.
+- 띄어쓰기는 맞춤법대로 지키고, 낱말을 자르지 않습니다. 문장이 중간에 끊기면 안 됩니다.
+- 끝은 완결된 말로 맺습니다(질문·권유·명사형·감탄 등). '~라면', '~하면', '~하고', '~해서', '~는'처럼 뒤에 말이 더 와야 하는 형태로 끝내지 마세요. (나쁨: "바스락 소리에\\n깨는 아이라면" → 좋음: "바스락 소리에\\n깨는 아이에게")
+- 원래 타이틀의 핵심 장면이나 질문은 살립니다. 줄이다 뜻이 약해질 바에는 다른 낱말로 바꿔 씁니다.
+JSON으로만: {"results":[{"no":0,"text":"줄인 타이틀"}]}`;
+
+/** 레퍼런스 칸보다 긴 메인 타이틀만 AI로 줄인다. 맞는 결과만 바꾸고 나머지는 그대로 둔다 */
+async function fitTitles(list, refSlots, materialText, refText, onWait) {
+  const jobs = [];
+  for (const c of list) {
+    for (const x of c.slots || []) {
+      if (x.role !== "메인 타이틀") continue;
+      const ref = refSlots[x.ri];
+      if (!ref || ref.role !== x.role) continue;
+      const len = charCount(x.text);
+      if (len - ref.chars > charTolerance(ref.chars)) jobs.push({ c, x, target: ref.chars, lines: ref.lines || x.text.split("\n").length });
+    }
+  }
+  if (!jobs.length) return null;
+  const listing = jobs.map((j, i) => `${i}. target ${j.target}자, lines ${j.lines}줄, 소구점: ${j.c.appeal || ""}, 후킹: ${j.c.hook || ""}\n원래: ${j.x.text.replace(/\n/g, "\\n")}`).join("\n\n");
+  const [data, meta] = await callJson(WRITE_CHAIN, TITLE_FIT_SYSTEM, [{ text: `[줄일 타이틀]\n${listing}` }], { expect: "results", onWait });
+  for (const r of data.results || []) {
+    const j = jobs[Number.parseInt(r && r.no, 10)];
+    if (!j) continue;
+    const text = String(r.text || "").replace(/\\n/g, "\n").trim();
+    if (!text || Math.abs(charCount(text) - j.target) > charTolerance(j.target)) continue; // 여전히 길거나 너무 짧으면 그대로
+    if (/(라면|하면|으면|하고|해서|는|은|을|를|의)$/.test(text.replace(/[\s.!?…~]+$/, ""))) continue; // 말이 끝나지 않았으면 그대로
+    const old = j.x.text;
+    j.x.text = text;
+    syncSlotFields(j.c);
+    const chk = checkCopy(j.c, materialText, refText);
+    if (chk.similar || (chk.status !== j.c.status && j.c.status !== "검증 필요")) {
+      j.x.text = old; // 근거 확인을 못 넘으면 원래대로
+      syncSlotFields(j.c);
+      continue;
+    }
+    j.c.titleFitFrom = old;
+  }
+  for (const j of jobs) j.c.lenInfo = slotLengthInfo(j.c, refSlots);
+  return meta;
 }
 
 /** 칸마다 [역할, 지금 글자 수, 레퍼런스 글자 수] */
