@@ -183,7 +183,8 @@ export async function analyzeKeywords(image, textDesc, product, onWait, detail =
       "쇼핑몰 이름(예: OO스토어, OO몰)이나 레퍼런스 이미지 속 다른 브랜드는 쓰지 마세요. 제품명에서 용량·수량·옵션은 빼고, 확실하지 않으면 빈 문자열로 두세요.";
   }
   // 찾을 레퍼런스 종류가 광고 배너가 아니면: 핀터레스트 검색어를 그 종류에 맞추고, 메타(광고만 있음)는 만들지 않는다
-  if (rt[3]) prompt += `\n\n[찾을 레퍼런스 종류: ${rt[1]}] ${rt[3]} 이 경우 metaKeywords는 빈 배열 []로 두세요.`;
+  // 메타 광고 라이브러리는 광고만 있으므로, 광고 배너가 아닐 때만 metaKeywords를 비우라고 한다
+  if (rt[3]) prompt += `\n\n[찾을 레퍼런스 종류: ${rt[1]}] ${rt[3]}` + (rt[0] === "ad" ? " metaKeywords(메타 광고 라이브러리 검색어)는 평소대로 만드세요." : " 이 경우 metaKeywords는 빈 배열 []로 두세요.");
   parts.push({ text: prompt });
   const [data] = await callJson(KEYWORD_CHAIN, KEYWORD_SYSTEM, parts, { expect: "keywords", onWait });
   data.keywords = cleanKeywordList(data.keywords).map((kw) => ({ ...kw, label: fitFormat(fitRefType(kw.label, rt[0]), rt[0], rt[2]) }));
