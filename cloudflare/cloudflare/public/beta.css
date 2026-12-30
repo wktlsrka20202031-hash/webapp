@@ -1115,3 +1115,8 @@ html.beta .tg-box .tg-note{ flex-basis:100%; }
 @media (max-width:720px){ html.beta .tg-box{ padding:12px; gap:12px; } }
 html.beta div.target-field{ margin-bottom:16px !important; }
 html.beta div.target-field{ margin-bottom:24px !important; }
+/* 타깃 연령대·성별: 흰 칩, 고른 것은 연한 초록 (여러 개 고르는 칸이라 탭 모양 대신) */
+html.beta .tg-box .tg-chips{ display:flex; gap:8px; padding:0; background:none; border-radius:0; }
+html.beta .tg-box .tg-chips button{ height:44px; padding:0 16px; border:1px solid #E8E9EB !important; border-radius:999px; background:#fff !important; color:#4E5968 !important; box-shadow:none !important; }
+html.beta .tg-box .tg-chips button:hover{ border-color:#C9CDD2 !important; color:#191F28 !important; }
+html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#008552 !important; background:#EAF8F0 !important; color:#008552 !important; }
