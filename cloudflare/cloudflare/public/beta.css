@@ -1128,3 +1128,6 @@ html.beta .top-help[hidden]{ display:none; }
 html.beta .top-help::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; border:1.5px solid currentColor; font-size:11px; font-weight:700; box-sizing:border-box; }
 html.beta .top-help:hover{ background:#F2F4F6; color:#191F28; }
 @media (max-width:720px){ html.beta .top-help{ font-size:0; gap:0; padding:0 8px; } html.beta .top-help::before{ font-size:12px; width:22px; height:22px; } }
+@media (max-width:720px){ html.beta .lt-header .inner{ padding:0 16px; } html.beta .top-help{ padding:0; width:32px; justify-content:center; } } /* 휴대폰: 로고·사용법을 본문 양 끝과 맞춤 */
+@media (max-width:380px){ html.beta .top-tools a, html.beta .top-tools .top-soon{ padding:0 6px !important; } }
+@media (max-width:380px){ html.beta .lt-header .inner{ gap:4px; } html.beta .top-tools a, html.beta .top-tools .top-soon{ font-size:13px !important; } }

@@ -2223,9 +2223,23 @@ if (BETA && $("tour")) {
     const kind = h === "#copy" || h.startsWith("#cp") ? "copy" : h === "#keyword" || h.startsWith("#kw") ? "keyword" : "";
     $("top-help").hidden = !kind;
     if (kind) $("top-help").dataset.tour = kind;
+    alignHelp();
   };
-  addEventListener("hashchange", topHelp);
-  topHelp();
+  // 오른쪽 끝을 본문 상자 오른쪽 끝에 맞춘다 (화면 폭이 바뀌어도)
+  const alignHelp = () => {
+    const btn = $("top-help");
+    if (btn.hidden) return;
+    btn.style.marginRight = "0px";
+    const card = document.querySelector(`#view-${btn.dataset.tour} section.card`);
+    if (!card || !card.offsetParent) return;
+    const gap = btn.getBoundingClientRect().right - card.getBoundingClientRect().right;
+    if (gap > 0) btn.style.marginRight = `${Math.round(gap)}px`;
+  };
+  const later = () => { requestAnimationFrame(topHelp); setTimeout(alignHelp, 150); };
+  addEventListener("hashchange", later);
+  addEventListener("resize", alignHelp);
+  addEventListener("load", alignHelp);
+  later();
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tour]");
     if (b) startTour(b.dataset.tour);
