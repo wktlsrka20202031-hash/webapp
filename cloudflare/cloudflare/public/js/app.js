@@ -1539,7 +1539,8 @@ function renderCopies() {
       }
     }
     sec.appendChild(main);
-    if (c.alts && c.alts.length) {
+    // 새 화면에서는 대안 카피를 보여 주지 않는다 (품질이 낮아서). 최종 카피가 걸러질 때 대신 채우는 데만 쓴다
+    if (!BETA && c.alts && c.alts.length) {
       const d = document.createElement("details");
       d.className = "exp";
       d.innerHTML = `<summary>다른 버전 ${c.alts.length}개 보기 (후킹 방식이 달라요)</summary>`;

@@ -1155,3 +1155,11 @@ html.beta section.card .seg{ display:inline-flex !important; flex-wrap:nowrap; w
 html.beta section.card .seg label > span{ border-color:transparent !important; background:transparent !important; color:#6B7684 !important; font-weight:600 !important; }
 html.beta section.card .seg label:hover > span{ color:#191F28 !important; }
 html.beta section.card .seg label:has(input:checked) > span{ background:#fff !important; border-color:#fff !important; color:#191F28 !important; box-shadow:0 1px 3px rgba(0,0,0,.08) !important; font-weight:700 !important; }
+/* 결과 탭(분석 결과·검색 키워드·분석 기록 / 광고 카피·카피 기록): 토스식 회색 묶음 — 화면 전환 버튼과 같은 모양, 꽉 찬 너비라 눈에 띄게 */
+html.beta .kw-tabs{ display:flex !important; gap:4px; padding:4px !important; border:0 !important; border-radius:14px; background:#F2F4F6 !important; box-shadow:0 0 0 8px #fff; }
+html.beta .kw-tabs button{ flex:1 1 0 !important; justify-content:center; height:48px; border-radius:10px; color:#6B7684; font-weight:600; }
+html.beta .kw-tabs button:hover{ color:#191F28; background:rgba(255,255,255,.5); }
+html.beta .kw-tabs button[aria-selected=true]{ background:#fff; color:#191F28; font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+html.beta .kw-tabs button[aria-selected=true]::after{ display:none; }
+html.beta .kw-tabs button:focus-visible{ box-shadow:0 0 0 2px #00C362; }
+@media (max-width:720px){ html.beta .kw-tabs button{ height:44px; padding:0 4px; } }
