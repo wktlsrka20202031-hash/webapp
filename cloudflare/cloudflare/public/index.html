@@ -204,6 +204,7 @@
 
   <section class="card">
     <div class="helper-chip only-helper b-only"><span class="dot"></span>캡처 도우미 연결됨</div>
+    <div class="ref-type-field b-only"><span class="rt-label">찾을 레퍼런스</span><div class="ref-type" id="kw-ref-type" role="radiogroup" aria-label="찾을 레퍼런스"></div></div>
     <div class="seg" role="radiogroup" aria-label="무엇으로 분석할까요">
       <label><input type="radio" name="kw-mode" value="image" checked><span><span class="b-hide">광고 이미지로</span><span class="b-only">광고 이미지</span></span></label>
       <label><input type="radio" name="kw-mode" value="text"><span><span class="b-hide">요청 문구로</span><span class="b-only">요청 문구</span></span></label>
@@ -357,6 +358,17 @@
     </details>
     <div class="gap-16"></div>
 
+    <details class="exp lab-only" id="cp-target">
+      <summary>타깃 정하기 <span class="lab-sub">(선택)</span></summary>
+      <div class="body">
+        <span class="lab tg-lab">연령대 <span class="lab-sub">(여러 개 고를 수 있어요)</span></span>
+        <div class="tg-chips" id="cp-age" role="group" aria-label="연령대"><button type="button" aria-pressed="false">10대</button><button type="button" aria-pressed="false">20대</button><button type="button" aria-pressed="false">30대</button><button type="button" aria-pressed="false">40대</button><button type="button" aria-pressed="false">50대 이상</button></div>
+        <span class="lab tg-lab">성별</span>
+        <div class="tg-chips" id="cp-gender" role="radiogroup" aria-label="성별"><button type="button" role="radio" aria-checked="true">전체</button><button type="button" role="radio" aria-checked="false">여성</button><button type="button" role="radio" aria-checked="false">남성</button></div>
+        <label class="field"><span class="lab">한 줄 메모</span><input type="text" id="cp-target-note" maxlength="80" placeholder="예: 첫 아이 출산을 준비하는 30대 엄마"></label>
+        <p class="caption">안 고르면 지금처럼 상세페이지를 보고 AI가 정해요.</p>
+      </div>
+    </details>
     <p class="caption" id="cp-clip-note" hidden></p>
     <!-- 📋 북마크가 보내온 상세페이지를 담아 두는 곳 (화면에는 보이지 않음) -->
     <textarea id="cp-manual" hidden aria-hidden="true" tabindex="-1"></textarea>
