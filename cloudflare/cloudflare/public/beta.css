@@ -1068,3 +1068,13 @@ html.beta .ref-type button{ height:40px; padding:0 16px; border:1px solid #E8E9E
 html.beta .ref-type button:hover{ border-color:#C9CDD2; color:#191F28; }
 html.beta .ref-type button[aria-checked=true]{ border-color:#008552; background:#EAF8F0; color:#008552; }
 html.beta .ref-type button:focus-visible{ outline:none; box-shadow:var(--ring); }
+
+/* 카피 타깃 정하기 (실험: ?beta=1) */
+html:not(.lab) .lab-only{ display:none !important; }
+html.beta #cp-target{ margin-top:24px; }
+html.beta #cp-target .body{ display:flex; flex-direction:column; gap:8px; }
+html.beta .tg-lab{ margin-top:8px; font-size:15px; font-weight:700; color:#191F28; }
+html.beta .tg-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+html.beta .tg-chips button{ height:40px; padding:0 16px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:15px; font-weight:600; color:#4E5968; cursor:pointer; }
+html.beta .tg-chips button[aria-pressed=true], html.beta .tg-chips button[aria-checked=true]{ border-color:#008552; background:#EAF8F0; color:#008552; }
+html.beta .tg-chips button:focus-visible{ outline:none; box-shadow:var(--ring); }

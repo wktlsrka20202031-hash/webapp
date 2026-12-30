@@ -809,7 +809,7 @@ export function checkCopy(c, materialText, refText = "") {
   return { status: reasons.length ? "검증 필요" : "확인됨", reasons, flagged, similar };
 }
 
-export async function generateCopies(brand, product, facts, appeals, refStructure, materialText, refText, toneNote, onWait, onNote) {
+export async function generateCopies(brand, product, facts, appeals, refStructure, materialText, refText, toneNote, onWait, onNote, target = "") {
   const factLines = facts.map((f) => `- ${f.fact} (근거: ${f.quote})`).join("\n");
   const appealLines = appeals
     .map((a, i) => `${i + 1}. ${a.name}${a.type ? ` [${a.type}]` : ""} — 구매 이유: ${a.buying_reason}` + (a.desire ? ` / 소비자 욕구: ${a.desire}` : "") + (a.angle ? ` / 광고 각도: ${a.angle}` : "") + ` (근거: ${a.quote})`)
@@ -822,7 +822,9 @@ export async function generateCopies(brand, product, facts, appeals, refStructur
     {
       text:
         `[브랜드] ${brand}\n[제품] ${product}\n\n[제품 사실]\n${factLines}\n\n[소구점 — 순서대로 1개씩 카피를 쓰세요]\n${appealLines}\n\n[레퍼런스 구조]\n${struct}` +
-        (toneNote ? `\n\n[광고주 요청 — 톤 참고용일 뿐 사실이 아닙니다]\n${toneNote}` : ""),
+        (toneNote ? `\n\n[광고주 요청 — 톤 참고용일 뿐 사실이 아닙니다]\n${toneNote}` : "") +
+        // 타깃(실험): 누가 읽는지 알려 주고 말투·단어·고민 포인트만 맞추게 한다. 사실은 [제품 사실]에서만
+        (target ? `\n\n[타깃 — 이 광고를 볼 사람입니다. 이 사람들의 말투·단어·고민 포인트에 맞춰 쓰세요. 타깃에 맞춘다고 [제품 사실]에 없는 내용을 만들지 마세요]\n${target}` : ""),
     },
   ];
   const [data, meta] = await callJson(WRITE_CHAIN, COPY_SYSTEM, parts, { expect: "copies", onWait, onNote });

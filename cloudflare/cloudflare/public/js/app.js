@@ -969,6 +969,7 @@ async function makeCopies(st) {
     p2.brand, p2.product, material.facts, material.appeals, refStruct || {}, material.material_text, refText, (S.copyRef || {}).brief || "",
     (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`),
     (note) => st.write(note),
+    LAB ? copyTarget() : "",
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
@@ -2670,4 +2671,31 @@ if (BETA) {
       if (nb) nb.focus();
     });
   }
+}
+
+// 카피 타깃 정하기 (실험: ?beta=1 에서만 보이고 쓰인다) — 연령대(여러 개)·성별·한 줄 메모
+if (LAB) document.documentElement.classList.add("lab");
+function copyTarget() {
+  const ages = [...document.querySelectorAll("#cp-age [aria-pressed=true]")].map((b) => b.textContent);
+  const g = document.querySelector("#cp-gender [aria-checked=true]");
+  const gender = g && g.textContent !== "전체" ? g.textContent : "";
+  const note = (($("cp-target-note") || {}).value || "").trim();
+  const out = [];
+  if (ages.length) out.push(`연령대: ${ages.join(", ")}`);
+  if (gender) out.push(`성별: ${gender}`);
+  if (note) out.push(`메모: ${note}`);
+  return out.join(" / ");
+}
+if (LAB) {
+  const age = $("cp-age");
+  if (age) age.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+  });
+  const gen = $("cp-gender");
+  if (gen) gen.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    for (const x of gen.children) x.setAttribute("aria-checked", String(x === b));
+  });
 }
