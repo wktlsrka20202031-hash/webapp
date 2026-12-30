@@ -1078,3 +1078,46 @@ html.beta .tg-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
 html.beta .tg-chips button{ height:40px; padding:0 16px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:15px; font-weight:600; color:#4E5968; cursor:pointer; }
 html.beta .tg-chips button[aria-pressed=true], html.beta .tg-chips button[aria-checked=true]{ border-color:#008552; background:#EAF8F0; color:#008552; }
 html.beta .tg-chips button:focus-visible{ outline:none; box-shadow:var(--ring); }
+
+/* 찾을 레퍼런스·타깃 고르기를 기존 '광고 이미지 / 요청 문구' 버튼과 같은 모양·크기로 */
+html.beta .rt-label, html.beta .tg-lab{ font-size:17px !important; font-weight:700; color:#111; margin-bottom:8px; }
+html.beta .ref-type, html.beta .tg-chips{ display:inline-flex; flex-wrap:wrap; gap:0; padding:4px; border-radius:14px; background:#F3F3F4; }
+html.beta .ref-type button, html.beta .tg-chips button{ height:44px; padding:0 16px; border:0 !important; border-radius:8px; background:none !important; font-size:17px; font-weight:600; color:#6B7684 !important; box-shadow:none; }
+html.beta .ref-type button:hover, html.beta .tg-chips button:hover{ color:#191F28 !important; }
+html.beta .ref-type button[aria-checked=true], html.beta .tg-chips button[aria-pressed=true], html.beta .tg-chips button[aria-checked=true]{ background:#fff !important; color:#191F28 !important; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+@media (max-width:720px){
+  html.beta .ref-type{ display:grid; grid-template-columns:repeat(3, 1fr); width:100%; box-sizing:border-box; }
+  html.beta .ref-type button, html.beta .tg-chips button{ padding:0 8px; font-size:15px; }
+}
+@media (max-width:720px){ html.beta .ref-type button{ padding:0 4px; font-size:14px; white-space:nowrap; letter-spacing:-0.02em !important; } }
+html.beta #cp-target .tg-chips{ align-self:flex-start; }
+
+/* 타깃(필수): 브랜드명·제품명 바로 아래 */
+html.beta div.target-field{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:24px 0 0; }
+html.beta div.target-field .field{ align-self:stretch; margin-top:8px; }
+html.beta div.target-field .tg-chips{ margin-bottom:8px; }
+/* 타깃 칸 짧게: 연령대·성별 한 줄, 메모는 제목 없이 한 칸 */
+html.beta div.target-field{ gap:8px; }
+html.beta .tg-row{ display:flex; flex-wrap:wrap; gap:16px 24px; align-self:stretch; }
+html.beta .tg-col{ display:flex; flex-direction:column; gap:8px; }
+html.beta .tg-col .tg-chips{ margin:0; }
+html.beta .tg-note{ align-self:stretch; height:52px; margin-top:8px; padding:0 16px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:17px; box-sizing:border-box; }
+html.beta .tg-note:focus{ outline:none; border-color:#008552; box-shadow:var(--ring); }
+/* 타깃: 제목 하나 + 상자 하나 안에 연령대·성별·메모 */
+html.beta .tg-box{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; align-self:stretch; padding:8px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+html.beta .tg-box .tg-chips{ margin:0; }
+html.beta .tg-box .tg-note{ flex:1 1 220px; min-width:0; height:52px; margin:0; border:0; background:#F9FAFB; border-radius:10px; }
+html.beta .tg-box .tg-note:focus{ background:#fff; box-shadow:var(--ring); }
+html.beta div.target-field{ margin-bottom:8px; }
+/* 타깃 상자 안쪽 여백: 다른 입력 상자처럼 넉넉하게 (8px 규칙) */
+html.beta .tg-box{ padding:16px; gap:16px; }
+html.beta .tg-box .tg-note{ flex-basis:100%; }
+@media (max-width:720px){ html.beta .tg-box{ padding:12px; gap:12px; } }
+html.beta div.target-field{ margin-bottom:16px !important; }
+html.beta div.target-field{ margin-bottom:24px !important; }
+/* 타깃 연령대·성별: 흰 칩, 고른 것은 연한 초록 (여러 개 고르는 칸이라 탭 모양 대신) */
+html.beta .tg-box .tg-chips{ display:flex; gap:8px; padding:0; background:none; border-radius:0; }
+html.beta .tg-box .tg-chips button{ height:44px; padding:0 16px; border:1px solid #E8E9EB !important; border-radius:999px; background:#fff !important; color:#4E5968 !important; box-shadow:none !important; }
+html.beta .tg-box .tg-chips button:hover{ border-color:#C9CDD2 !important; color:#191F28 !important; }
+html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#008552 !important; background:#EAF8F0 !important; color:#008552 !important; }
+html.beta .tg-box .tg-chips button{ border-radius:8px !important; } /* 알약 대신 다른 버튼·입력칸과 같은 사각형 */
