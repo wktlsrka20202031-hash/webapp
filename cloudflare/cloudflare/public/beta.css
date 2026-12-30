@@ -1120,3 +1120,4 @@ html.beta .tg-box .tg-chips{ display:flex; gap:8px; padding:0; background:none; 
 html.beta .tg-box .tg-chips button{ height:44px; padding:0 16px; border:1px solid #E8E9EB !important; border-radius:999px; background:#fff !important; color:#4E5968 !important; box-shadow:none !important; }
 html.beta .tg-box .tg-chips button:hover{ border-color:#C9CDD2 !important; color:#191F28 !important; }
 html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#008552 !important; background:#EAF8F0 !important; color:#008552 !important; }
+html.beta .tg-box .tg-chips button{ border-radius:8px !important; } /* 알약 대신 다른 버튼·입력칸과 같은 사각형 */
