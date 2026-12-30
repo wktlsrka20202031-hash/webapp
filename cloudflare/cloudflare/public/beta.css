@@ -1096,3 +1096,10 @@ html.beta #cp-target .tg-chips{ align-self:flex-start; }
 html.beta div.target-field{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:24px 0 0; }
 html.beta div.target-field .field{ align-self:stretch; margin-top:8px; }
 html.beta div.target-field .tg-chips{ margin-bottom:8px; }
+/* 타깃 칸 짧게: 연령대·성별 한 줄, 메모는 제목 없이 한 칸 */
+html.beta div.target-field{ gap:8px; }
+html.beta .tg-row{ display:flex; flex-wrap:wrap; gap:16px 24px; align-self:stretch; }
+html.beta .tg-col{ display:flex; flex-direction:column; gap:8px; }
+html.beta .tg-col .tg-chips{ margin:0; }
+html.beta .tg-note{ align-self:stretch; height:52px; margin-top:8px; padding:0 16px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:17px; box-sizing:border-box; }
+html.beta .tg-note:focus{ outline:none; border-color:#008552; box-shadow:var(--ring); }
