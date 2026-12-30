@@ -40,7 +40,7 @@ metaKeywords의 core에는 label을 이루는 단어 중 업종·제품을 가�
 
 이미지가 없고 텍스트 설명만 주어진 경우에도, 그 텍스트를 근거로 같은 방식으로 추론해서 동일한 JSON 형식으로 응답하세요.`;
 
-const AD_FORMAT_WORDS = ["광고", "배너", "포스터", "상세페이지", "카드뉴스", "전단", "브로슈어", "썸네일", "리플렛", "현수막"];
+const AD_FORMAT_WORDS = ["광고", "배너", "포스터", "상세페이지", "카드뉴스", "전단", "브로슈어", "썸네일", "리플렛", "현수막", "기획전", "브랜드검색", "인스타 피드", "이벤트 페이지"];
 const ABSTRACT_WORDS = new Set(["색감", "무드", "느낌", "분위기", "감성", "스타일", "컬러", "팔레트", "톤", "톤앤매너", "디자인", "레이아웃", "구도"]);
 const ANGLE_STOPWORDS = new Set([
   "색감", "팔레트", "레이아웃", "구도", "업종", "카테고리", "무드", "감성", "카피", "타이포", "카피톤", "카피 스타일",
@@ -49,12 +49,28 @@ const ANGLE_STOPWORDS = new Set([
 export const PIN_ANGLE_ORDER = ["색감", "레이아웃", "업종", "무드", "카피 스타일", "구체적 키워드"];
 export const META_ANGLE_ORDER = ["업종", "프로모션 유형", "브랜드 톤"];
 
-/** 핀터레스트는 형식 단어가 없으면 팔레트·무드보드 같은 추상 이미지를 보여준다 → "배너 광고"를 붙인다 */
-function ensureAdFormat(label) {
+/** 찾을 레퍼런스 종류: [키, 이름, 핀터레스트 검색어 끝에 붙일 형식 단어, AI에게 줄 안내] */
+export const REF_TYPES = [
+  ["ad", "광고 배너", "배너 광고", ""],
+  ["detail", "상세페이지", "상세페이지",
+    "쇼핑몰 '상세페이지' 레퍼런스를 찾습니다. keywords는 모두 끝에 '상세페이지'를 붙이세요. 레이아웃 관점은 상세페이지의 섹션 구성으로 만드세요(예: '후기 섹션 상세페이지', '성분 비교표 상세페이지', '사용법 단계 상세페이지', '인트로 감성컷 상세페이지')."],
+  ["promo", "기획전", "기획전",
+    "쇼핑몰 '기획전·이벤트 페이지' 레퍼런스를 찾습니다. keywords는 모두 끝에 '기획전' 또는 '이벤트 페이지'를 붙이세요. 레이아웃 관점은 기획전 구성으로 만드세요(예: '타임세일 상단 기획전', '쿠폰 존 이벤트 페이지', '카테고리 탭 기획전', '상품 그리드 기획전')."],
+  ["brand", "브랜드검색", "브랜드검색",
+    "네이버 '브랜드검색' 광고(브랜드명을 검색하면 맨 위에 크게 나오는 이미지·영상 영역) 레퍼런스를 찾습니다. keywords는 모두 끝에 '브랜드검색'을 붙이세요. 레이아웃 관점은 브랜드검색 구성으로 만드세요(예: '메인 이미지 서브 썸네일 브랜드검색', '동영상형 브랜드검색', '와이드 배너 브랜드검색')."],
+  ["thumb", "썸네일", "썸네일",
+    "쇼핑몰·스마트스토어 '대표 썸네일' 레퍼런스를 찾습니다. keywords는 모두 끝에 '썸네일'을 붙이세요. 레이아웃 관점은 썸네일 구도로 만드세요(예: '누끼 정면컷 썸네일', '연출컷 정사각 썸네일', '혜택 뱃지 썸네일')."],
+  ["card", "카드뉴스·피드", "카드뉴스",
+    "인스타그램 '카드뉴스·피드(넘겨 보는 캐러셀)' 레퍼런스를 찾습니다. keywords는 모두 끝에 '카드뉴스' 또는 '인스타 피드'를 붙이세요. 레이아웃 관점은 카드뉴스 구성으로 만드세요(예: '큰 제목 표지 카드뉴스', '체크리스트 카드뉴스', '비포애프터 인스타 피드')."],
+];
+const refTypeOf = (k) => REF_TYPES.find((t) => t[0] === k) || REF_TYPES[0];
+
+/** 핀터레스트는 형식 단어가 없으면 팔레트·무드보드 같은 추상 이미지를 보여준다 → 형식 단어(기본 "배너 광고")를 붙인다 */
+function ensureAdFormat(label, fmt = "배너 광고") {
   if (AD_FORMAT_WORDS.some((w) => label.includes(w))) return label;
   const all = label.split(/\s+/).filter(Boolean);
   const words = all.filter((w) => !ABSTRACT_WORDS.has(w));
-  return (words.length ? words : all).join(" ") + " 배너 광고";
+  return (words.length ? words : all).join(" ") + " " + fmt;
 }
 
 /** 메타 라이브러리는 모든 단어가 광고 문구에 있어야 검색된다 → 뒤쪽 2단어만 */
@@ -108,7 +124,8 @@ function productInstruction(product) {
 }
 
 /** image: {image, mime} | null */
-export async function analyzeKeywords(image, textDesc, product, onWait, detail = null) {
+export async function analyzeKeywords(image, textDesc, product, onWait, detail = null, refType = "ad") {
+  const rt = refTypeOf(refType);
   const parts = [];
   let prompt;
   if (image) {
@@ -138,9 +155,13 @@ export async function analyzeKeywords(image, textDesc, product, onWait, detail =
       '\n\n[상품 이름] 응답 JSON에 "product_info": {"brand": "", "name": ""}도 넣으세요. 상세페이지 글·이미지에 적힌 광고할 상품의 브랜드명과 제품명입니다. ' +
       "쇼핑몰 이름(예: OO스토어, OO몰)이나 레퍼런스 이미지 속 다른 브랜드는 쓰지 마세요. 제품명에서 용량·수량·옵션은 빼고, 확실하지 않으면 빈 문자열로 두세요.";
   }
+  // 찾을 레퍼런스 종류가 광고 배너가 아니면: 핀터레스트 검색어를 그 종류에 맞추고, 메타(광고만 있음)는 만들지 않는다
+  if (rt[3]) prompt += `\n\n[찾을 레퍼런스 종류: ${rt[1]}] ${rt[3]} 이 경우 metaKeywords는 빈 배열 []로 두세요.`;
   parts.push({ text: prompt });
   const [data] = await callJson(KEYWORD_CHAIN, KEYWORD_SYSTEM, parts, { expect: "keywords", onWait });
-  data.keywords = cleanKeywordList(data.keywords).map((kw) => ({ ...kw, label: ensureAdFormat(kw.label) }));
+  data.keywords = cleanKeywordList(data.keywords).map((kw) => ({ ...kw, label: ensureAdFormat(kw.label, rt[2]) }));
+  if (rt[0] !== "ad") data.metaKeywords = [];
+  data._refType = rt[0];
   const rawMeta = cleanKeywordList(data.metaKeywords);
   const seen = new Set();
   data.metaKeywords = [];

@@ -268,7 +268,7 @@ $("kw-run").addEventListener("click", async () => {
       if (!product) product = nm.product || "";
     }
     kwLoading();
-    const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`), detail);
+    const data = await E.analyzeKeywords(image, brief || null, product || null, (w) => kwLoading(`Gemini 서버가 붐벼서 ${w}초 뒤 다시 시도하는 중`), detail, BETA ? kwRefType() : "ad");
     // 페이지 제목이 쇼핑몰 이름뿐이라(예: '위틀스토어') 이름을 못 골랐으면, AI가 상세페이지에서 읽은 브랜드·제품명을 쓴다
     const pi = data.product_info || {};
     if (pi.name && (!product || SHOPISH.test(product))) product = cleanProductName(pi.name);
@@ -399,14 +399,16 @@ function renderKwResult() {
   const kwEl = $("kw-keywords");
   kwEl.innerHTML =
     '<div class="lt-kw-grid">' +
-    searchCard("pin", "Pinterest에서 검색", "색감·레이아웃·무드 같은 시각 스타일 기준 검색어입니다. 누르면 새 탭에서 검색 결과가 열립니다.", E.groupByAngle(r.keywords || [], E.PIN_ANGLE_ORDER), E.pinUrl) +
-    searchCard(
-      "meta",
+    searchCard("pin", r._refType && r._refType !== "ad" ? `Pinterest에서 ${(E.REF_TYPES.find((t) => t[0] === r._refType) || [])[1] || ""} 찾기` : "Pinterest에서 검색", "색감·레이아웃·무드 같은 시각 스타일 기준 검색어입니다. 누르면 새 탭에서 검색 결과가 열립니다.", E.groupByAngle(r.keywords || [], E.PIN_ANGLE_ORDER), E.pinUrl) +
+    (r._refType && r._refType !== "ad"
+      ? ""
+      : searchCard(
+          "meta",
       "Meta 광고 라이브러리에서 검색",
       "실제 광고 문구에 쓰이는 업종·프로모션 단어입니다. 국내 집행 광고 기준입니다. 결과가 적으면 옆의 'OO만 검색'을 눌러 핵심 단어 하나로 다시 찾아보세요.",
       E.groupByAngle(r.metaKeywords || [], E.META_ANGLE_ORDER),
       E.metaUrl,
-    ) +
+    )) +
     "</div>";
   const all = [...(r.keywords || []), ...(r.metaKeywords || [])].map((k) => k.label);
   if (all.length) {
@@ -2637,4 +2639,35 @@ if (BETA) {
     setKwTab(b.dataset.kwtabGo);
     window.scrollTo({ top: $("kw-tabs").getBoundingClientRect().top + scrollY - 88, behavior: "smooth" });
   });
+}
+
+// 레퍼런스 키워드: 분석하기 전에 '찾을 레퍼런스' 종류를 고른다 (광고 배너·상세페이지·기획전·브랜드검색·썸네일·카드뉴스)
+function kwRefType() {
+  try {
+    const v = localStorage.getItem("cpx-ref-type") || "ad";
+    return E.REF_TYPES.some((t) => t[0] === v) ? v : "ad";
+  } catch {
+    return "ad";
+  }
+}
+if (BETA) {
+  const box = $("kw-ref-type");
+  if (box) {
+    const TIP = { ad: "메타·GFA·DA 이미지 광고", detail: "쇼핑몰 상품 상세 페이지", promo: "프로모션·이벤트 페이지", brand: "네이버 브랜드검색 상단 영역", thumb: "쇼핑몰 대표 이미지", card: "인스타 피드·캐러셀" };
+    const draw = () => {
+      const cur = kwRefType();
+      box.innerHTML = E.REF_TYPES.map(([k, n]) => `<button type="button" role="radio" data-kwref="${k}" aria-checked="${k === cur}" title="${TIP[k] || ""}">${n}</button>`).join("");
+    };
+    draw();
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-kwref]");
+      if (!b) return;
+      try {
+        localStorage.setItem("cpx-ref-type", b.dataset.kwref);
+      } catch {}
+      draw();
+      const nb = box.querySelector(`[data-kwref="${b.dataset.kwref}"]`);
+      if (nb) nb.focus();
+    });
+  }
 }
