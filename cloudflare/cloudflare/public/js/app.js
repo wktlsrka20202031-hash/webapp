@@ -2115,14 +2115,16 @@ if (BETA) {
 const TOURS = {
   copy: [
     { el: () => $("cp-brand").closest(".row2"), t: "브랜드명·제품명을 넣어요", d: "이것만 넣어도 카피를 만들 수 있어요." },
+    { el: () => $("cp-target"), t: "누구에게 보여 줄지 골라요", d: "연령대는 꼭 하나 이상 골라요. 그 사람들의 말투와 고민에 맞춰 카피를 써요." },
     { el: () => $("cp-link").closest(".field"), t: "상품 링크가 있으면 넣어요", d: "그 상세페이지를 바로 읽어서 더 정확해져요." },
     { el: () => $("cp-ref-up-wrap"), t: "참고할 광고가 있으면 올려요", d: "그 광고의 칸 구성과 글자 수에 맞춰 카피를 써요." },
     { el: () => $("cp-run"), t: "버튼을 누르면 시작해요", d: "상품 페이지가 열리면 📸 이 페이지 캡처하기만 누르세요. 카피 5개가 나와요." },
   ],
   keyword: [
+    { el: () => $("kw-ref-type"), t: "찾을 레퍼런스를 골라요", d: "광고 배너, 상세페이지, 기획전처럼 보고 싶은 종류의 키워드만 나와요." },
     { el: () => ($("kw-drop").hidden ? $("kw-text-mode") : $("kw-drop")), t: "광고 이미지를 올려요", d: "끌어다 놓거나 복사해서 Ctrl+V 하면 돼요." },
     { el: () => $("kw-link").closest(".field"), t: "상품 링크가 있으면 넣어요", d: "상세페이지 내용도 키워드에 반영해요." },
-    { el: () => $("kw-run"), t: "분석하기를 누르면 끝", d: "톤앤매너와 핀터레스트·메타 검색 키워드가 나와요." },
+    { el: () => $("kw-run"), t: "분석하기를 누르면 끝", d: "톤앤매너와 고른 종류의 검색 키워드가 나와요." },
   ],
 };
 const TOUR = { kind: "", i: 0, el: null, demo: false, onDone: null };
@@ -2215,6 +2217,29 @@ if (BETA && $("tour")) {
   });
   addEventListener("resize", placeTour);
   addEventListener("scroll", placeTour, { passive: true });
+  // 상단 오른쪽 '사용법 보기': 지금 화면(레퍼런스 키워드·카피 만들기)에서만 보이고 그 화면의 사용법을 연다
+  const topHelp = () => {
+    const h = location.hash;
+    const kind = h === "#copy" || h.startsWith("#cp") ? "copy" : h === "#keyword" || h.startsWith("#kw") ? "keyword" : "";
+    $("top-help").hidden = !kind;
+    if (kind) $("top-help").dataset.tour = kind;
+    alignHelp();
+  };
+  // 오른쪽 끝을 본문 상자 오른쪽 끝에 맞춘다 (화면 폭이 바뀌어도)
+  const alignHelp = () => {
+    const btn = $("top-help");
+    if (btn.hidden) return;
+    btn.style.marginRight = "0px";
+    const card = document.querySelector(`#view-${btn.dataset.tour} section.card`);
+    if (!card || !card.offsetParent) return;
+    const gap = btn.getBoundingClientRect().right - card.getBoundingClientRect().right;
+    if (gap > 0) btn.style.marginRight = `${Math.round(gap)}px`;
+  };
+  const later = () => { requestAnimationFrame(topHelp); setTimeout(alignHelp, 150); };
+  addEventListener("hashchange", later);
+  addEventListener("resize", alignHelp);
+  addEventListener("load", alignHelp);
+  later();
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tour]");
     if (b) startTour(b.dataset.tour);
@@ -2258,6 +2283,7 @@ function progItems() {
       title: "카피 만들기",
       rows: [
         { t: "브랜드명·제품명", sub: "필수", state: names ? "done" : "now", go: "cp-brand" },
+        { t: "타깃", sub: "필수", state: document.querySelector("#cp-age [aria-pressed=true]") ? "done" : names ? "now" : "", go: "cp-target" },
         { t: "상품 링크", sub: "선택", state: link ? "done" : "", go: "cp-link" },
         { t: "참고할 광고", sub: "선택", state: ref ? "done" : "", go: "cp-ref-up-wrap" },
         { t: ready ? "이제 만들 수 있어요" : "만들기", state: ready ? "ready" : "", go: "cp-run" },
@@ -2283,6 +2309,7 @@ function progItems() {
     return {
       title: "레퍼런스 키워드",
       rows: [
+        { t: "찾을 레퍼런스", sub: (document.querySelector("#kw-ref-type [aria-checked=true]") || {}).textContent || "광고 배너", state: "done", go: "kw-ref-type" },
         { t: S.kw.mode === "image" ? "광고 이미지" : "요청 문구", sub: "필수", state: input ? "done" : "now", go: S.kw.mode === "image" ? "kw-drop" : "kw-txt-brief" },
         { t: "상품 링크", sub: "선택", state: $("kw-link").value.trim() ? "done" : "", go: "kw-link" },
         { t: ready ? "이제 분석할 수 있어요" : "분석하기", state: ready ? "ready" : "", go: "kw-run" },
