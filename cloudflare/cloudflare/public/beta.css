@@ -1131,3 +1131,18 @@ html.beta .top-help:hover{ background:#F2F4F6; color:#191F28; }
 @media (max-width:720px){ html.beta .lt-header .inner{ padding:0 16px; } html.beta .top-help{ padding:0; width:32px; justify-content:center; } } /* 휴대폰: 로고·사용법을 본문 양 끝과 맞춤 */
 @media (max-width:380px){ html.beta .top-tools a, html.beta .top-tools .top-soon{ padding:0 6px !important; } }
 @media (max-width:380px){ html.beta .lt-header .inner{ gap:4px; } html.beta .top-tools a, html.beta .top-tools .top-soon{ font-size:13px !important; } }
+/* 캡처 도우미 상태: 입력 상자 바깥 위, 상자와 16px 간격 */
+html.beta .helper-out{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; margin:0 0 16px; }
+html.beta .helper-out > .helper-chip{ margin:0 !important; height:40px; padding:0 16px; border-radius:8px; font-size:14px; }
+html.beta .helper-out > .helper-bar, html.beta .helper-out > .helper-update{ align-self:stretch; margin:0 !important; }
+@media (max-width:720px){ html.beta .helper-out > .helper-chip{ height:34px; padding:0 8px; font-size:13px; } }
+
+/* 고르는 옵션 전부(찾을 레퍼런스·광고 이미지/요청 문구·타깃): 흰 사각 칩, 고른 것은 연한 초록.
+   초록 테두리는 입력칸을 눌렀을 때와 같은 색(#00C362) */
+html.beta .ref-type, html.beta .seg{ display:flex; flex-wrap:wrap; gap:8px; padding:0 !important; background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; width:auto; }
+html.beta .ref-type button, html.beta .seg label > span, html.beta .tg-box .tg-chips button{ display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 16px; border:1px solid #E5E8EB !important; border-radius:8px !important; background:#fff !important; color:#4E5968 !important; font-size:16px; font-weight:600; box-shadow:none !important; cursor:pointer; transition:border-color .12s, background-color .12s; }
+html.beta .ref-type button:hover, html.beta .seg label:hover > span, html.beta .tg-box .tg-chips button:hover{ border-color:#C9CDD2 !important; color:#191F28 !important; }
+html.beta .ref-type button[aria-checked=true], html.beta .seg label:has(input:checked) > span, html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#00C362 !important; background:#EAF8F0 !important; color:#008552 !important; box-shadow:0 0 0 1px #00C362 !important; }
+html.beta .seg label{ padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }
+html.beta .seg label input{ position:absolute; opacity:0; pointer-events:none; }
+@media (max-width:720px){ html.beta .ref-type{ display:flex !important; } html.beta .ref-type button, html.beta .seg label > span, html.beta .tg-box .tg-chips button{ height:40px; padding:0 12px; font-size:14px; white-space:nowrap; } }
