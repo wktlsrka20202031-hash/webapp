@@ -1109,3 +1109,8 @@ html.beta .tg-box .tg-chips{ margin:0; }
 html.beta .tg-box .tg-note{ flex:1 1 220px; min-width:0; height:52px; margin:0; border:0; background:#F9FAFB; border-radius:10px; }
 html.beta .tg-box .tg-note:focus{ background:#fff; box-shadow:var(--ring); }
 html.beta div.target-field{ margin-bottom:8px; }
+/* 타깃 상자 안쪽 여백: 다른 입력 상자처럼 넉넉하게 (8px 규칙) */
+html.beta .tg-box{ padding:16px; gap:16px; }
+html.beta .tg-box .tg-note{ flex-basis:100%; }
+@media (max-width:720px){ html.beta .tg-box{ padding:12px; gap:12px; } }
+html.beta div.target-field{ margin-bottom:16px !important; }
