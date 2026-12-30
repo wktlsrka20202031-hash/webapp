@@ -575,7 +575,7 @@ function cpRefresh() {
   const hasMaterial = Boolean($("cp-link").value.trim() || clip || S.cp.captures.length || manual.trim());
   const link = $("cp-link").value.trim();
   const namesOk = Boolean((product && (brand || clip)) || (link && copyMode() === "helper"));
-  const ageOk = !LAB || Boolean(document.querySelector("#cp-age [aria-pressed=true]")); // 실험: 타깃 연령대는 필수
+  const ageOk = !BETA || Boolean(document.querySelector("#cp-age [aria-pressed=true]")); // 타깃 연령대는 필수
   const ready = namesOk && ageOk && (copyMode() !== "manual" || hasMaterial);
   $("cp-run").disabled = S.cp.running || !ready;
   const hint = $("cp-run-hint");
@@ -971,7 +971,7 @@ async function makeCopies(st) {
     p2.brand, p2.product, material.facts, material.appeals, refStruct || {}, material.material_text, refText, (S.copyRef || {}).brief || "",
     (w) => st.write(`AI가 붐벼서 ${w}초 기다렸다가 다시 시도해요`),
     (note) => st.write(note),
-    LAB ? copyTarget() : "",
+    BETA ? copyTarget() : "",
   );
   usage.push(["카피 작성", meta]);
   if (meta.audit) usage.push(["AI 검수", meta.audit]);
@@ -2675,7 +2675,7 @@ if (BETA) {
   }
 }
 
-// 카피 타깃 정하기 (실험: ?beta=1 에서만 보이고 쓰인다) — 연령대(여러 개)·성별·한 줄 메모
+// 카피 타깃 — 연령대(여러 개, 필수)·성별·한 줄 메모
 if (LAB) document.documentElement.classList.add("lab");
 function copyTarget() {
   const ages = [...document.querySelectorAll("#cp-age [aria-pressed=true]")].map((b) => b.textContent);
@@ -2688,7 +2688,7 @@ function copyTarget() {
   if (note) out.push(`메모: ${note}`);
   return out.join(" / ");
 }
-if (LAB) {
+if (BETA) {
   const age = $("cp-age");
   if (age) age.addEventListener("click", (e) => {
     const b = e.target.closest("button");
