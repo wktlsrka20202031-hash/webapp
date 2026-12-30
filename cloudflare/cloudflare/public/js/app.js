@@ -2217,6 +2217,15 @@ if (BETA && $("tour")) {
   });
   addEventListener("resize", placeTour);
   addEventListener("scroll", placeTour, { passive: true });
+  // 상단 오른쪽 '사용법 보기': 지금 화면(레퍼런스 키워드·카피 만들기)에서만 보이고 그 화면의 사용법을 연다
+  const topHelp = () => {
+    const h = location.hash;
+    const kind = h === "#copy" || h.startsWith("#cp") ? "copy" : h === "#keyword" || h.startsWith("#kw") ? "keyword" : "";
+    $("top-help").hidden = !kind;
+    if (kind) $("top-help").dataset.tour = kind;
+  };
+  addEventListener("hashchange", topHelp);
+  topHelp();
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tour]");
     if (b) startTour(b.dataset.tour);

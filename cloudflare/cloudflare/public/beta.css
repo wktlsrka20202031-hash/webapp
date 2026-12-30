@@ -1121,3 +1121,10 @@ html.beta .tg-box .tg-chips button{ height:44px; padding:0 16px; border:1px soli
 html.beta .tg-box .tg-chips button:hover{ border-color:#C9CDD2 !important; color:#191F28 !important; }
 html.beta .tg-box .tg-chips button[aria-pressed=true], html.beta .tg-box .tg-chips button[aria-checked=true]{ border-color:#008552 !important; background:#EAF8F0 !important; color:#008552 !important; }
 html.beta .tg-box .tg-chips button{ border-radius:8px !important; } /* 알약 대신 다른 버튼·입력칸과 같은 사각형 */
+/* 사용법 보기: 본문에서 빼고 상단 오른쪽으로 */
+html.beta main .tour-open{ display:none !important; }
+html.beta .top-help{ margin-left:auto; display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px; border:0; border-radius:8px; background:none; font:inherit; font-size:15px; font-weight:500; color:#6B7684; cursor:pointer; position:relative; z-index:1; }
+html.beta .top-help[hidden]{ display:none; }
+html.beta .top-help::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; border:1.5px solid currentColor; font-size:11px; font-weight:700; box-sizing:border-box; }
+html.beta .top-help:hover{ background:#F2F4F6; color:#191F28; }
+@media (max-width:720px){ html.beta .top-help{ font-size:0; gap:0; padding:0 8px; } html.beta .top-help::before{ font-size:12px; width:22px; height:22px; } }
