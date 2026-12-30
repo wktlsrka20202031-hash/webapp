@@ -1078,3 +1078,16 @@ html.beta .tg-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
 html.beta .tg-chips button{ height:40px; padding:0 16px; border:1px solid #E8E9EB; border-radius:999px; background:#fff; font:inherit; font-size:15px; font-weight:600; color:#4E5968; cursor:pointer; }
 html.beta .tg-chips button[aria-pressed=true], html.beta .tg-chips button[aria-checked=true]{ border-color:#008552; background:#EAF8F0; color:#008552; }
 html.beta .tg-chips button:focus-visible{ outline:none; box-shadow:var(--ring); }
+
+/* 찾을 레퍼런스·타깃 고르기를 기존 '광고 이미지 / 요청 문구' 버튼과 같은 모양·크기로 */
+html.beta .rt-label, html.beta .tg-lab{ font-size:17px !important; font-weight:700; color:#111; margin-bottom:8px; }
+html.beta .ref-type, html.beta .tg-chips{ display:inline-flex; flex-wrap:wrap; gap:0; padding:4px; border-radius:14px; background:#F3F3F4; }
+html.beta .ref-type button, html.beta .tg-chips button{ height:44px; padding:0 16px; border:0 !important; border-radius:8px; background:none !important; font-size:17px; font-weight:600; color:#6B7684 !important; box-shadow:none; }
+html.beta .ref-type button:hover, html.beta .tg-chips button:hover{ color:#191F28 !important; }
+html.beta .ref-type button[aria-checked=true], html.beta .tg-chips button[aria-pressed=true], html.beta .tg-chips button[aria-checked=true]{ background:#fff !important; color:#191F28 !important; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+@media (max-width:720px){
+  html.beta .ref-type{ display:grid; grid-template-columns:repeat(3, 1fr); width:100%; box-sizing:border-box; }
+  html.beta .ref-type button, html.beta .tg-chips button{ padding:0 8px; font-size:15px; }
+}
+@media (max-width:720px){ html.beta .ref-type button{ padding:0 4px; font-size:14px; white-space:nowrap; letter-spacing:-0.02em !important; } }
+html.beta #cp-target .tg-chips{ align-self:flex-start; }
