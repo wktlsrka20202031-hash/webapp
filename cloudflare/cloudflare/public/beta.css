@@ -1114,3 +1114,4 @@ html.beta .tg-box{ padding:16px; gap:16px; }
 html.beta .tg-box .tg-note{ flex-basis:100%; }
 @media (max-width:720px){ html.beta .tg-box{ padding:12px; gap:12px; } }
 html.beta div.target-field{ margin-bottom:16px !important; }
+html.beta div.target-field{ margin-bottom:24px !important; }
