@@ -2040,13 +2040,17 @@ if (BETA && $("home-switch")) {
   });
 }
 
-// 베타: 도우미 상태(설치 안내·업데이트 알림)는 입력 카드 맨 위에 모은다
+// 베타: 도우미 상태(연결됨·설치 안내·업데이트 알림)는 입력 카드 바깥 위에 모은다
 if (BETA) {
-  for (const [chipCard, ids] of [["kw-run", ["kw-helper-update", "kw-helper-bar"]], ["cp-run", ["cp-helper-update"]]]) {
-    const card = $(chipCard) && $(chipCard).closest(".card");
+  for (const [run, ids] of [["kw-run", ["kw-helper-update", "kw-helper-bar"]], ["cp-run", ["cp-helper-update", "cp-helper-bar"]]]) {
+    const card = $(run) && $(run).closest(".card");
     if (!card) continue;
-    const chip = card.querySelector(".helper-chip");
-    for (const id of ids.reverse()) if ($(id)) (chip ? chip.after($(id)) : card.prepend($(id)));
+    const out = document.createElement("div");
+    out.className = "helper-out";
+    card.before(out);
+    const chip = card.querySelector(":scope > .helper-chip");
+    if (chip) out.append(chip);
+    for (const id of ids) if ($(id)) out.append($(id));
   }
 }
 
