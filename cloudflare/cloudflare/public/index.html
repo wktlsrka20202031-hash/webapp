@@ -309,13 +309,12 @@
       <label class="field"><span class="lab">제품명</span><input type="text" id="cp-product" placeholder="예: 브로우 래시 세럼"></label>
     </div>
     <div class="target-field lab-only" id="cp-target">
-      <div class="tg-row">
-        <div class="tg-col"><span class="lab tg-lab">타깃 연령대</span>
-          <div class="tg-chips" id="cp-age" role="group" aria-label="타깃 연령대 (여러 개 고를 수 있어요)"><button type="button" aria-pressed="false">10대</button><button type="button" aria-pressed="false">20대</button><button type="button" aria-pressed="false">30대</button><button type="button" aria-pressed="false">40대</button><button type="button" aria-pressed="false">50대+</button></div></div>
-        <div class="tg-col"><span class="lab tg-lab">타깃 성별</span>
-          <div class="tg-chips" id="cp-gender" role="radiogroup" aria-label="타깃 성별"><button type="button" role="radio" aria-checked="true">전체</button><button type="button" role="radio" aria-checked="false">여성</button><button type="button" role="radio" aria-checked="false">남성</button></div></div>
+      <span class="lab tg-lab">타깃</span>
+      <div class="tg-box">
+        <div class="tg-chips" id="cp-age" role="group" aria-label="연령대 (여러 개 고를 수 있어요)"><button type="button" aria-pressed="false">10대</button><button type="button" aria-pressed="false">20대</button><button type="button" aria-pressed="false">30대</button><button type="button" aria-pressed="false">40대</button><button type="button" aria-pressed="false">50대+</button></div>
+        <div class="tg-chips" id="cp-gender" role="radiogroup" aria-label="성별"><button type="button" role="radio" aria-checked="true">전체</button><button type="button" role="radio" aria-checked="false">여성</button><button type="button" role="radio" aria-checked="false">남성</button></div>
+        <input type="text" id="cp-target-note" class="tg-note" maxlength="80" aria-label="타깃 메모 (선택)" placeholder="메모 (선택) · 예: 어린이집 보내는 맞벌이 엄마">
       </div>
-      <input type="text" id="cp-target-note" class="tg-note" maxlength="80" aria-label="타깃 한 줄 메모 (선택)" placeholder="타깃 메모 (선택) · 예: 어린이집 보내는 맞벌이 엄마">
     </div>
     <label class="field link-row"><span class="lab">상품 링크 <span class="lab-sub">(선택)</span></span><input type="url" id="cp-link" placeholder="올리브영·자사몰 등 상품 페이지 주소 (https://...)"></label>
     <p class="caption only-names">링크를 넣으면 그 페이지를 바로 캡처해요. 없으면 네이버쇼핑에서 찾아요.</p>
