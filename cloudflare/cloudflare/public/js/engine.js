@@ -51,7 +51,8 @@ export const META_ANGLE_ORDER = ["업종", "프로모션 유형", "브랜드 톤
 
 /** 찾을 레퍼런스 종류: [키, 이름, 핀터레스트 검색어 끝에 붙일 형식 단어, AI에게 줄 안내] */
 export const REF_TYPES = [
-  ["ad", "광고 배너", "배너 광고", ""],
+  ["ad", "광고 배너", "배너 광고",
+    "메타(인스타·페이스북 피드 광고)·네이버 GFA·DA 배너 같은 '디지털 이미지 광고' 레퍼런스만 찾습니다. keywords는 모두 끝에 '배너 광고', '배너', 'SNS 광고' 중 하나를 붙이세요. '포스터', '상세페이지', '카드뉴스', '전단', '썸네일', '기획전' 같은 다른 형식 단어는 절대 쓰지 마세요(예: '네이비 골드 배너 광고', '좌측 인물 배치 배너', '미니멀 화장품 SNS 광고')."],
   ["detail", "상세페이지", "상세페이지",
     "쇼핑몰 '상세페이지' 레퍼런스를 찾습니다. keywords는 모두 끝에 '상세페이지'를 붙이세요. 레이아웃 관점은 상세페이지의 섹션 구성으로 만드세요(예: '후기 섹션 상세페이지', '성분 비교표 상세페이지', '사용법 단계 상세페이지', '인트로 감성컷 상세페이지')."],
   ["promo", "기획전", "기획전",
@@ -64,6 +65,32 @@ export const REF_TYPES = [
     "인스타그램 '카드뉴스·피드(넘겨 보는 캐러셀)' 레퍼런스를 찾습니다. keywords는 모두 끝에 '카드뉴스' 또는 '인스타 피드'를 붙이세요. 레이아웃 관점은 카드뉴스 구성으로 만드세요(예: '큰 제목 표지 카드뉴스', '체크리스트 카드뉴스', '비포애프터 인스타 피드')."],
 ];
 const refTypeOf = (k) => REF_TYPES.find((t) => t[0] === k) || REF_TYPES[0];
+/** 종류마다 키워드에 써도 되는 형식 단어. 다른 종류의 형식 단어(예: 광고 배너인데 '포스터')는 지운다 */
+const REF_TYPE_WORDS = {
+  ad: ["배너 광고", "SNS 광고", "광고", "배너"],
+  detail: ["상세페이지"],
+  promo: ["기획전", "이벤트 페이지"],
+  brand: ["브랜드검색"],
+  thumb: ["썸네일"],
+  card: ["카드뉴스", "인스타 피드"],
+};
+const OTHER_FORMAT_WORDS = ["상세페이지", "이벤트 페이지", "인스타 피드", "브랜드검색", "카드뉴스", "포스터", "브로슈어", "리플렛", "현수막", "썸네일", "기획전", "전단지", "전단", "SNS 광고", "배너 광고", "배너", "광고"];
+function fitRefType(label, key) {
+  const ok = REF_TYPE_WORDS[key] || REF_TYPE_WORDS.ad;
+  let out = String(label);
+  for (const w of OTHER_FORMAT_WORDS) {
+    if (ok.some((o) => o.includes(w) || w.includes(o))) continue;
+    out = out.split(w).join(" ");
+  }
+  out = out.split(/\s+/).filter((t) => t && !/^(형|용|풍|스타일)$/.test(t)).join(" ");
+  return out || String(label);
+}
+
+/** 그 종류의 형식 단어가 없으면 붙인다 */
+function fitFormat(label, key, fmt) {
+  const ok = REF_TYPE_WORDS[key] || REF_TYPE_WORDS.ad;
+  return ok.some((w) => label.includes(w)) ? label : ensureAdFormat(label, fmt);
+}
 
 /** 핀터레스트는 형식 단어가 없으면 팔레트·무드보드 같은 추상 이미지를 보여준다 → 형식 단어(기본 "배너 광고")를 붙인다 */
 function ensureAdFormat(label, fmt = "배너 광고") {
@@ -159,7 +186,7 @@ export async function analyzeKeywords(image, textDesc, product, onWait, detail =
   if (rt[3]) prompt += `\n\n[찾을 레퍼런스 종류: ${rt[1]}] ${rt[3]} 이 경우 metaKeywords는 빈 배열 []로 두세요.`;
   parts.push({ text: prompt });
   const [data] = await callJson(KEYWORD_CHAIN, KEYWORD_SYSTEM, parts, { expect: "keywords", onWait });
-  data.keywords = cleanKeywordList(data.keywords).map((kw) => ({ ...kw, label: ensureAdFormat(kw.label, rt[2]) }));
+  data.keywords = cleanKeywordList(data.keywords).map((kw) => ({ ...kw, label: fitFormat(fitRefType(kw.label, rt[0]), rt[0], rt[2]) }));
   if (rt[0] !== "ad") data.metaKeywords = [];
   data._refType = rt[0];
   const rawMeta = cleanKeywordList(data.metaKeywords);
